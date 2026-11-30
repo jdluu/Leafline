@@ -306,6 +306,8 @@ fun LeaflineApp(activity: MainActivity) {
             readingSessionRepository = activity.appContainer.readingSessionRepository,
             layoutStore = LibraryLayoutStore.fromContext(activity),
             readingGoalStore = ReadingGoalStore.fromContext(activity),
+            importReconciler = activity.appContainer.libraryImportReconciler,
+            importScope = activity.appContainer.applicationScope,
             onBooksDeleted = { deleted, remaining ->
                 BookArtifactCleanup.cleanUp(
                     filesDir = activity.applicationContext.filesDir,
@@ -343,8 +345,8 @@ fun LeaflineApp(activity: MainActivity) {
                     context = activity.applicationContext,
                     opdsClient = activity.appContainer.opdsClient,
                     importer = activity.appContainer.epubImporter,
-                    repository = activity.appContainer.libraryRepository,
-                    scope = activity.lifecycleScope
+                    importReconciler = activity.appContainer.libraryImportReconciler,
+                    scope = activity.appContainer.applicationScope
                 )
             },
             libraryRepository = activity.appContainer.libraryRepository,

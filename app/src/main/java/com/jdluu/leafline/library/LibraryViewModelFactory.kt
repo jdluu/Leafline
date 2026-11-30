@@ -14,6 +14,8 @@ class LibraryViewModelFactory(
     private val readingSessionRepository: ReadingSessionRepository? = null,
     private val layoutStore: LibraryLayoutStore? = null,
     private val readingGoalStore: ReadingGoalStore? = null,
+    private val importReconciler: LibraryImportReconciler? = null,
+    private val importScope: kotlinx.coroutines.CoroutineScope? = null,
     private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> }
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -26,6 +28,8 @@ class LibraryViewModelFactory(
                 readingSessionRepository = readingSessionRepository,
                 layoutStore = layoutStore,
                 readingGoalStore = readingGoalStore,
+                importReconciler = importReconciler ?: LibraryImportReconciler(repository) {},
+                importScope = importScope,
                 onBooksDeleted = onBooksDeleted
             ) as T
         }

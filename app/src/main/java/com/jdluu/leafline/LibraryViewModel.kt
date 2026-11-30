@@ -2,7 +2,7 @@ package com.jdluu.leafline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jdluu.leafline.library.ImportedBookReconciler
+import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibrarySort
@@ -16,6 +16,7 @@ import com.jdluu.leafline.library.data.Collection
 import com.jdluu.leafline.library.data.LibraryRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -50,6 +51,9 @@ class LibraryViewModel(
     private val layoutStore: LibraryLayoutStore? = null,
     private val readingGoalStore: ReadingGoalStore? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val importReconciler: LibraryImportReconciler = LibraryImportReconciler(repository) {},
+    /** Scope for imports, which must finish even if this ViewModel is cleared. */
+    private val importScope: CoroutineScope? = null,
     private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> }
 ) : ViewModel() {
 
@@ -350,33 +354,8 @@ class LibraryViewModel(
     }
 
     fun addBook(book: LibraryBook) {
-        viewModelScope.launch {
-            val existing = repository.getBookByFileHash(book.fileHash)
-            val reconciled = existing?.let { ImportedBookReconciler.merge(it, book) }
-            if (reconciled != null) {
-                repository.updateBook(reconciled)
-            } else if (existing == null) {
-                // Hashing only catches the same bytes. The same publication stored
-                // as a second file (another edition of the file, a re-download, a
-                // Calibre copy) hashes differently and would otherwise become a
-                // second row for one book, splitting the reader's progress across
-                // two entries. Keep the record the reader already has and point it
-                // at the newly imported file instead.
-                val samePublication = repository.getAllBooks().first().firstOrNull { candidate ->
-                    val id = BookIdentity.publicationOf(candidate.stableId)
-                    id != null && id == BookIdentity.publicationOf(book.stableId)
-                }
-                if (samePublication != null) {
-                    repository.updateBook(
-                        samePublication.copy(
-                            filePath = book.filePath,
-                            fileHash = book.fileHash,
-                        )
-                    )
-                } else {
-                    repository.addBook(book)
-                }
-            }
+        (importScope ?: viewModelScope).launch {
+            importReconciler.addOrReconcile(book)
         }
     }
 

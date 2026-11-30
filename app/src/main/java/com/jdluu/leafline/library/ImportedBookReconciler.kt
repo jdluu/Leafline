@@ -14,7 +14,9 @@ object ImportedBookReconciler {
             lastReadAtEpochMillis = existing.lastReadAtEpochMillis,
             readingStatus = existing.readingStatus,
             rating = existing.rating,
-            tags = existing.tags
+            tags = existing.tags,
+            series = existing.series ?: imported.series,
+            seriesIndex = existing.seriesIndex ?: imported.seriesIndex
         )
     }
 }

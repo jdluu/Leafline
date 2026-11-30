@@ -145,7 +145,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -180,7 +180,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -220,7 +220,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -268,7 +268,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -297,7 +297,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -322,7 +322,8 @@ class OpdsViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val expectedHeader = "Basic " + java.util.Base64.getEncoder().encodeToString("myuser:mypassword".toByteArray(Charsets.UTF_8))
-        assertEquals(expectedHeader, viewModel.currentAuthHeader)
+        assertEquals(expectedHeader, viewModel.authHeaderFor("https://calibre.local/opds/covers/1.jpg"))
+        assertEquals(null, viewModel.authHeaderFor("https://cdn.example.com/covers/1.jpg"))
         assertEquals(expectedHeader, opdsClient.lastAuthHeader)
         assertEquals("https://calibre.local/opds", opdsClient.lastFetchedUrl)
 
@@ -331,7 +332,9 @@ class OpdsViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals("Isaac Asimov", opdsClient.lastSearchQuery)
-        assertEquals(expectedHeader, opdsClient.lastAuthHeader)
+        // The fake's search template lives on example.com, another origin than the
+        // catalog, so the catalog's credentials must not travel with the search.
+        assertEquals(null, opdsClient.lastAuthHeader)
     }
 
     @Test
@@ -344,7 +347,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -379,7 +382,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val seeded = feedStore.addCustomFeed(
@@ -420,7 +423,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val seeded = feedStore.addCustomFeed(
@@ -459,7 +462,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -490,7 +493,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -519,7 +522,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
 
@@ -574,7 +577,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = slowClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val viewModel = OpdsViewModel(
@@ -639,7 +642,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = pagedClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val viewModel = OpdsViewModel(
@@ -701,7 +704,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = flakyClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val viewModel = OpdsViewModel(
@@ -741,7 +744,7 @@ class OpdsViewModelTest {
             context = context,
             opdsClient = opdsClient,
             importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            repository = repo,
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
             scope = this
         )
         val viewModel = OpdsViewModel(

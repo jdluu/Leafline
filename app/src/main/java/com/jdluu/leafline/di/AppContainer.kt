@@ -43,7 +43,12 @@ import com.jdluu.leafline.sync.KoreaderSyncClient
 import com.jdluu.leafline.sync.KoreaderSyncConfigPersistence
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.theme.AppearanceStore
+import com.jdluu.leafline.library.LibraryImportReconciler
+import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
 /**
@@ -58,6 +63,26 @@ class AppContainer(private val context: Context) {
 
     val libraryRepository: LibraryRepository =
         LibraryRepositoryImpl(RoomBookDataSource(database), database.collectionDao())
+
+    /**
+     * Outlives every Activity and ViewModel. Work the reader expects to finish after
+     * leaving a screen (imports, downloads) runs here, so a rotation or a closed tab
+     * cannot cancel it halfway and leave a file without a library entry.
+     */
+    val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val libraryImportReconciler: LibraryImportReconciler by lazy {
+        LibraryImportReconciler(libraryRepository) { path -> deleteOrphanedBookFile(path) }
+    }
+
+    /** Deletes a no-longer-referenced EPUB, but only from the app's own files directory. */
+    private fun deleteOrphanedBookFile(path: String) {
+        val root = context.filesDir.canonicalFile.toPath()
+        val file = runCatching { File(path).canonicalFile }.getOrNull() ?: return
+        if (file.toPath().startsWith(root) && file.toPath() != root && file.isFile) {
+            runCatching { file.delete() }
+        }
+    }
 
     val bookmarkRepository: BookmarkRepository =
         BookmarkRepositoryImpl(database.bookmarkDao())

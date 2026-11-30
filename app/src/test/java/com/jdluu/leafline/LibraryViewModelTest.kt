@@ -785,7 +785,8 @@ private class FakeLibraryRepository(
         return existingByHash?.takeIf { it.fileHash == fileHash }
     }
 
-    override suspend fun getBookByFilePath(filePath: String): LibraryBook? = error("not used")
+    override suspend fun getBookByFilePath(filePath: String): LibraryBook? =
+        booksById.values.firstOrNull { it.filePath == filePath }
 
     override suspend fun saveLastLocator(
         stableId: String,
