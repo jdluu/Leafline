@@ -75,7 +75,7 @@ import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.Bookmark
 import com.jdluu.leafline.library.data.LocatorIdentity
 import com.jdluu.leafline.sync.ReadingProgressMath
-import com.jdluu.leafline.reader.ui.matchesChapter
+import com.jdluu.leafline.reader.ui.resolveActiveTocIndex
 import com.jdluu.leafline.reader.annotations.HighlightUndoCoordinator
 import com.jdluu.leafline.reader.annotations.confirmHighlightDismiss
 import com.jdluu.leafline.theme.HIGHLIGHT_TINTS
@@ -94,6 +94,7 @@ fun ReaderNavigationDrawerContent(
     // TOC
     tocLinks: List<Pair<Link, Int>>,
     currentChapterHref: String?,
+    currentChapterTitle: String? = null,
     onTocClick: (Link) -> Unit,
     // Bookmarks
     bookmarks: List<Bookmark>,
@@ -139,6 +140,7 @@ fun ReaderNavigationDrawerContent(
                 TocTabContent(
                     tocLinks = tocLinks,
                     currentChapterHref = currentChapterHref,
+                    currentChapterTitle = currentChapterTitle,
                     onTocClick = onTocClick,
                     modifier = Modifier.weight(1f)
                 )
@@ -171,14 +173,20 @@ fun ReaderNavigationDrawerContent(
 private fun TocTabContent(
     tocLinks: List<Pair<Link, Int>>,
     currentChapterHref: String?,
+    currentChapterTitle: String?,
     onTocClick: (Link) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tocListState = rememberLazyListState()
-    val activeTocIndex = remember(tocLinks, currentChapterHref) {
-        tocLinks.indexOfFirst { (link, _) ->
-            matchesChapter(link.href.toString(), currentChapterHref)
-        }
+    val activeTocIndex = remember(tocLinks, currentChapterHref, currentChapterTitle) {
+        resolveActiveTocIndex(
+            tocLinks.map { (link, _) -> link.href.toString() to link.title },
+            currentChapterHref,
+            currentChapterTitle
+        )
+    }
+    val activeTocKey = remember(tocLinks, activeTocIndex) {
+        tocLinks.getOrNull(activeTocIndex)?.let { (link, _) -> tocLinkKey(link) }
     }
     var collapsedTocKeys by remember { mutableStateOf(setOf<String>()) }
     val allParentKeys = remember(tocLinks) {
@@ -204,7 +212,7 @@ private fun TocTabContent(
     LaunchedEffect(activeTocIndex) {
         if (activeTocIndex >= 0) {
             val visibleIndex = visibleTocLinks.indexOfFirst { (link, _) ->
-                matchesChapter(link.href.toString(), currentChapterHref)
+                tocLinkKey(link) == activeTocKey
             }
             if (visibleIndex >= 0) {
                 tocListState.animateScrollToItem(visibleIndex)
@@ -272,8 +280,8 @@ private fun TocTabContent(
                     items = visibleTocLinks,
                     key = { (link, _) -> tocLinkKey(link) }
                 ) { (link, depth) ->
-                    val isCurrent = matchesChapter(link.href.toString(), currentChapterHref)
                     val key = tocLinkKey(link)
+                    val isCurrent = key == activeTocKey
                     val hasChildren = link.children.isNotEmpty()
                     val isExpanded = hasChildren && key !in collapsedTocKeys
                     TocItem(

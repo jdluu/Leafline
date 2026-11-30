@@ -537,7 +537,31 @@ internal fun matchesChapter(linkHref: String, currentHref: String?): Boolean {
     val cleanLink = linkHref.substringBefore("#").trimStart('/')
     val cleanCurrent = currentHref.substringBefore("#").trimStart('/')
     if (cleanLink.isEmpty() || cleanCurrent.isEmpty()) return false
-    return cleanLink == cleanCurrent || cleanCurrent.endsWith(cleanLink) || cleanLink.endsWith(cleanCurrent)
+    return cleanLink == cleanCurrent ||
+        cleanCurrent.endsWith("/$cleanLink") ||
+        cleanLink.endsWith("/$cleanCurrent")
+}
+
+/**
+ * The single contents entry for the reader's position, or -1.
+ *
+ * Many EPUBs (every Project Gutenberg book, for one) keep several chapters in one
+ * file and address them by fragment. Matching on the file alone marked every chapter
+ * in that file as current. Among entries for the current file, prefer the one whose
+ * title matches the locator's title, which Readium derives from the contents, and
+ * otherwise the first.
+ *
+ * @param entries each contents entry's href and title, in reading order.
+ */
+internal fun resolveActiveTocIndex(
+    entries: List<Pair<String, String?>>,
+    currentHref: String?,
+    currentTitle: String?
+): Int {
+    val candidates = entries.indices.filter { matchesChapter(entries[it].first, currentHref) }
+    if (candidates.size <= 1) return candidates.firstOrNull() ?: -1
+    val title = currentTitle?.trim()?.takeIf { it.isNotEmpty() }
+    return candidates.firstOrNull { entries[it].second?.trim() == title } ?: candidates.first()
 }
 
 @Composable
