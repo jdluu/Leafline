@@ -4,7 +4,7 @@ import android.content.Context
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.LibraryBook
-import com.jdluu.leafline.library.data.LibraryRepository
+import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsBook
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +23,7 @@ class OpdsDownloadManager(
     private val context: Context,
     private val opdsClient: OpdsClient,
     private val importer: EpubImporter,
-    private val repository: LibraryRepository,
+    private val importReconciler: LibraryImportReconciler,
     private val scope: CoroutineScope
 ) {
 
@@ -65,9 +65,11 @@ class OpdsDownloadManager(
                             val hash = FileHashUtil.computeSha256(file)
                             val libraryBook = importer.importEpub(file, hash)
                             if (libraryBook != null) {
-                                repository.addBook(libraryBook)
-                                libraryBook
+                                // Same path as a picker import: a re-download keeps the
+                                // book's position, status, rating, and tags.
+                                importReconciler.addOrReconcile(libraryBook)
                             } else {
+                                file.delete()
                                 null
                             }
                         } catch (e: Exception) {
