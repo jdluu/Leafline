@@ -130,8 +130,14 @@ class OpdsViewModel(
         loadFeedUrl(targetUrl)
     }
 
-    val currentAuthHeader: String?
-        get() = _selectedSource.value?.authHeader()
+    /**
+     * The selected catalog's credentials for [url], or null when [url] is on another
+     * origin. Never attach the raw header to a request; see [OpdsAuthScope].
+     */
+    fun authHeaderFor(url: String?): String? {
+        val source = _selectedSource.value ?: return null
+        return OpdsAuthScope.headerFor(url, source.url, source.authHeader())
+    }
 
     fun search(query: String) {
         _searchQuery.value = query
@@ -145,7 +151,7 @@ class OpdsViewModel(
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
             _uiState.value = OpdsUiState.Loading("Searching...")
-            val result = opdsClient.searchFeed(template, query.trim(), currentAuthHeader)
+            val result = opdsClient.searchFeed(template, query.trim(), authHeaderFor(template))
             result.fold(
                 onSuccess = { feed ->
                     _uiState.value = OpdsUiState.Success(feed)
@@ -210,7 +216,7 @@ class OpdsViewModel(
         _paginationError.value = null
         nextPageJob = viewModelScope.launch {
             try {
-                val result = opdsClient.fetchFeed(nextUrl, currentAuthHeader)
+                val result = opdsClient.fetchFeed(nextUrl, authHeaderFor(nextUrl))
                 result.fold(
                     onSuccess = { nextFeed ->
                         val latest = _uiState.value as? OpdsUiState.Success ?: return@fold
@@ -247,7 +253,7 @@ class OpdsViewModel(
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
             _uiState.value = OpdsUiState.Loading()
-            val result = opdsClient.fetchFeed(url, currentAuthHeader)
+            val result = opdsClient.fetchFeed(url, authHeaderFor(url))
             result.fold(
                 onSuccess = { feed ->
                     if (!feed.searchTemplateUrl.isNullOrBlank()) {
@@ -269,7 +275,7 @@ class OpdsViewModel(
         onSuccess: (LibraryBook) -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
-        downloadManager.downloadAndImport(book, currentAuthHeader, onSuccess, onError)
+        downloadManager.downloadAndImport(book, authHeaderFor(book.downloadUrl), onSuccess, onError)
     }
 
     fun addCustomFeed(

@@ -322,7 +322,8 @@ class OpdsViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val expectedHeader = "Basic " + java.util.Base64.getEncoder().encodeToString("myuser:mypassword".toByteArray(Charsets.UTF_8))
-        assertEquals(expectedHeader, viewModel.currentAuthHeader)
+        assertEquals(expectedHeader, viewModel.authHeaderFor("https://calibre.local/opds/covers/1.jpg"))
+        assertEquals(null, viewModel.authHeaderFor("https://cdn.example.com/covers/1.jpg"))
         assertEquals(expectedHeader, opdsClient.lastAuthHeader)
         assertEquals("https://calibre.local/opds", opdsClient.lastFetchedUrl)
 

@@ -147,7 +147,7 @@ internal fun FeedContentView(
                     book = book,
                     downloadStatus = status,
                     isInLibrary = isInLibrary,
-                    authHeader = viewModel.currentAuthHeader,
+                    authHeader = viewModel.authHeaderFor(book.coverUrl),
                     onClick = { onBookClick(book) },
                     onDownloadClick = { onDownloadClick(book) }
                 )
@@ -175,7 +175,7 @@ internal fun FeedContentView(
                         book = book,
                         downloadStatus = status,
                         isInLibrary = isInLibrary,
-                        authHeader = viewModel.currentAuthHeader,
+                        authHeader = viewModel.authHeaderFor(book.coverUrl),
                         onClick = { onBookClick(book) },
                         onDownloadClick = { onDownloadClick(book) }
                     )
