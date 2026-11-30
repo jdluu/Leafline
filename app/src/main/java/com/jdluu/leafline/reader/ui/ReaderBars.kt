@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.sync.ReadingPace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -613,7 +614,7 @@ internal fun TocItem(
 @Composable
 internal fun ReaderBottomBar(
     currentLocatorJson: String?,
-    activeDurationMillis: Long = 0L,
+    readingPace: ReadingPace = ReadingPace.NONE,
     currentChapterTitle: String? = null,
     chapterTitles: List<String> = emptyList(),
     canSkipPreviousChapter: Boolean = false,
@@ -629,8 +630,8 @@ internal fun ReaderBottomBar(
     val label = remember(currentLocatorJson) {
         ReadingProgressMath.progressLabel(currentLocatorJson)
     }
-    val remaining = remember(percent, activeDurationMillis) {
-        ReadingProgressMath.estimatedRemainingTimeLabel(percent, activeDurationMillis)
+    val remaining = remember(percent, readingPace) {
+        readingPace.remainingLabel(percent)
     }
     val displayText = remember(label, remaining, currentChapterTitle) {
         val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }
@@ -771,7 +772,7 @@ internal const val READER_FOOTER_INSET_DP = 54
 internal fun MinimalReadingFooter(
     currentChapterTitle: String?,
     currentLocatorJson: String?,
-    activeDurationMillis: Long = 0L,
+    readingPace: ReadingPace = ReadingPace.NONE,
     mode: MinimalHudMode = MinimalHudMode.CHAPTER_AND_PERCENT,
     onCycleMode: () -> Unit = {},
     pageTextColor: ComposeColor,
@@ -782,10 +783,8 @@ internal fun MinimalReadingFooter(
             it.roundToInt()
         }
     }
-    val remainingTime = remember(percent, activeDurationMillis) {
-        percent?.let {
-            ReadingProgressMath.estimatedRemainingTimeLabel(it.toDouble(), activeDurationMillis)
-        }
+    val remainingTime = remember(percent, readingPace) {
+        percent?.let { readingPace.remainingLabel(it.toDouble()) }
     }
     val displayText = remember(currentChapterTitle, percent, remainingTime, mode) {
         formatMinimalFooterText(currentChapterTitle, percent, remainingTime, mode)

@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.session
 
+import com.jdluu.leafline.sync.ReadingPace
 import android.os.Bundle
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -66,11 +67,21 @@ class ReadingSessionRecorder(
     var isTracking: Boolean = false
         private set
 
+    /** Forward progress this session made by turning pages, as a fraction of the book. */
+    private var pagedProgress: Double = 0.0
+
     val isPaused: Boolean
         get() = synchronized(stateLock) { isTracking && lastResumeTime == null }
 
     val isActive: Boolean
         get() = synchronized(stateLock) { isTracking && lastResumeTime != null }
+
+    /** This session's reading pace, counting page turns but not jumps. */
+    fun currentPace(): ReadingPace {
+        val millis = currentActiveDurationMillis()
+        val progress = synchronized(stateLock) { pagedProgress }
+        return ReadingPace(progressPercent = progress * 100.0, activeMillis = millis)
+    }
 
     fun currentActiveDurationMillis(): Long = synchronized(stateLock) {
         val now = clock()
@@ -115,6 +126,7 @@ class ReadingSessionRecorder(
             endLocatorJson = initialLocatorJson
             startProgression = initialProgression
             endProgression = initialProgression
+            pagedProgress = 0.0
         }
     }
 
@@ -164,6 +176,10 @@ class ReadingSessionRecorder(
                 endLocatorJson = locatorJson
             }
             if (progression != null) {
+                val step = endProgression?.let { progression - it }
+                if (step != null && step > 0.0 && step <= ReadingPace.MAX_PAGE_STEP) {
+                    pagedProgress += step
+                }
                 endProgression = progression
             }
         }
@@ -226,6 +242,7 @@ class ReadingSessionRecorder(
         endLocatorJson = null
         startProgression = null
         endProgression = null
+        pagedProgress = 0.0
 
         if (flushImmediately && session != null) {
             persistAsync(session, pruneOld = true)

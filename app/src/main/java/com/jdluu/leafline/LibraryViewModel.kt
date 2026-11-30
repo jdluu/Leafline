@@ -540,6 +540,11 @@ class LibraryViewModel(
         return readingSessionRepository?.getAggregateForBook(bookId) ?: ReadingAggregate.EMPTY
     }
 
+    suspend fun getReadingPaceForBook(bookId: String): com.jdluu.leafline.sync.ReadingPace {
+        val sessions = readingSessionRepository?.getSessionsForBook(bookId) ?: return com.jdluu.leafline.sync.ReadingPace.NONE
+        return com.jdluu.leafline.sync.ReadingPace.fromSessions(sessions)
+    }
+
     suspend fun getTodayAggregate(): ReadingAggregate {
         return readingSessionRepository?.getDailyAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
     }

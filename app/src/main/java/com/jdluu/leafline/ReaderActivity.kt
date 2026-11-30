@@ -1,5 +1,6 @@
 package com.jdluu.leafline
 
+import com.jdluu.leafline.sync.ReadingPace
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -97,6 +98,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -150,6 +152,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private val TTS_UTTERANCE_TINT = 0x55E65100.toInt()
 
         const val EXTRA_SHOW_TOOLBAR = "extra_show_toolbar"
+
+        /** Where the reader is offered to mark the book finished. */
+        private const val FINISH_OFFER_PROGRESSION = 0.98
 
         fun newIntent(context: Context, filePath: String, showToolbar: Boolean = false): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
@@ -223,7 +228,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var sessionRecorder: ReadingSessionRecorder
     private var sessionRestored: Boolean = false
-    private var lifetimeActiveDurationMillis: Long = 0L
+    private var historicalPace: ReadingPace = ReadingPace.NONE
     private lateinit var fontStore: FontStore
     private val fontPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -414,8 +419,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         launch { libraryRepository.setReadingStatus(book.stableId, ReadingStatus.READING) }
                     }
                     launch {
-                        val agg = appContainer.readingSessionRepository.getAggregateForBook(book.stableId)
-                        lifetimeActiveDurationMillis = agg.activeDurationMillis
+                        val sessions = appContainer.readingSessionRepository.getSessionsForBook(book.stableId)
+                        historicalPace = ReadingPace.fromSessions(sessions)
                     }
                 }
 
@@ -585,6 +590,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             tapZoneHandler.onReadingPositionChanged(locator)
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
+                            maybeOfferFinish(locator)
                             if (stableId != null) {
                                 val progression = locator.locations.totalProgression
                                     ?: locator.locations.progression
@@ -732,7 +738,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val stableId = state.bookStableId
         val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
         if (stableId != null && locJson != null) {
-            lifecycleScope.launch(Dispatchers.IO) {
+            // Pausing can precede destruction; the save must outlive this scope.
+            lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
                 try {
                     libraryRepository.saveLastLocator(
                         stableId,
@@ -1151,7 +1158,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                         currentChapterHref = navigator?.currentLocator?.value?.href?.toString()
                                     )
                                 },
-                                bookActiveDurationMillis = lifetimeActiveDurationMillis + (if (::sessionRecorder.isInitialized) sessionRecorder.currentActiveDurationMillis() else 0L),
+                                bookReadingPace = historicalPace + (if (::sessionRecorder.isInitialized) sessionRecorder.currentPace() else ReadingPace.NONE),
                                 activeFootnote = uiState.activeFootnote,
                                 onDismissFootnote = { viewModel.setActiveFootnote(null) },
                                 chapterTitles = remember(chapterNav) { chapterNav.chapterTitles },
@@ -1513,6 +1520,36 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    /** True once this reader has offered to mark the book finished. */
+    private var finishOffered = false
+
+    /**
+     * Offers, once per visit and while the reader is on the page, to mark the book
+     * finished near its end. This used to be a dialog raised from onStop, which popped
+     * up whenever the app was backgrounded near the end and could leak a window.
+     */
+    private fun maybeOfferFinish(locator: Locator) {
+        if (finishOffered) return
+        val book = currentBook ?: return
+        if (book.readingStatus != ReadingStatus.READING) return
+        val progression = locator.locations.totalProgression ?: return
+        if (progression < FINISH_OFFER_PROGRESSION) return
+        finishOffered = true
+        lifecycleScope.launch {
+            val next = syncManager.nextInSeries(book)
+            val result = snackbarHostState.showSnackbar(
+                message = if (next != null) "Near the end. Next in series: ${next.title}" else "Near the end of this book",
+                actionLabel = if (next != null) "Finish, read next" else "Mark finished",
+                withDismissAction = true,
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                syncManager.markFinished(book, next)
+                currentBook = book.copy(readingStatus = ReadingStatus.FINISHED)
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         if (this::sessionRecorder.isInitialized && isFinishing) {
@@ -1522,9 +1559,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             ttsController.stop()
         }
         if (this::syncManager.isInitialized) {
-            syncManager.pushProgressOnExit { book, progress ->
-                syncManager.showMarkFinishedDialog(book, progress)
-            }
+            syncManager.pushProgressOnExit()
         }
     }
 }

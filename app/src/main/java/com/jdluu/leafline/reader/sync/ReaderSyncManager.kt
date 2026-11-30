@@ -1,6 +1,5 @@
 package com.jdluu.leafline.reader.sync
 
-import android.app.AlertDialog
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -117,7 +116,7 @@ class ReaderSyncManager(
         )
     }
 
-    fun pushProgressOnExit(onMarkFinishedPrompt: (LibraryBook, Double) -> Unit) {
+    fun pushProgressOnExit() {
         val book = currentBookProvider() ?: return
         val locator = currentLocatorProvider() ?: return
         val locatorJson = locator.toJSON().toString()
@@ -166,44 +165,20 @@ class ReaderSyncManager(
                 }
             } }
         }
-
-        // Auto-suggest FINISHED status when progress >= 98%
-        val progress = ReadingProgressMath.percentageFromLocator(locatorJson)
-        if (progress != null && progress >= 98.0 && book.readingStatus == ReadingStatus.READING) {
-            onMarkFinishedPrompt(book, progress)
-        }
     }
 
-    fun showMarkFinishedDialog(book: LibraryBook, progress: Double) {
+    /** The next unread book in [book]'s series, if the library has one. */
+    suspend fun nextInSeries(book: LibraryBook): LibraryBook? = runCatching {
+        book.nextInSeries(libraryRepository.getAllBooks().first())
+    }.getOrNull()
+
+    /** Marks [book] finished and, when given, opens [next] in place of this reader. */
+    fun markFinished(book: LibraryBook, next: LibraryBook? = null) {
         scope.launch {
-            val nextBook = runCatching {
-                book.nextInSeries(libraryRepository.getAllBooks().first())
-            }.getOrNull()
-            val message = buildString {
-                append("You're at ${progress.toInt()}% — looks like you've finished this book.")
-                if (nextBook != null) {
-                    val seriesLabel = nextBook.formattedSeries()?.let { " ($it)" }.orEmpty()
-                    append("\n\nNext in series: ${nextBook.title}$seriesLabel")
-                }
+            withContext(NonCancellable) {
+                libraryRepository.setReadingStatus(book.stableId, ReadingStatus.FINISHED)
             }
-            val builder = AlertDialog.Builder(context)
-                .setTitle("Mark as finished?")
-                .setMessage(message)
-                .setPositiveButton("Mark finished") { _, _ ->
-                    scope.launch {
-                        libraryRepository.setReadingStatus(book.stableId, ReadingStatus.FINISHED)
-                    }
-                }
-                .setNegativeButton("Keep reading") { _, _ -> }
-            if (nextBook != null && onOpenNextBook != null) {
-                builder.setNeutralButton("Finish & read next") { _, _ ->
-                    scope.launch {
-                        libraryRepository.setReadingStatus(book.stableId, ReadingStatus.FINISHED)
-                        onOpenNextBook.invoke(nextBook)
-                    }
-                }
-            }
-            builder.show()
+            if (next != null) onOpenNextBook?.invoke(next)
         }
     }
 

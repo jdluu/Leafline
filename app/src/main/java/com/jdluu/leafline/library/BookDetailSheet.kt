@@ -100,7 +100,8 @@ internal fun BookDetailSheet(
     onOpen: () -> Unit,
     onUpdateMetadata: ((title: String, authors: List<String>, series: String?, seriesIndex: Float?, publisher: String?, description: String?) -> Unit)? = null,
     onExportNotes: (() -> Unit)? = null,
-    onGetReadingStats: suspend () -> ReadingAggregate = { ReadingAggregate.EMPTY }
+    onGetReadingStats: suspend () -> ReadingAggregate = { ReadingAggregate.EMPTY },
+    onGetReadingPace: suspend () -> com.jdluu.leafline.sync.ReadingPace = { com.jdluu.leafline.sync.ReadingPace.NONE }
 ) {
     var optimisticStatus by remember(book.stableId, book.readingStatus) { mutableStateOf(book.readingStatus) }
     var optimisticRating by remember(book.stableId, book.rating) { mutableStateOf(book.rating) }
@@ -393,8 +394,10 @@ internal fun BookDetailSheet(
             }
 
             var readingStats by remember(book.stableId) { mutableStateOf<ReadingAggregate?>(null) }
+            var readingPace by remember(book.stableId) { mutableStateOf(com.jdluu.leafline.sync.ReadingPace.NONE) }
             LaunchedEffect(book.stableId) {
                 readingStats = onGetReadingStats()
+                readingPace = onGetReadingPace()
             }
             readingStats?.let { stats ->
                 if (stats.sessionCount > 0) {
@@ -404,9 +407,8 @@ internal fun BookDetailSheet(
                     Text("Reading activity", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(Spacing.xs))
                     MetadataRow("Time read", formatReadingDuration(stats.activeDurationMillis))
-                    val estimatedRemaining = ReadingProgressMath.estimatedRemainingTimeLabel(
-                        currentPercent = ReadingProgressMath.percentageFromLocator(book.lastLocatorJson),
-                        activeDurationMillis = stats.activeDurationMillis
+                    val estimatedRemaining = readingPace.remainingLabel(
+                        ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
                     )
                     if (estimatedRemaining != null) {
                         MetadataRow("Time left", estimatedRemaining)
