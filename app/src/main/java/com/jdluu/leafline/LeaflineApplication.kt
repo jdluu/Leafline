@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import com.jdluu.leafline.di.AppContainer
 import com.jdluu.leafline.library.cover.BitmapMemoryCache
+import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,10 @@ class LeaflineApplication : Application() {
         val app = this
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                if (KoreaderSyncConfigStore.config?.enabled == true) {
+                app.appContainer.restoreSyncConfig()
+                if (KoreaderSyncConfigStore.config?.enabled == true ||
+                    HardcoverConfigStore.config?.enabled == true
+                ) {
                     SyncWorker.schedule(app)
                 }
             } catch (e: Exception) {
