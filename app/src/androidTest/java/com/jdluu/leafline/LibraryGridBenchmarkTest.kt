@@ -31,6 +31,7 @@ import java.security.MessageDigest
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
+@RequiresPhysicalDevice
 class LibraryGridBenchmarkTest {
 
     private lateinit var db: LeaflineDatabase

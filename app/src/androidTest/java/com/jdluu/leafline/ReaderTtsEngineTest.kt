@@ -39,6 +39,7 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
+@RequiresPhysicalDevice
 class ReaderTtsEngineTest {
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext

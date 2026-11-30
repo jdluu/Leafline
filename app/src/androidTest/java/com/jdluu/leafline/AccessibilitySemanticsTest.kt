@@ -110,16 +110,8 @@ class AccessibilitySemanticsTest {
         }
     }
 
-    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? {
-        val deadline = SystemClock.elapsedRealtime() + timeoutMillis
-        while (SystemClock.elapsedRealtime() < deadline) {
-            for (selector in selectors) {
-                uiDevice.findObject(selector)?.let { return it }
-            }
-            SystemClock.sleep(200)
-        }
-        return null
-    }
+    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? =
+        ReaderTestHelper.waitForAny(uiDevice, timeoutMillis, *selectors)
 
     private fun scrollSheetDownSmall() {
         val scrollable = uiDevice.findObject(By.clazz("android.widget.ScrollView").scrollable(true))

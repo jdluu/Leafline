@@ -100,6 +100,16 @@ object ReaderTestHelper {
         return null
     }
 
+    /** Polls [condition] until it holds or [timeoutMillis] passes. */
+    fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMillis
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (condition()) return true
+            SystemClock.sleep(200)
+        }
+        return condition()
+    }
+
     /**
      * Deletes the given file from app-private storage if it exists.
      */
