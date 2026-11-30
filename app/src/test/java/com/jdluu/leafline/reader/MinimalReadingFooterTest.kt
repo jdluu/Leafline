@@ -78,4 +78,16 @@ class MinimalReadingFooterTest {
             formatMinimalFooterText(null, percent, remaining, MinimalHudMode.CHAPTER_ONLY)
         )
     }
+
+    @Test
+    fun rightToLeftChapterTitleIsIsolatedSoThePercentStaysPut() {
+        val text = formatMinimalFooterText("الفصل الأول", 0)
+
+        assertEquals("\u2068الفصل الأول\u2069 • 0%", text)
+    }
+
+    @Test
+    fun leftToRightChapterTitleIsUnchanged() {
+        assertEquals("Chapter 1 • 12%", formatMinimalFooterText("Chapter 1", 12))
+    }
 }

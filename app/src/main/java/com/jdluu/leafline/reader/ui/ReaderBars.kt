@@ -658,7 +658,7 @@ internal fun ReaderBottomBar(
         readingPace.remainingLabel(percent)
     }
     val displayText = remember(label, remaining, currentChapterTitle) {
-        val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }
+        val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }?.let(::isolateBidi)
         val progressInfo = if (label == null) null
         else if (remaining != null) "$label • $remaining"
         else label
@@ -763,13 +763,27 @@ internal fun ReaderBottomBar(
  * An unobtrusive single-line footer rendered at the bottom edge while menus
  * are hidden. Displays reading progress according to the selected [MinimalHudMode].
  */
+/**
+ * Wraps right-to-left text in Unicode first-strong isolates so it cannot take over
+ * the direction of the line it sits in. Without this, an Arabic or Hebrew chapter
+ * title followed by " • 0%" rendered as "%<title> • 0", with the percent sign moved
+ * to the far side. Left-to-right text is returned unchanged.
+ */
+internal fun isolateBidi(text: String): String {
+    val hasRtl = text.any {
+        val dir = Character.getDirectionality(it)
+        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+    }
+    return if (hasRtl) "\u2068$text\u2069" else text
+}
+
 internal fun formatMinimalFooterText(
     chapterTitle: String?,
     percent: Int?,
     remainingTime: String? = null,
     mode: MinimalHudMode = MinimalHudMode.CHAPTER_AND_PERCENT
 ): String? {
-    val chapter = chapterTitle?.trim()?.takeIf { it.isNotBlank() }
+    val chapter = chapterTitle?.trim()?.takeIf { it.isNotBlank() }?.let(::isolateBidi)
     val progressText = percent?.let { "$it%" }
     val remaining = remainingTime?.trim()?.takeIf { it.isNotBlank() }
 
