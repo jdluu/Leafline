@@ -109,6 +109,18 @@ class AppContainer(private val context: Context) {
         }
     }
 
+    /**
+     * Loads saved KOReader and Hardcover settings into their in-memory stores. Both
+     * stores are filled as a side effect of building their persistence, which used to
+     * happen only when the Settings screen opened, so a cold start left background and
+     * in-reader sync switched off. Safe to call repeatedly and from any thread; it reads
+     * preferences and the Keystore, so keep it off the main thread.
+     */
+    fun restoreSyncConfig() {
+        koreaderSyncConfigStore
+        hardcoverConfigStore
+    }
+
     val backupManager: LibraryBackupManager by lazy {
         LibraryBackupManager(
             bookDao = database.bookDao(),

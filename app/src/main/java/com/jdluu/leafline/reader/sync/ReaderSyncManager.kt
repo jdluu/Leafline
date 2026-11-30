@@ -6,7 +6,6 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.LifecycleCoroutineScope
-import com.jdluu.leafline.library.LibrarySortStore
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.LibraryRepository
 import com.jdluu.leafline.sync.BookRef
@@ -20,12 +19,16 @@ import com.jdluu.leafline.sync.ProgressSyncer
 import com.jdluu.leafline.sync.PullOutcome
 import com.jdluu.leafline.sync.PushOutcome
 import com.jdluu.leafline.sync.ReadingProgressMath
+import com.jdluu.leafline.sync.SyncDestination
+import com.jdluu.leafline.sync.SyncDeviceId
+import com.jdluu.leafline.sync.SyncPushWatermarks
+import com.jdluu.leafline.hardcover.HardcoverPushOutcome
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Locator
-import java.util.UUID
 
 /**
  * Owns the reader-side KOReader progress sync flow: creating the syncer,
@@ -50,16 +53,14 @@ class ReaderSyncManager(
     lateinit var progressSyncer: ProgressSyncer
         private set
 
+    private val watermarks by lazy { SyncPushWatermarks.fromContext(context) }
+
     fun initialize() {
         progressSyncer = createProgressSyncer()
     }
 
     private fun createProgressSyncer(): ProgressSyncer {
-        val preferences = context.getSharedPreferences(LibrarySortStore.PREFS_NAME, Context.MODE_PRIVATE)
-        val deviceId = preferences.getString(KEY_SYNC_DEVICE_ID, null) ?: UUID.randomUUID().toString()
-            .also { generated ->
-                preferences.edit().putString(KEY_SYNC_DEVICE_ID, generated).apply()
-            }
+        val deviceId = SyncDeviceId.get(context)
         return ProgressSyncer(
             api = syncApi,
             configSource = { KoreaderSyncConfigStore.config },
@@ -70,6 +71,9 @@ class ReaderSyncManager(
     }
 
     suspend fun pullRemoteProgress() {
+        // Opening a book from a notification or a restored task can precede the
+        // application's own restore, so make sure the saved settings are loaded.
+        withContext(Dispatchers.IO) { context.appContainer.restoreSyncConfig() }
         val book = currentBookProvider() ?: return
         when (val outcome = progressSyncer.pull(BookRef(book))) {
             is PullOutcome.RemoteAhead -> presentRemoteProgress(outcome)
@@ -123,6 +127,9 @@ class ReaderSyncManager(
             } catch (e: Exception) {
                 PushOutcome.Failure(e.message ?: "Pushing progress failed")
             }
+            if (outcome is PushOutcome.Pushed) {
+                watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
+            }
             if (outcome is PushOutcome.Failure) {
                 Toast.makeText(
                     context,
@@ -133,7 +140,8 @@ class ReaderSyncManager(
 
             // Hardcover is a separate destination with its own opt-in; a failure
             // there must not change what the KOReader path just reported.
-            runCatching {
+            // Teardown push: the reader is closing, so this must not be cancelled with it.
+            withContext(NonCancellable) { runCatching {
                 val config = context.appContainer.hardcoverConfigStore
                 val tracking = context.appContainer.hardcoverTracking
                 val decision = tracking.decide(
@@ -144,13 +152,19 @@ class ReaderSyncManager(
                     decision == com.jdluu.leafline.hardcover.HardcoverTrackingDecision.Track
                 ) {
                     val progress = ReadingProgressMath.percentageFromLocator(locatorJson)
-                    context.appContainer.hardcoverSyncer.push(
+                    val hardcoverOutcome = context.appContainer.hardcoverSyncer.push(
                         identifier = BookIdentity.publicationOf(book.stableId),
                         status = book.readingStatus,
                         progression = progress?.div(100.0)
                     )
+                    if (hardcoverOutcome == HardcoverPushOutcome.Pushed ||
+                        hardcoverOutcome == HardcoverPushOutcome.StatusOnly ||
+                        hardcoverOutcome == HardcoverPushOutcome.FinishedRemote
+                    ) {
+                        watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, System.currentTimeMillis())
+                    }
                 }
-            }
+            } }
         }
 
         // Auto-suggest FINISHED status when progress >= 98%
@@ -194,7 +208,6 @@ class ReaderSyncManager(
     }
 
     companion object {
-        private const val KEY_SYNC_DEVICE_ID = "sync_device_id"
         private const val TAG = "ReaderSyncManager"
     }
 }

@@ -16,7 +16,6 @@ import com.jdluu.leafline.hardcover.HardcoverPushOutcome
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
 import com.jdluu.leafline.library.BookIdentity
 import kotlinx.coroutines.flow.first
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
@@ -33,6 +32,10 @@ class SyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // WorkManager can start this process cold, before any screen has loaded the
+        // saved sync settings, so restore them here rather than relying on the UI.
+        applicationContext.appContainer.restoreSyncConfig()
+        val watermarks = SyncPushWatermarks.fromContext(applicationContext)
         val koreader = KoreaderSyncConfigStore.config?.takeIf { it.enabled }
         val hardcover = HardcoverConfigStore.config?.takeIf { it.enabled }
         if (koreader == null && hardcover == null) {
@@ -58,13 +61,13 @@ class SyncWorker(
         var failed = 0
 
         if (koreader != null) {
-            val koreaderResult = pushKoreader(koreader, allBooks)
+            val koreaderResult = pushKoreader(koreader, watermarks.booksToPush(SyncDestination.KOREADER, allBooks), watermarks)
             pushed += koreaderResult.first
             failed += koreaderResult.second
         }
 
         if (hardcover != null) {
-            val hardcoverResult = pushHardcover(allBooks)
+            val hardcoverResult = pushHardcover(watermarks.booksToPush(SyncDestination.HARDCOVER, allBooks), watermarks)
             pushed += hardcoverResult.first
             failed += hardcoverResult.second
         }
@@ -75,13 +78,14 @@ class SyncWorker(
 
     private suspend fun pushKoreader(
         config: com.jdluu.leafline.sync.KoreaderSyncConfig,
-        allBooks: List<com.jdluu.leafline.library.LibraryBook>
+        allBooks: List<com.jdluu.leafline.library.LibraryBook>,
+        watermarks: SyncPushWatermarks
     ): Pair<Int, Int> {
         val books = allBooks.filter { it.lastLocatorJson != null && it.koreaderHash != null }
         if (books.isEmpty()) return 0 to 0
 
         val api = applicationContext.appContainer.koreaderSyncApi
-        val deviceId = getDeviceId(applicationContext)
+        val deviceId = SyncDeviceId.get(applicationContext)
         val deviceName = android.os.Build.MODEL ?: "Leafline"
         var pushed = 0
         var failed = 0
@@ -90,6 +94,7 @@ class SyncWorker(
             val locatorJson = book.lastLocatorJson ?: continue
             val percentage = ReadingProgressMath.percentageFromLocator(locatorJson) ?: continue
             val hash = book.koreaderHash ?: continue
+            val readAt = book.lastReadAtEpochMillis ?: continue
             try {
                 api.putProgress(
                     config.serverUrl,
@@ -101,9 +106,12 @@ class SyncWorker(
                         progress = locatorJson,
                         device = deviceName,
                         deviceId = deviceId,
-                        timestamp = System.currentTimeMillis()
+                        // When the page was read, not when this job ran: a stale push must
+                        // not look newer than another device's progress.
+                        timestamp = readAt
                     )
                 )
+                watermarks.markPushed(SyncDestination.KOREADER, book.stableId, readAt)
                 pushed++
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to push progress for ${book.title}", e)
@@ -114,11 +122,12 @@ class SyncWorker(
     }
 
     /**
-     * Pushes reading state for every book that has progress. Books without an ISBN
+     * Pushes reading state for every book read since its last push. Books without an ISBN
      * cost no request: the syncer rejects them before touching the network.
      */
     private suspend fun pushHardcover(
-        allBooks: List<com.jdluu.leafline.library.LibraryBook>
+        allBooks: List<com.jdluu.leafline.library.LibraryBook>,
+        watermarks: SyncPushWatermarks
     ): Pair<Int, Int> {
         val syncer = applicationContext.appContainer.hardcoverSyncer
         val tracking = applicationContext.appContainer.hardcoverTracking
@@ -142,7 +151,12 @@ class SyncWorker(
             when (outcome) {
                 HardcoverPushOutcome.Pushed,
                 HardcoverPushOutcome.StatusOnly,
-                HardcoverPushOutcome.FinishedRemote -> pushed++
+                HardcoverPushOutcome.FinishedRemote -> {
+                    book.lastReadAtEpochMillis?.let {
+                        watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, it)
+                    }
+                    pushed++
+                }
                 HardcoverPushOutcome.Unauthorized -> {
                     // Stop, and do not count this as a retryable failure: a rejected
                     // token stays rejected until the reader replaces it, so asking
@@ -168,19 +182,9 @@ class SyncWorker(
         return pushed to failed
     }
 
-    private fun getDeviceId(context: Context): String {
-        val prefs = context.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
-        var id = prefs.getString(KEY_DEVICE_ID, null)
-        if (id == null) {
-            id = UUID.randomUUID().toString()
-            prefs.edit().putString(KEY_DEVICE_ID, id).apply()
-        }
-        return id
-    }
 
     companion object {
         private const val TAG = "SyncWorker"
-        private const val KEY_DEVICE_ID = "sync_device_id"
         private const val WORK_NAME = "bg_progress_sync"
 
         /** Schedule the periodic sync job (once per hour, network required). */
