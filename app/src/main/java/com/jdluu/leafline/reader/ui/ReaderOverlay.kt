@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.sync.ReadingPace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -150,7 +151,7 @@ internal fun ReaderOverlay(
     onTtsSkipNext: () -> Unit = {},
     onTtsRateChange: (Float) -> Unit = {},
     onSetTtsSleepTimer: (TtsSleepOption) -> Unit = {},
-    bookActiveDurationMillis: Long = 0L,
+    bookReadingPace: ReadingPace = ReadingPace.NONE,
     canNavigateHistoryBack: Boolean = false,
     canNavigateHistoryForward: Boolean = false,
     jumpNotice: JumpNotice? = null,
@@ -451,7 +452,7 @@ internal fun ReaderOverlay(
                 MinimalReadingFooter(
                     currentChapterTitle = currentChapterTitle,
                     currentLocatorJson = currentLocatorJson,
-                    activeDurationMillis = bookActiveDurationMillis,
+                    readingPace = bookReadingPace,
                     mode = currentSettings.minimalHudMode,
                     onCycleMode = onCycleMinimalHudMode,
                     pageTextColor = ComposeColor(currentSettings.theme.chromeTextColor()),
@@ -481,7 +482,7 @@ internal fun ReaderOverlay(
             ) {
                 ReaderBottomBar(
                     currentLocatorJson = currentLocatorJson,
-                    activeDurationMillis = bookActiveDurationMillis,
+                    readingPace = bookReadingPace,
                     currentChapterTitle = currentChapterTitle,
                     chapterTitles = chapterTitles,
                     canSkipPreviousChapter = canSkipPreviousChapter,

@@ -546,7 +546,8 @@ fun LibraryScreen(
             onExportNotes = if (notesExporter != null) {
                 { exportBookTarget = currentBook }
             } else null,
-            onGetReadingStats = { viewModel.getReadingAggregateForBook(book.stableId) }
+            onGetReadingStats = { viewModel.getReadingAggregateForBook(book.stableId) },
+            onGetReadingPace = { viewModel.getReadingPaceForBook(book.stableId) }
         )
     }
 

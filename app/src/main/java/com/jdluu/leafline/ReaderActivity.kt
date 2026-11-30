@@ -1,5 +1,6 @@
 package com.jdluu.leafline
 
+import com.jdluu.leafline.sync.ReadingPace
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -223,7 +224,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var sessionRecorder: ReadingSessionRecorder
     private var sessionRestored: Boolean = false
-    private var lifetimeActiveDurationMillis: Long = 0L
+    private var historicalPace: ReadingPace = ReadingPace.NONE
     private lateinit var fontStore: FontStore
     private val fontPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -414,8 +415,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         launch { libraryRepository.setReadingStatus(book.stableId, ReadingStatus.READING) }
                     }
                     launch {
-                        val agg = appContainer.readingSessionRepository.getAggregateForBook(book.stableId)
-                        lifetimeActiveDurationMillis = agg.activeDurationMillis
+                        val sessions = appContainer.readingSessionRepository.getSessionsForBook(book.stableId)
+                        historicalPace = ReadingPace.fromSessions(sessions)
                     }
                 }
 
@@ -1151,7 +1152,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                         currentChapterHref = navigator?.currentLocator?.value?.href?.toString()
                                     )
                                 },
-                                bookActiveDurationMillis = lifetimeActiveDurationMillis + (if (::sessionRecorder.isInitialized) sessionRecorder.currentActiveDurationMillis() else 0L),
+                                bookReadingPace = historicalPace + (if (::sessionRecorder.isInitialized) sessionRecorder.currentPace() else ReadingPace.NONE),
                                 activeFootnote = uiState.activeFootnote,
                                 onDismissFootnote = { viewModel.setActiveFootnote(null) },
                                 chapterTitles = remember(chapterNav) { chapterNav.chapterTitles },
