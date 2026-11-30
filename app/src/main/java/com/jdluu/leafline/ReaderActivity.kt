@@ -235,7 +235,16 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
     @OptIn(ExperimentalReadiumApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The fragment manager restores EpubNavigatorFragment before the publication is
+        // reopened, and the fragment has no no-arg constructor. Readium's dummy factory
+        // stands in until the real factory replaces the fragment below.
+        supportFragmentManager.fragmentFactory = EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
+        // The placeholder refuses to resume, and the real navigator is only attached once the
+        // publication has reopened, so drop the restored placeholder straight away.
+        supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG)?.let { restored ->
+            supportFragmentManager.commitNow { remove(restored) }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -410,7 +419,14 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
 
-                val initialLocator: Locator? = savedLocatorJson?.let { json ->
+                // On recreation the retained view model holds the live position, which can be
+                // newer than the row saved asynchronously in onPause.
+                val retainedLocator = if (savedInstanceState != null) {
+                    viewModel.uiState.value.currentLocation
+                } else {
+                    null
+                }
+                val initialLocator: Locator? = retainedLocator ?: savedLocatorJson?.let { json ->
                     try {
                         Locator.Companion.fromJSON(org.json.JSONObject(json))
                     } catch (e: Exception) {
