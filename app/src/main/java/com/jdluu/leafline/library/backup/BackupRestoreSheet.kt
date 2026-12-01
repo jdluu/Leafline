@@ -75,9 +75,9 @@ fun BackupRestoreSheet(
             isProcessing = true
             scope.launch {
                 try {
-                    context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        backupManager.exportBackup(outputStream)
-                    }
+                    val stream = context.contentResolver.openOutputStream(uri)
+                        ?: error("The chosen location could not be opened")
+                    stream.use { backupManager.exportBackup(it) }
                     statusMessage = "Library backup saved successfully."
                     restoreSummary = null
                 } catch (e: Exception) {
@@ -96,13 +96,11 @@ fun BackupRestoreSheet(
             isProcessing = true
             scope.launch {
                 try {
-                    val summary = context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                        backupManager.importBackup(inputStream)
-                    }
+                    val stream = context.contentResolver.openInputStream(uri)
+                        ?: error("The chosen file could not be opened")
+                    val summary = stream.use { backupManager.importBackup(it) }
                     restoreSummary = summary
-                    if (summary != null) {
-                        onBackupRestored()
-                    }
+                    onBackupRestored()
                     statusMessage = "Backup restored successfully."
                 } catch (e: Exception) {
                     statusMessage = "Restore failed: ${e.localizedMessage ?: "Unknown error"}"

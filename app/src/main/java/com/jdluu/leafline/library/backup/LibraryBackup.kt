@@ -8,6 +8,8 @@ data class BookBackup(
     val rating: Int? = null,
     val readingStatus: String? = null,
     val lastLocatorJson: String? = null,
+    /** When the saved position was last read; absent in backups from older builds. */
+    val lastReadAtEpochMillis: Long? = null,
     val series: String? = null,
     val seriesIndex: Float? = null,
     val koreaderHash: String? = null

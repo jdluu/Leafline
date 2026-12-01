@@ -103,6 +103,7 @@ class LibraryBackupManager(
                 rating = entity.rating,
                 readingStatus = entity.readingStatus,
                 lastLocatorJson = entity.lastLocatorJson,
+                lastReadAtEpochMillis = entity.lastReadAtEpochMillis,
                 series = entity.series,
                 seriesIndex = entity.seriesIndex,
                 koreaderHash = entity.koreaderHash
@@ -272,9 +273,15 @@ class LibraryBackupManager(
                     bookDao.setReadingStatus(localBook.stableId, backupBook.readingStatus)
                 }
 
-                // Restore last reading locator if not present locally
+                // Restore the last position if none is saved locally, with the time it was
+                // read. Stamping it with the restore time would rank the book as just read
+                // and make the next sync push it as this device's newest progress.
                 if (localBook.lastLocatorJson == null && backupBook.lastLocatorJson != null) {
-                    bookDao.updateLastLocator(localBook.stableId, backupBook.lastLocatorJson, System.currentTimeMillis())
+                    bookDao.updateLastLocator(
+                        localBook.stableId,
+                        backupBook.lastLocatorJson,
+                        backupBook.lastReadAtEpochMillis
+                    )
                 }
 
                 // Restore series metadata when missing locally
@@ -363,9 +370,14 @@ class LibraryBackupManager(
 
         // Restored last, and only where nothing is decided locally: a backup must not
         // override a choice the reader made on this device.
+        // Books matched by title and author have a different id here than in the file,
+        // so per-book records follow the book through this map.
+        fun currentId(backupId: String) = backupToCurrentIdMap[backupId] ?: backupId
+
         var hardcoverChoicesRestored = 0
         if (hardcoverTracking != null && backup.hardcoverTracking.isNotEmpty()) {
-            backup.hardcoverTracking.forEach { (stableId, name) ->
+            backup.hardcoverTracking.forEach { (backupId, name) ->
+                val stableId = currentId(backupId)
                 val preference = runCatching { HardcoverBookPreference.valueOf(name) }.getOrNull()
                 if (preference != null && hardcoverTracking.preferenceFor(stableId) == null) {
                     hardcoverTracking.setPreference(stableId, preference)
@@ -386,13 +398,15 @@ class LibraryBackupManager(
                 .toMutableSet()
 
             backup.readingSessions.forEach { session ->
+                val bookId = currentId(session.bookStableId)
                 when {
-                    session.bookStableId !in knownBooks -> readingSessionsSkipped++
-                    !existing.add(session.identity) -> readingSessionsSkipped++
+                    bookId !in knownBooks -> readingSessionsSkipped++
+                    !existing.add(Triple(bookId, session.startTimeEpochMillis, session.endTimeEpochMillis)) ->
+                        readingSessionsSkipped++
                     else -> {
                         readingSessionDao.insert(
                             ReadingSessionEntity(
-                                bookId = session.bookStableId,
+                                bookId = bookId,
                                 startTimeEpochMillis = session.startTimeEpochMillis,
                                 endTimeEpochMillis = session.endTimeEpochMillis,
                                 activeDurationMillis = session.activeDurationMillis,

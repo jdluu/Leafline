@@ -27,6 +27,7 @@ object LibraryBackupSerializer {
             book.rating?.let { bookObj.put("rating", it) }
             book.readingStatus?.let { bookObj.put("readingStatus", it) }
             book.lastLocatorJson?.let { bookObj.put("lastLocatorJson", it) }
+            book.lastReadAtEpochMillis?.let { bookObj.put("lastReadAtEpochMillis", it) }
             book.series?.let { bookObj.put("series", it) }
             book.seriesIndex?.let { bookObj.put("seriesIndex", it.toDouble()) }
             book.koreaderHash?.let { bookObj.put("koreaderHash", it) }
@@ -185,6 +186,7 @@ object LibraryBackupSerializer {
                 val rating = obj.optNullableInt("rating")
                 val readingStatus = obj.optNullableString("readingStatus")
                 val lastLocatorJson = obj.optNullableString("lastLocatorJson")
+                val lastReadAt = obj.optNullableLong("lastReadAtEpochMillis")
                 val series = obj.optNullableString("series")
                 val seriesIndex = obj.optNullableDouble("seriesIndex")?.toFloat()
                 val koreaderHash = obj.optNullableString("koreaderHash")
@@ -199,6 +201,7 @@ object LibraryBackupSerializer {
                             rating = rating,
                             readingStatus = readingStatus,
                             lastLocatorJson = lastLocatorJson,
+                            lastReadAtEpochMillis = lastReadAt,
                             series = series,
                             seriesIndex = seriesIndex,
                             koreaderHash = koreaderHash
@@ -372,6 +375,9 @@ object LibraryBackupSerializer {
 
     private fun JSONObject.optNullableInt(key: String): Int? =
         if (has(key) && !isNull(key)) optInt(key) else null
+
+    private fun JSONObject.optNullableLong(key: String): Long? =
+        if (has(key) && !isNull(key)) optLong(key) else null
 
     private fun JSONObject.optNullableDouble(key: String): Double? {
         if (!has(key) || isNull(key)) return null
