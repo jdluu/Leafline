@@ -4,6 +4,32 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The release tag is the version; nothing in the tree has to be bumped. The release
+// workflow passes the tag as -Pleafline.versionName. Every other build takes the newest
+// release tag reachable from HEAD and marks itself "+dev", and a checkout without tags
+// (shallow CI clones) builds as 0.0.0+dev.
+val appVersionName: String = providers.gradleProperty("leafline.versionName").orNull
+    ?: run {
+        val tag = runCatching {
+            providers.exec {
+                commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*")
+                isIgnoreExitValue = true
+            }.standardOutput.asText.get().trim()
+        }.getOrDefault("")
+        tag.removePrefix("v").ifBlank { "0.0.0" } + "+dev"
+    }
+
+// MAJOR * 10000 + MINOR * 100 + PATCH, so every later tag installs over an earlier one.
+// 0.5.0 is 500, above the hand-kept 27 it replaced.
+fun versionCodeFor(name: String): Int {
+    val (major, minor, patch) = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(name)?.destructured
+        ?: error("Version \"$name\" is not MAJOR.MINOR.PATCH")
+    require(minor.toInt() < 100 && patch.toInt() < 100) {
+        "Version $name: MINOR and PATCH must stay under 100 for the versionCode scheme"
+    }
+    return maxOf(1, major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt())
+}
+
 android {
     namespace = "com.jdluu.leafline"
     compileSdk = 36
@@ -16,9 +42,8 @@ android {
         // current platform. Revisit only with a concrete device requirement.
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        // Pre-release: 0.y.z; MINOR bumps (0.1.0+) per the versioning policy in AGENTS.md.
-        versionName = "0.5.0"
+        versionCode = versionCodeFor(appVersionName)
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
