@@ -103,6 +103,8 @@ internal fun ReaderOverlay(
     searchState: BookSearchState,
     pageAnnouncement: String?,
     snackbarHostState: SnackbarHostState,
+    /** Where floating controls sit, so their taps are not passed through to the page. */
+    floatingControlRegions: FloatingControlRegions? = null,
     syncConflict: SyncConflictState?,
     onJumpToRemote: () -> Unit,
     onDismissSyncConflict: () -> Unit,
@@ -461,6 +463,7 @@ internal fun ReaderOverlay(
                     toolbarVisible = toolbarVisible,
                     onReturn = onNavigateHistoryBack,
                     onDismiss = onDismissJumpNotice,
+                    floatingControlRegions = floatingControlRegions,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
@@ -471,6 +474,7 @@ internal fun ReaderOverlay(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .floatingControlRegion(floatingControlRegions, "snackbar")
             )
         }
     }
@@ -482,7 +486,8 @@ internal fun JumpNoticeBanner(
     toolbarVisible: Boolean,
     onReturn: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    floatingControlRegions: FloatingControlRegions? = null
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -493,6 +498,7 @@ internal fun JumpNoticeBanner(
                 horizontal = 16.dp,
                 vertical = if (toolbarVisible) 110.dp else 16.dp
             )
+            .floatingControlRegion(floatingControlRegions, "jump_notice")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
