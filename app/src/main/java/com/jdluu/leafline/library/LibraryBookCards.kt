@@ -6,6 +6,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,18 +65,30 @@ import kotlinx.coroutines.withContext
 
 internal const val COVER_ASPECT_RATIO = 0.7f
 
-internal fun libraryGridColumnsForWidth(widthDp: Int): Int {
+/**
+ * Grid columns for a window [widthDp] wide at a system [fontScale].
+ *
+ * A phone fits three covers across, which shows a shelf rather than two posters per
+ * screen. Large system text keeps two columns so titles and authors still fit
+ * without clipping to an ellipsis.
+ */
+internal fun libraryGridColumnsForWidth(widthDp: Int, fontScale: Float = 1f): Int {
+    val roomy = fontScale <= LARGE_TEXT_FONT_SCALE
     return when {
-        widthDp < 600 -> 2
-        widthDp < 840 -> 3
-        else -> 5
+        widthDp < 360 -> 2
+        widthDp < 600 -> if (roomy) 3 else 2
+        widthDp < 840 -> if (roomy) 4 else 3
+        else -> if (roomy) 5 else 4
     }
 }
+
+/** Above this system font scale the grid drops a column so text has room. */
+private const val LARGE_TEXT_FONT_SCALE = 1.15f
 
 @Composable
 fun rememberLibraryGridColumns(): Int {
     val configuration = LocalConfiguration.current
-    return libraryGridColumnsForWidth(configuration.screenWidthDp)
+    return libraryGridColumnsForWidth(configuration.screenWidthDp, configuration.fontScale)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -91,10 +106,12 @@ fun BookGridTile(
 ) {
     val reduceMotion = rememberReduceMotion()
     var showCollectionPicker by remember { mutableStateOf(false) }
-    Card(
-        border = if (selectionMode && isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    // The cover is the tile. A card around it added a second rounded frame and a
+    // tinted band of padding to every book, which DESIGN.md calls decoration.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
                 onClickLabel = if (selectionMode) "Toggle selection" else "Open book",
                 onClick = onClick,
@@ -102,13 +119,20 @@ fun BookGridTile(
                 onLongClick = onLongClick
             )
     ) {
-        Column(modifier = Modifier.padding(Padding.compact)) {
+        Column(modifier = Modifier.padding(bottom = Spacing.xs)) {
             val bitmap = rememberCoverBitmap(book.coverPath)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(COVER_ASPECT_RATIO)
                     .clip(MaterialTheme.shapes.medium)
+                    .then(
+                        if (selectionMode && isSelected) {
+                            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
+                        } else {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
+                        }
+                    )
             ) {
                 Crossfade(
                     targetState = bitmap,
@@ -127,6 +151,14 @@ fun BookGridTile(
                     }
                 }
 
+                if (book.readingStatus != ReadingStatus.UNREAD) {
+                    ReadingStatusPill(
+                        status = book.readingStatus,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(Spacing.xs)
+                    )
+                }
                 if (selectionMode) {
                     Box(
                         modifier = Modifier
@@ -144,30 +176,6 @@ fun BookGridTile(
                             tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-            }
-            // Reading status badge
-            if (book.readingStatus != ReadingStatus.UNREAD) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .background(
-                            when (book.readingStatus) {
-                                ReadingStatus.READING -> MaterialTheme.colorScheme.primary
-                                ReadingStatus.FINISHED -> MaterialTheme.colorScheme.secondary
-                                ReadingStatus.UNREAD -> MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            MaterialTheme.shapes.small
-                        )
-                        .padding(horizontal = Spacing.xs, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = book.readingStatus.displayName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1
-                    )
                 }
             }
             Spacer(modifier = Modifier.height(Spacing.xs))
@@ -275,8 +283,43 @@ fun BookGridTile(
     }
 }
 
+/** Reading status over the cover's corner: a word, not just a color. */
 @Composable
-internal fun CoverPlaceholder(title: String) {
+private fun ReadingStatusPill(status: ReadingStatus, modifier: Modifier = Modifier) {
+    val (container, content) = when (status) {
+        ReadingStatus.READING -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+        ReadingStatus.FINISHED -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.onSecondary
+        ReadingStatus.UNREAD -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(
+        text = status.displayName,
+        style = MaterialTheme.typography.labelSmall,
+        color = content,
+        maxLines = 1,
+        modifier = modifier
+            .background(container, CircleShape)
+            .padding(horizontal = Spacing.xs, vertical = 2.dp)
+    )
+}
+
+@Composable
+internal fun CoverPlaceholder(title: String, compact: Boolean = false) {
+    if (compact) {
+        // A thumbnail is too small for a title; the row beside it already names the book.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -288,12 +331,12 @@ internal fun CoverPlaceholder(title: String) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.MenuBook,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 4,
@@ -328,10 +371,10 @@ internal fun ContinueReadingTile(book: LibraryBook, onClick: () -> Unit) {
         modifier = Modifier
             .width(120.dp)
             .clickable(onClickLabel = "Continue reading", onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                if (progressLabel != null) {
-                    contentDescription = "${book.title}, $progressLabel"
-                }
+            // Replace, not merge: merging kept the visible title and progress as well,
+            // so screen readers announced the book twice.
+            .clearAndSetSemantics {
+                contentDescription = listOfNotNull(book.title, progressLabel).joinToString(", ")
             }
     ) {
         Column {
