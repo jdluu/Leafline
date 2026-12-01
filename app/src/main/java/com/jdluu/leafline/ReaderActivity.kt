@@ -80,6 +80,7 @@ import com.jdluu.leafline.reader.tts.ReaderTtsState
 import com.jdluu.leafline.reader.tts.TtsAudioService
 import com.jdluu.leafline.reader.tts.TtsMediaSessionManager
 import com.jdluu.leafline.reader.tts.throttleLatest
+import com.jdluu.leafline.reader.ui.FloatingControlRegions
 import com.jdluu.leafline.reader.ui.READER_FOOTER_INSET_DP
 import com.jdluu.leafline.reader.ui.ReaderLoadingScreen
 import com.jdluu.leafline.reader.ui.ReaderOverlay
@@ -198,6 +199,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     /** Href of a TTS-driven follow; jumps to it are not recorded in history. */
     private var suppressedJumpHref: String? = null
 
+    /** Set while Return or Forward moves the page, so that move is not recorded as a new jump. */
+    private var historyMoveInFlight = false
+
     /** Lazily wired once the navigator exists; see onCreate. */
     /**
      * The locator at [progression] (0 to 1) of the whole book, used when a sync
@@ -233,6 +237,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private var activeSearchResultId: Int? = null
     private val snackbarHostState = SnackbarHostState()
     private lateinit var tapZoneHandler: TapZoneHandler
+    private val floatingControlRegions = FloatingControlRegions()
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var sessionRecorder: ReadingSessionRecorder
     private var sessionRestored: Boolean = false
@@ -974,16 +979,34 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
     }
 
+    /**
+     * Passes touches through to the page unless the overlay is interactive or a gesture
+     * starts on a floating control (the Return capsule, a snackbar action). Such a
+     * gesture stays with the overlay until it ends, so the button receives its up event.
+     */
     private class ReaderOverlayTouchContainer(
         context: Context,
+        private val floatingControls: FloatingControlRegions,
         private val isInteractive: () -> Boolean
     ) : android.widget.FrameLayout(context) {
 
+        private var floatingGesture = false
+        private val windowOffset = IntArray(2)
+
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-            if (!isInteractive()) {
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                getLocationInWindow(windowOffset)
+                floatingGesture = !isInteractive() &&
+                    floatingControls.contains(ev.x + windowOffset[0], ev.y + windowOffset[1])
+            }
+            if (!isInteractive() && !floatingGesture) {
                 return false
             }
-            return super.dispatchTouchEvent(ev)
+            val handled = super.dispatchTouchEvent(ev)
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                floatingGesture = false
+            }
+            return handled
         }
     }
 
@@ -1009,7 +1032,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun addReaderOverlay() {
-        val touchContainer = ReaderOverlayTouchContainer(this) {
+        val touchContainer = ReaderOverlayTouchContainer(this, floatingControlRegions) {
             viewModel.uiState.value.isOverlayInteractive
         }
         val composeView = ComposeView(this).apply {
@@ -1070,6 +1093,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 canNavigateHistoryBack = canNavigateHistoryBack,
                                 canNavigateHistoryForward = canNavigateHistoryForward,
                                 jumpNotice = jumpNotice,
+                                floatingControlRegions = floatingControlRegions,
                                 onNavigateHistoryBack = { navigateHistoryBack() },
                                 onNavigateHistoryForward = { navigateHistoryForward() },
                                 onDismissJumpNotice = { navigationHistory.dismissJumpNotice() },
@@ -1284,6 +1308,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             suppressedJumpHref = null
             return
         }
+        if (historyMoveInFlight) {
+            historyMoveInFlight = false
+            return
+        }
         val current = viewModel.uiState.value.currentLocation ?: return
         // Programmatic jumps (contents, search, bookmarks) set this before calling
         // navigator.go, otherwise the notice mislabels every jump as a footnote.
@@ -1337,6 +1365,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private fun navigateHistoryBack() {
         val current = viewModel.uiState.value.currentLocation ?: return
         val target = navigationHistory.goBack(current) ?: return
+        historyMoveInFlight = true
         navigator?.go(target, false)
         viewModel.setPageAnnouncement("Returned to previous location")
     }
@@ -1344,6 +1373,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private fun navigateHistoryForward() {
         val current = viewModel.uiState.value.currentLocation ?: return
         val target = navigationHistory.goForward(current) ?: return
+        historyMoveInFlight = true
         navigator?.go(target, false)
         viewModel.setPageAnnouncement("Navigated forward")
     }
