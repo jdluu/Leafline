@@ -9,7 +9,7 @@ A local-first EPUB reader for Android with no accounts, analytics, or telemetry.
 Reading, library management, annotations, and statistics all work offline;
 OPDS catalog browsing and progress sync are strictly opt-in.
 
-<img src="screenshots/library.png" alt="Leafline library in list layout: four books with covers, authors, reading-status tags, and progress" width="300" /> <img src="screenshots/reader.png" alt="Leafline reader showing the Chapter 2 heading above justified serif prose, with progress in the footer" width="300" />
+<img src="screenshots/library.png" alt="Leafline library: a Continue reading row with progress bars above a grid of four book covers, two marked Reading" width="300" /> <img src="screenshots/reader.png" alt="Leafline reader showing the Chapter 2 heading above justified serif prose, with progress in the footer" width="300" />
 
 ## Features
 
