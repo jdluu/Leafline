@@ -113,7 +113,7 @@ class ReaderFlowTest {
         val before = uiDevice.wait(Until.findObject(status), 10000L)?.contentDescription
         assertNotNull("Reading status should be shown", before)
 
-        // Swipe left = next page. Asserting on the reading position rather than on
+        // Turn pages forward. Asserting on the reading position rather than on
         // page text: the first chapter's text is still in the WebView after a turn,
         // so a text check passed even when the page never moved. The fixture's
         // chapters are smaller than one Readium position, so the position only moves
@@ -121,9 +121,15 @@ class ReaderFlowTest {
         val width = uiDevice.displayWidth
         val height = uiDevice.displayHeight
         var moved = false
-        repeat(MAX_PAGE_TURNS) {
+        repeat(MAX_PAGE_TURNS) { turn ->
             if (moved) return@repeat
-            uiDevice.swipe(width * 4 / 5, height / 2, width / 5, height / 2, 20)
+            // Alternate the right-edge tap zone and a swipe: a slow emulator can miss
+            // a fling, while the tap zone is the reader's own page-turn control.
+            if (turn % 2 == 0) {
+                uiDevice.click(width * 9 / 10, height / 2)
+            } else {
+                uiDevice.swipe(width * 4 / 5, height / 2, width / 5, height / 2, 40)
+            }
             moved = ReaderTestHelper.waitUntil(3000L) {
                 val now = uiDevice.findObject(status)?.contentDescription
                 now != null && now != before
