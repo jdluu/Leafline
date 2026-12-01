@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.jdluu.leafline"
-    compileSdk = 36
+    compileSdk = 37
 
 
     defaultConfig {
