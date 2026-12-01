@@ -44,7 +44,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,9 +96,7 @@ internal fun ReaderOverlay(
     bookmarks: List<Bookmark>,
     bookmarkActionsEnabled: Boolean,
     currentLocatorJson: String?,
-    bookmarkSheetVisible: Boolean,
     annotations: List<Annotation>,
-    highlightsSheetVisible: Boolean,
     searchSheetVisible: Boolean,
     searchState: BookSearchState,
     pageAnnouncement: String?,
@@ -112,12 +109,8 @@ internal fun ReaderOverlay(
     onOpenSettings: () -> Unit,
     onDismissSettings: () -> Unit,
     onToggleBookmark: () -> Unit,
-    onOpenBookmarks: () -> Unit,
-    onDismissBookmarks: () -> Unit,
     onBookmarkClick: (Bookmark) -> Unit,
     onDeleteBookmark: (Bookmark) -> Unit,
-    onOpenHighlights: () -> Unit,
-    onDismissHighlights: () -> Unit,
     onAnnotationClick: (Annotation) -> Unit,
     onDeleteAnnotation: (Annotation) -> Unit,
     onRestoreAnnotation: (Annotation) -> Unit,
@@ -186,22 +179,6 @@ internal fun ReaderOverlay(
     var sleepTimerSheetVisible by remember { mutableStateOf(false) }
     var selectedNavigationTab by remember { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(bookmarkSheetVisible) {
-        if (bookmarkSheetVisible) {
-            selectedNavigationTab = ReaderNavigationTab.BOOKMARKS
-            drawerState.open()
-            onDismissBookmarks()
-        }
-    }
-
-    LaunchedEffect(highlightsSheetVisible) {
-        if (highlightsSheetVisible) {
-            selectedNavigationTab = ReaderNavigationTab.HIGHLIGHTS
-            drawerState.open()
-            onDismissHighlights()
-        }
-    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -354,28 +331,6 @@ internal fun ReaderOverlay(
                     customFonts = customFonts,
                     onImportFont = onImportFont,
                     onDeleteFont = onDeleteFont
-                )
-            }
-
-            if (bookmarkSheetVisible) {
-                BookmarkListSheet(
-                    bookmarks = bookmarks,
-                    onBookmarkClick = onBookmarkClick,
-                    onDeleteBookmark = onDeleteBookmark,
-                    onDismiss = onDismissBookmarks
-                )
-            }
-
-            if (highlightsSheetVisible) {
-                AnnotationListSheet(
-                    annotations = annotations,
-                    onAnnotationClick = onAnnotationClick,
-                    onDeleteAnnotation = onDeleteAnnotation,
-                    onRestoreAnnotation = onRestoreAnnotation,
-                    onEditAnnotation = onEditAnnotation,
-                    onChangeColor = onChangeColor,
-                    onExportAnnotations = onExportAnnotations,
-                    onDismiss = onDismissHighlights
                 )
             }
 

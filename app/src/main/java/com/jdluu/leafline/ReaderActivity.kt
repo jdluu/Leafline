@@ -268,13 +268,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         lifecycle.addObserver(sessionRecorder)
         sessionRestored = sessionRecorder.restoreState(savedInstanceState)
 
-        val intentBookId = intent?.getStringExtra("extra_book_id")
         if (savedInstanceState == null) {
             viewModel.applyLaunchExtras(
-                showToolbar = intent?.getBooleanExtra(EXTRA_SHOW_TOOLBAR, false) == true,
-                showHighlights = intent?.getBooleanExtra("extra_show_highlights", false) == true,
-                showBookmarks = intent?.getBooleanExtra("extra_show_bookmarks", false) == true,
-                bookId = intentBookId
+                showToolbar = intent?.getBooleanExtra(EXTRA_SHOW_TOOLBAR, false) == true
             )
         }
         val importedPath = intent?.getStringExtra(EXTRA_FILE_PATH)
@@ -411,7 +407,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 }
 
                 currentBook = loadedBook
-                val stableId = loadedBook?.stableId ?: intentBookId
+                val stableId = loadedBook?.stableId
                 viewModel.setBookStableId(stableId)
                 val savedLocatorJson = loadedBook?.lastLocatorJson
                 loadedBook?.let { book ->
@@ -1064,9 +1060,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 bookmarks = uiState.bookmarks,
                                 bookmarkActionsEnabled = uiState.bookStableId != null,
                                 currentLocatorJson = uiState.currentLocatorJson,
-                                bookmarkSheetVisible = uiState.bookmarkSheetVisible,
                                 annotations = uiState.annotations,
-                                highlightsSheetVisible = uiState.highlightsSheetVisible,
                                 searchSheetVisible = uiState.searchSheetVisible,
                                 searchState = searchState,
                                 pageAnnouncement = uiState.pageAnnouncement,
@@ -1102,12 +1096,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                     }
                                 },
                                 onToggleBookmark = { bookmarkManager.toggle(uiState.bookStableId, resolvedChapterTitle) },
-                                onOpenBookmarks = { viewModel.setBookmarkSheetVisible(true) },
-                                onDismissBookmarks = { viewModel.setBookmarkSheetVisible(false) },
                                 onBookmarkClick = { bookmarkManager.navigateTo(it) },
                                 onDeleteBookmark = { bookmarkManager.delete(it) },
-                                onOpenHighlights = { viewModel.setHighlightsSheetVisible(true) },
-                                onDismissHighlights = { viewModel.setHighlightsSheetVisible(false) },
                                 onAnnotationClick = { annotationManager.navigateTo(it) },
                                 onDeleteAnnotation = { annotationManager.delete(it) },
                                 onRestoreAnnotation = { annotationManager.restore(it) },
