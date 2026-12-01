@@ -112,8 +112,12 @@ internal fun ReaderSettingsSheet(
             )
 
             Text("Theme", style = MaterialTheme.typography.labelLarge)
-            Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
+            FlowRow(
+                modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)
+            ) {
+                // Auto (no stored theme) follows the app's light, dark, or e-ink mode.
                 listOf(
+                    null to "Auto",
                     ReaderTheme.LIGHT to "Light",
                     ReaderTheme.SEPIA to "Sepia",
                     ReaderTheme.DARK to "Dark",

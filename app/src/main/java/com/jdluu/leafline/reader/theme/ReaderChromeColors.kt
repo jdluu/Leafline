@@ -12,11 +12,11 @@ package com.jdluu.leafline.reader.theme
 fun ReaderTheme?.backgroundColor(): Int {
     return when (this) {
         ReaderTheme.LIGHT, ReaderTheme.EINK -> 0xFFFFFFFF.toInt()
-        ReaderTheme.DARK -> 0xFF121212.toInt()
+        // Readium's dark page is pure black; matching it leaves no seam around the page.
+        ReaderTheme.DARK -> 0xFF000000.toInt()
         ReaderTheme.SEPIA -> 0xFFFAF4E8.toInt()
-        // Unset means the page Readium actually paints, which is its light default
-        // whatever the system side is. Following the system here instead left a dark
-        // band under a white page, and chrome sitting on that seam was unreadable.
+        // Callers resolve Auto with resolvePageTheme first; null is only a defensive
+        // fallback and means the light page.
         null -> 0xFFFFFFFF.toInt()
     }
 }
