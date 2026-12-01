@@ -21,9 +21,9 @@ refused, and nothing lands without review, automation included.
 
 ## Commands
 
-Toolchain: JDK 17 (CI) or 21 (local), Gradle wrapper 9.7.1, AGP 9.3.0,
-Kotlin 2.2.20, KSP 2.2.20-2.0.2, Android SDK 36. The SDK resolves from
-`ANDROID_HOME` or the gitignored `local.properties`.
+Toolchain: JDK 17 (CI) or 21 (local), Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14,
+Android SDK 36. Every version lives in `gradle/libs.versions.toml`; Dependabot proposes
+updates weekly. The SDK resolves from `ANDROID_HOME` or the gitignored `local.properties`.
 
 ```bash
 # Build
@@ -125,11 +125,11 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 
 - Kotlin, Jetpack Compose, Material 3. Match surrounding style; do not reformat untouched files.
 - Read publication data only through `publication.metadata`. Annotate Readium experimental API with `@OptIn(ExperimentalReadiumApi::class)`.
-- Stable book identity is the trimmed, non-blank `metadata.identifier`, falling back to the SHA-256 file hash. KOReader sync uses `FileHashUtil.koreaderHash`.
+- Book identity comes only from `BookIdentity.from`: `identifier:<id>:hash:<sha256>`, or `hash:<sha256>` without an identifier. Every import goes through `LibraryImportReconciler`, which merges re-imports of the same publication. KOReader sync uses `FileHashUtil.koreaderHash`.
 - Under `context.filesDir` use `absolutePath` for lookups; `canonicalPath` resolves symlinks, so only use it for traversal checks.
 - Room: `Migration(n, n + 1)` objects only, never `fallbackToDestructiveMigration`. SQLite types are `TEXT`, `INTEGER`, and `REAL`; there is no `BOOLEAN`.
 - Substitute through the existing seams, never new ones: `KoreaderSyncApi`, `HardcoverApi`, `EpubImporter`, `OpdsClient`, `NotesExporter`, all wired in `AppContainer`.
-- Credentials go through `SecretCipher` into SharedPreferences, never plaintext JSON, never a log line.
+- Credentials go through `SecretCipher` into SharedPreferences, never plaintext JSON, never a log line. Catalog auth headers go only to the catalog's own origin (`OpdsAuthScope`).
 - The Hardcover OAuth client id is not a secret and comes from `leafline.hardcoverClientId` in
   `gradle.properties` or `HARDCOVER_CLIENT_ID`; the PKCE verifier is the secret and stays encrypted.
 - Push progress and save state inside `withContext(NonCancellable)` during teardown.
@@ -139,7 +139,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 - JVM: JUnit4 with Robolectric, Turbine, and kotlinx-coroutines-test; the default layer.
 - HTTP: MockWebServer against the real client. Never call a real server.
 - Prefer hand-rolled fakes over mocking frameworks; put pure logic behind injected lambdas so it tests without a device.
-- Instrumented: Compose UI test plus uiautomator via `ReaderTestHelper`; assert semantics and text, never pixels, because the Readium navigator is a WebView. With several devices attached, pin `adb -s <serial>`.
+- Instrumented: Compose UI test plus uiautomator via `ReaderTestHelper`; assert semantics and text, never pixels, because the Readium navigator is a WebView. With several devices attached, pin `adb -s <serial>`. CI runs them on an emulator after each merge to `main`; mark tests that need real hardware `@RequiresPhysicalDevice`.
 - Keep tests deterministic: inject clocks and identifiers, never wall time.
 - No coverage threshold; every new domain behaviour needs a test.
 

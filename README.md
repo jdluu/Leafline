@@ -13,12 +13,12 @@ OPDS catalog browsing and progress sync are strictly opt-in.
 
 ## Features
 
-- **Reader:** EPUB 2/3 in paginated or scrolled mode, typography and accessibility presets (including OpenDyslexic and Accessible DfA), adjustable size, line height, margins, five color themes, per-book brightness, edge tap zones, volume-key page turns, footnote previews, and jump history with a return capsule.
+- **Reader:** EPUB 2/3 in paginated or scrolled mode, typography and accessibility presets (including OpenDyslexic and Accessible DfA), adjustable size, line height, margins, five color themes (or Auto, which follows the app's light or dark mode), per-book brightness, edge tap zones, volume-key page turns, footnote previews, and jump history with a return capsule.
 - **Notes & search:** Multi-color highlights and notes (filterable by color), offline dictionary lookup, and full-text search (case-sensitive, whole-word, regex, and per-chapter filters).
 - **Library & insights:** Grid and list views, multi-select batch actions, collections, series grouping with next-book continuation, reading statuses, 1–5 star ratings, tags, sorting, automatic duplicate merging across re-imports, plus on-device reading stats (7-day activity chart, optional daily goal, and estimated time remaining).
 - **Text-to-speech:** On-device playback with adjustable speed, sentence skipping, and a fading sleep timer (5–60 minutes or end of chapter).
 - **OPDS & sync (optional):** Browse user-added OPDS 1.x/2.0 catalogs (e.g., Calibre-web, Kavita) with pagination, recent search history, and direct downloads (none bundled). Sync status and progress via encrypted on-device credentials to a self-hosted KOReader-compatible server, Hardcover (OAuth or API token, ISBN-matched with per-book opt-in), or both.
-- **Import & export:** Import single or multiple EPUBs via the system picker, or grant non-root folders (such as `Calibre`, `Books`, or `Download/Leafline`) for recursive scanning at any depth with per-folder *Rescan*. Export annotations to Markdown, Obsidian vault ZIP, Readwise CSV, or Anki TSV; back up and restore library metadata, series, positions, and non-secret settings as JSON.
+- **Import & export:** Import single or multiple EPUBs via the system picker, or grant non-root folders (such as `Calibre`, `Books`, or `Download/Leafline`) for recursive scanning at any depth with per-folder *Rescan*. Export annotations to Obsidian Markdown, an Obsidian vault ZIP, Readwise CSV, Anki TSV, structured JSON, or plain text; back up and restore library metadata, series, positions, and non-secret settings as JSON.
 
 ## Install
 

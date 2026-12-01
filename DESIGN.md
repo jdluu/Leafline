@@ -86,6 +86,7 @@ wash.
 | On surface variant | | `#414944` |
 | Outline | | `#717974` |
 | Outline variant | | `#C0C9C3` |
+| Inverse primary | snackbar action | `#9CCCC0` |
 
 ### Dark scheme
 
@@ -115,6 +116,7 @@ wash.
 | On surface variant | | `#C0C9C3` |
 | Outline | | `#8B938D` |
 | Outline variant | | `#414944` |
+| Inverse primary | snackbar action | `#315C52` |
 
 ### Special-purpose variants
 
@@ -133,7 +135,7 @@ wash.
 - Define the surface container ramp, not just `surface`. Material 3 components
   (navigation bar, menus, dialogs, sheets, cards) read `surfaceContainerLowest`
   through `surfaceContainerHighest`, `surfaceDim`, `surfaceBright`,
-  `inverseSurface`, and `surfaceTint`. Any of those left unset falls back to the
+  `inverseSurface`, `inversePrimary`, and `surfaceTint`. Any of those left unset falls back to the
   baseline Material palette, which is a lilac neutral this design does not use.
   Every scheme (light, dark, OLED, e-ink) must set the whole ramp, tinted toward
   the accent the same way the neutral surfaces are.
@@ -230,7 +232,18 @@ These are non-negotiable, same as the quality bar for the app:
   scroll content instead of clipping it when type sizes grow. Pin the primary
   action below the scrolling content so it is reachable without scrolling, and
   open a bottom sheet expanded when its content includes actions; a partially
-  expanded sheet clips the action row off-screen.
+  expanded sheet clips the action row off-screen. The reader settings sheet is
+  the exception: it opens at half height so the page stays visible behind a
+  change, holds no action row, and pins its Text, Layout, and Controls tabs
+  above the scrolling content.
+- Library grid. Covers sit on the page without a card frame, 1dp
+  `outlineVariant` edge, 2dp primary when selected. Columns follow width:
+  two under 360dp, then three, four, or five, one fewer above font scale 1.15.
+  A missing cover shows the title on a tinted placeholder, never a blank tile.
+- Reader page and chrome. The page theme defaults to Auto, which follows the
+  app's light or dark mode; a theme the reader picks stays fixed. Bars and
+  overlays over the page are opaque `surfaceContainer`, never translucent over
+  text, and system bar icons are light on a dark page and dark on a light one.
 - Empty states. A first-run library, an empty collection, and a search with
   no results are designed moments, not afterthoughts. Each uses the leaf
   mark on the container tone with a short heading, a one-line explanation,
