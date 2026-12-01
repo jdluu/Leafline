@@ -338,8 +338,8 @@ class AccessibilitySemanticsTest {
         uiDevice.waitForIdle()
 
         assertTrue(
-            "Reader Settings sheet should appear",
-            uiDevice.wait(Until.hasObject(By.text("Reader Settings")), 5000L)
+            "Reader settings sheet should appear",
+            uiDevice.wait(Until.hasObject(By.text("Reader settings")), 5000L)
         )
 
         expandBottomSheetIfPossible()
@@ -363,7 +363,12 @@ class AccessibilitySemanticsTest {
             lineHeightNode
         )
 
-        // 2. Scroll gently inside the settings sheet to reveal Tap zones
+        // 2. Tap zones live on the Controls tab.
+        val onControls = ReaderTestHelper.waitUntil(10000L) {
+            uiDevice.findObject(By.text("Controls"))?.click()
+            uiDevice.wait(Until.hasObject(By.text("Tap zones")), 1500L)
+        }
+        assertTrue("Controls tab should show the tap zones. Dump:\n${dumpActiveWindow()}", onControls)
         var leftZoneChip: UiObject2? = null
         for (i in 0 until 10) {
             leftZoneChip = uiDevice.findObject(By.desc("Left zone: Previous page"))

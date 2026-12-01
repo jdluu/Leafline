@@ -28,6 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,19 +100,44 @@ internal fun ReaderSettingsSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        // Opens at half height so the page stays visible above the sheet and every
+        // change shows on the text as it is made; drag up for the whole sheet.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ) {
+        var tab by rememberSaveable { mutableStateOf(ReaderSettingsTab.TEXT) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
-                "Reader Settings",
+                "Reader settings",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = Spacing.xs)
             )
+            // One flat list of about 25 controls made every visit a scroll hunt. Group
+            // them by what they change: the text, the page layout, and how pages turn.
+            PrimaryTabRow(
+                selectedTabIndex = tab.ordinal,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.padding(bottom = Spacing.sm)
+            ) {
+                ReaderSettingsTab.entries.forEach { entry ->
+                    Tab(
+                        selected = tab == entry,
+                        onClick = { tab = entry },
+                        text = { Text(entry.label) }
+                    )
+                }
+            }
+
+            // The tabs stay put; only the selected section scrolls.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+            if (tab == ReaderSettingsTab.TEXT) {
 
             Text("Theme", style = MaterialTheme.typography.labelLarge)
             FlowRow(
@@ -371,6 +399,9 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
+            }
+
+            if (tab == ReaderSettingsTab.LAYOUT) {
             Text("Columns", style = MaterialTheme.typography.labelLarge)
             Row(
                 modifier = Modifier
@@ -496,6 +527,9 @@ internal fun ReaderSettingsSheet(
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
             )
 
+            }
+
+            if (tab == ReaderSettingsTab.CONTROLS) {
             Text("Tap zones", style = MaterialTheme.typography.labelLarge)
             Text(
                 "Zone layout",
@@ -804,9 +838,19 @@ internal fun ReaderSettingsSheet(
                 )
             }
 
+            }
+
             Spacer(modifier = Modifier.height(Spacing.lg))
+            }
         }
     }
+}
+
+/** The reader settings sheet's sections, by what they change. */
+internal enum class ReaderSettingsTab(val label: String) {
+    TEXT("Text"),
+    LAYOUT("Layout"),
+    CONTROLS("Controls")
 }
 
 /** Offered actions for a configurable tap zone in the settings sheet. */
