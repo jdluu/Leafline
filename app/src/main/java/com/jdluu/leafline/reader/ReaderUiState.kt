@@ -46,8 +46,6 @@ data class ReaderUiState(
     val toolbarVisible: Boolean = false,
     val isDrawerOpen: Boolean = false,
     val settingsSheetVisible: Boolean = false,
-    val bookmarkSheetVisible: Boolean = false,
-    val highlightsSheetVisible: Boolean = false,
     val highlightTintSheetVisible: Boolean = false,
     val searchSheetVisible: Boolean = false,
     val exportSheetVisible: Boolean = false,
@@ -65,8 +63,6 @@ data class ReaderUiState(
         get() = isLoadingPublication ||
             toolbarVisible ||
             settingsSheetVisible ||
-            bookmarkSheetVisible ||
-            highlightsSheetVisible ||
             exportSheetVisible ||
             searchSheetVisible ||
             highlightTintSheetVisible ||

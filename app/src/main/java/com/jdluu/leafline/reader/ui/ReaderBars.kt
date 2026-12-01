@@ -69,7 +69,6 @@ import com.jdluu.leafline.library.data.LocatorIdentity
 import com.jdluu.leafline.reader.BRIGHTNESS_MAX
 import com.jdluu.leafline.reader.BRIGHTNESS_MIN
 import com.jdluu.leafline.reader.MinimalHudMode
-import com.jdluu.leafline.reader.ReaderPreferencesStore
 import com.jdluu.leafline.reader.clampBrightness
 import com.jdluu.leafline.reader.navigation.ReaderScrubberHelper
 import com.jdluu.leafline.reader.tts.ReaderTtsState
@@ -397,24 +396,6 @@ internal fun QuickControls(
             }
         }
     }
-}
-
-/**
- * Warm/sepia quick control shown next to the brightness slider in the reader
- * overlay. Selected means the publication renders with the sepia theme;
- * toggling swaps between sepia and the previously active theme, persisted by
- * [ReaderPreferencesStore] across restarts. The full light, sepia, and dark
- * choice stays in the settings sheet.
- */
-@Composable
-internal fun SepiaQuickControl(
-    selected: Boolean,
-    onToggle: () -> Unit
-) {
-    QuickControls(
-        sepiaSelected = selected,
-        onToggleSepia = onToggle
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -769,9 +769,6 @@ private class FakeLibraryRepository(
 
     override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> = flowOf(emptyList())
 
-    override fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>> =
-        flowOf(emptyList())
-
     override fun getCollectionsForBook(bookStableId: String): Flow<List<Collection>> =
         collectionsForBook[bookStableId] ?: flowOf(emptyList())
 

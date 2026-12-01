@@ -82,10 +82,4 @@ class RoomBookDataSource(
     override suspend fun setTags(stableId: String, tags: List<String>) {
         database.bookDao().setTags(stableId, tags)
     }
-
-    override fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>> {
-        return database.bookDao().getBooksByReadingStatus(status.dbValue).map { entities ->
-            entities.map { BookEntity.toLibraryBook(it) }
-        }
-    }
 }

@@ -60,19 +60,10 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun applyLaunchExtrasSetsRequestedSheetsAndBookId() {
-        viewModel.applyLaunchExtras(
-            showToolbar = false,
-            showHighlights = true,
-            showBookmarks = false,
-            bookId = "book-42"
-        )
+    fun applyLaunchExtrasShowsRequestedToolbar() {
+        viewModel.applyLaunchExtras(showToolbar = true)
 
-        val state = viewModel.uiState.value
-        assertTrue(state.toolbarVisible)
-        assertTrue(state.highlightsSheetVisible)
-        assertFalse(state.bookmarkSheetVisible)
-        assertEquals("book-42", state.bookStableId)
+        assertTrue(viewModel.uiState.value.toolbarVisible)
     }
 
     @Test
@@ -101,14 +92,18 @@ class ReaderViewModelTest {
 
     @Test
     fun isOverlayInteractiveTracksAllOverlayAndSheetFlags() {
-        viewModel.setLoadingPublication(false)
+        viewModel.onPublicationLoaded(
+            bookStableId = "b1",
+            bookTitle = "Novel",
+            bookAuthor = null,
+            tableOfContents = emptyList(),
+            readingOrder = emptyList()
+        )
         assertFalse(viewModel.uiState.value.isOverlayInteractive)
 
         val toggles = listOf(
             { v: Boolean -> viewModel.setToolbarVisible(v) },
             { v: Boolean -> viewModel.setSettingsSheetVisible(v) },
-            { v: Boolean -> viewModel.setBookmarkSheetVisible(v) },
-            { v: Boolean -> viewModel.setHighlightsSheetVisible(v) },
             { v: Boolean -> viewModel.setHighlightTintSheetVisible(v) },
             { v: Boolean -> viewModel.setSearchSheetVisible(v) },
             { v: Boolean -> viewModel.setDrawerOpen(v) }
@@ -243,15 +238,11 @@ class ReaderViewModelTest {
         viewModel.toggleToolbar()
         assertTrue(viewModel.uiState.value.toolbarVisible)
 
-        viewModel.setHighlightsSheetVisible(true)
         viewModel.onAnnotationNavigated()
-        assertFalse(viewModel.uiState.value.highlightsSheetVisible)
         assertFalse(viewModel.uiState.value.toolbarVisible)
 
         viewModel.setToolbarVisible(true)
-        viewModel.setBookmarkSheetVisible(true)
         viewModel.onBookmarkSheetClosed()
-        assertFalse(viewModel.uiState.value.bookmarkSheetVisible)
         assertFalse(viewModel.uiState.value.toolbarVisible)
 
         viewModel.setToolbarVisible(true)
