@@ -32,7 +32,11 @@ fun versionCodeFor(name: String): Int {
 
 android {
     namespace = "com.jdluu.leafline"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
 
     defaultConfig {

@@ -22,7 +22,7 @@ refused, and nothing lands without review, automation included.
 ## Commands
 
 Toolchain: JDK 17 (CI) or 21 (local), Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14,
-Android SDK 36. Every version lives in `gradle/libs.versions.toml`; Dependabot proposes
+compileSdk 37, targetSdk 36. Every version lives in `gradle/libs.versions.toml`; Dependabot proposes
 updates weekly. The SDK resolves from `ANDROID_HOME` or the gitignored `local.properties`.
 
 ```bash
