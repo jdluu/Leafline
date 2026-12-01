@@ -60,6 +60,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = LeaflineColors.LightSurfaceContainerHighest,
     inverseSurface = LeaflineColors.LightInverseSurface,
     inverseOnSurface = LeaflineColors.LightInverseOnSurface,
+    inversePrimary = LeaflineColors.LightInversePrimary,
     surfaceTint = LeaflineColors.LightPrimary
 )
 
@@ -98,6 +99,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = LeaflineColors.DarkSurfaceContainerHighest,
     inverseSurface = LeaflineColors.DarkInverseSurface,
     inverseOnSurface = LeaflineColors.DarkInverseOnSurface,
+    inversePrimary = LeaflineColors.DarkInversePrimary,
     surfaceTint = LeaflineColors.DarkPrimary
 )
 
@@ -136,6 +138,7 @@ private val OledColorScheme = darkColorScheme(
     surfaceContainerHighest = LeaflineColors.OledSurfaceContainerHighest,
     inverseSurface = LeaflineColors.OledInverseSurface,
     inverseOnSurface = LeaflineColors.OledInverseOnSurface,
+    inversePrimary = LeaflineColors.OledInversePrimary,
     surfaceTint = LeaflineColors.DarkPrimary
 )
 
@@ -174,6 +177,7 @@ private val EinkColorScheme = lightColorScheme(
     surfaceContainerHighest = LeaflineColors.EinkSurfaceContainerHighest,
     inverseSurface = LeaflineColors.EinkInverseSurface,
     inverseOnSurface = LeaflineColors.EinkInverseOnSurface,
+    inversePrimary = LeaflineColors.EinkInversePrimary,
     surfaceTint = LeaflineColors.EinkPrimary
 )
 

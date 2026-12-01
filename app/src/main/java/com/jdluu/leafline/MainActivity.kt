@@ -14,6 +14,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -494,6 +501,10 @@ fun LeaflineApp(activity: MainActivity) {
 
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // Each tab's top app bar applies the status-bar inset itself. Letting the
+            // Scaffold pad the top as well put an empty band above every tab's title.
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets
+                .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             bottomBar = {
                 NavigationBar {
                     LeaflineTab.entries.forEachIndexed { index, tab ->
@@ -517,10 +528,18 @@ fun LeaflineApp(activity: MainActivity) {
             }
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                val showingImportBanner = importProgress != null
                 importProgress?.let { progress ->
-                    ImportProgressBanner(progress = progress)
+                    ImportProgressBanner(progress = progress, modifier = Modifier.statusBarsPadding())
                 }
-                Surface(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        // The banner already sits below the status bar; stop the tab's
+                        // top bar from adding the inset a second time beneath it.
+                        .consumeWindowInsets(if (showingImportBanner) WindowInsets.statusBars else WindowInsets(0))
+                ) {
                     when (LeaflineTab.entries.getOrNull(selectedTab)) {
                         LeaflineTab.Library -> LibraryScreen(
                             viewModel = libraryViewModel,
@@ -593,10 +612,10 @@ fun LeaflineApp(activity: MainActivity) {
 }
 
 @Composable
-private fun ImportProgressBanner(progress: ImportProgressState) {
+private fun ImportProgressBanner(progress: ImportProgressState, modifier: Modifier = Modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
