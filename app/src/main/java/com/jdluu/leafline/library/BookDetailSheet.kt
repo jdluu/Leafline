@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,9 +126,10 @@ internal fun BookDetailSheet(
         (trackingContext.applicationContext as LeaflineApplication).appContainer
     }
     val tracker = container.hardcoverTracking
-    val hardcoverEnabled = remember(tracker) {
-        container.hardcoverConfigStore.load()?.enabled == true
-    }
+    // Observe the in-memory config rather than load(), which decrypts through the
+    // Keystore on the main thread during composition.
+    val hardcoverConfig by com.jdluu.leafline.hardcover.HardcoverConfigStore.state.collectAsState()
+    val hardcoverEnabled = hardcoverConfig?.enabled == true
     val tracksThisBook = remember(book.stableId) {
         tracker.decide(book.stableId, BookIdentity.publicationOf(book.stableId)) ==
             HardcoverTrackingDecision.Track
