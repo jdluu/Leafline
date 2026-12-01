@@ -68,7 +68,7 @@ Ask first:
 
 - Adding or upgrading a dependency. AGP, Gradle, Kotlin, KSP, Compose, and Readium are a coupled compatibility set.
 - Any Room schema change: an explicit `Migration(n, n + 1)`, one version bump, registered in `addMigrations`. Renaming a persisted key, enum name, or column is the same class of change: stable storage.
-- Changing the application id, `versionCode`, release signing config, or `targetSdk`.
+- Changing the application id, the versioning scheme, release signing config, or `targetSdk`.
 - Publishing a release or changing repository settings. Pushing a branch and opening its PR is the normal workflow, not a request.
 
 Never do:
@@ -94,10 +94,10 @@ and dark.
 
 ## Releases
 
-There is no changelog file. Tagging `vX.Y.Z` runs `.github/workflows/release.yml`,
-which builds and signs the APK and lets `gh release create --generate-notes` build
-the notes from the PRs between the previous tag and this one: every line is the PR
-title, linked, with its author. Nothing is written twice, so the notes cannot drift.
+No changelog, no version to bump: tagging `vX.Y.Z` runs `.github/workflows/release.yml`,
+which builds the APK as that version (`versionCode` = MAJOR * 10000 + MINOR * 100 + PATCH;
+other builds read `+dev`), signs it, and runs `gh release create --generate-notes`: one
+linked line per PR title since the previous tag, with its author, so notes cannot drift.
 
 The line in the notes is the PR title, which is why it must state what a reader
 gains rather than what the diff touches.
