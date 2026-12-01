@@ -55,6 +55,30 @@ class LeaflineThemeTest {
         assertUi(LeaflineColors.LightOutline, LeaflineColors.LightSurface)
     }
 
+    // --- Inverse surfaces (snackbars, the reader's return capsule) ---
+
+    @Test
+    fun `inversePrimary meets body threshold on inverseSurface in every scheme`() {
+        assertBody(LeaflineColors.LightInversePrimary, LeaflineColors.LightInverseSurface)
+        assertBody(LeaflineColors.DarkInversePrimary, LeaflineColors.DarkInverseSurface)
+        assertBody(LeaflineColors.OledInversePrimary, LeaflineColors.OledInverseSurface)
+        assertBody(LeaflineColors.EinkInversePrimary, LeaflineColors.EinkInverseSurface)
+    }
+
+    @Test
+    fun `no scheme falls back to the baseline lilac inversePrimary`() {
+        val baseline = setOf(
+            androidx.compose.material3.lightColorScheme().inversePrimary,
+            androidx.compose.material3.darkColorScheme().inversePrimary
+        )
+        for (mode in ThemeMode.entries) {
+            for (dark in listOf(false, true)) {
+                val inverse = themeScheme(mode, darkSystem = dark).inversePrimary
+                assertTrue("$mode (dark=$dark) uses the Material baseline inversePrimary", inverse !in baseline)
+            }
+        }
+    }
+
     // --- Dark scheme ---
 
     @Test

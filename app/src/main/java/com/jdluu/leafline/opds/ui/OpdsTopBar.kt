@@ -76,11 +76,8 @@ internal fun OpdsTopBar(
     if (selectedSource == null) {
         TopAppBar(
             title = {
-                Text(
-                    text = "Catalogs",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                // Same title treatment as the Settings tab: the bar's default role.
+                Text(text = "Catalogs")
             },
             actions = {
                 IconButton(onClick = onAddFeedClick) {

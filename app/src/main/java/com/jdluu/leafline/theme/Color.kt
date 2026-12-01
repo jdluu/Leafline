@@ -59,6 +59,8 @@ object LeaflineColors {
     val LightSurfaceContainerHighest = Color(0xFFE4E5DC)
     val LightInverseSurface = Color(0xFF2E312E)
     val LightInverseOnSurface = Color(0xFFF1F1EB)
+    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): dark primary, on the dark inverse surface. */
+    val LightInversePrimary = Color(0xFF9CCCC0)
 
     // ========================================================================
     // Dark theme (standard, dark gray background)
@@ -101,6 +103,8 @@ object LeaflineColors {
     val DarkSurfaceContainerHighest = Color(0xFF363937)
     val DarkInverseSurface = Color(0xFFE1E3DF)
     val DarkInverseOnSurface = Color(0xFF2E312E)
+    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): light primary, on the light inverse surface. */
+    val DarkInversePrimary = Color(0xFF315C52)
 
     // ========================================================================
     // OLED / Pure-black theme
@@ -129,6 +133,8 @@ object LeaflineColors {
     val OledSurfaceContainerHighest = Color(0xFF242524)
     val OledInverseSurface = Color(0xFFE1E3DF)
     val OledInverseOnSurface = Color(0xFF2E312E)
+    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): light primary, on the light inverse surface. */
+    val OledInversePrimary = Color(0xFF315C52)
 
     // ========================================================================
     // E-ink high-contrast theme
@@ -175,4 +181,6 @@ object LeaflineColors {
     val EinkSurfaceContainerHighest = Color(0xFFDDDDDD)
     val EinkInverseSurface = Color(0xFF1A1A1A)
     val EinkInverseOnSurface = Color(0xFFFFFFFF)
+    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): white, on the near-black inverse surface. */
+    val EinkInversePrimary = Color(0xFFFFFFFF)
 }

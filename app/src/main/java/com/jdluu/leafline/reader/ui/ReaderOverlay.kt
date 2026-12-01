@@ -294,8 +294,8 @@ internal fun ReaderOverlay(
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                        tonalElevation = 6.dp
+                        // Opaque: page text showing through the controls made both unreadable.
+                        color = MaterialTheme.colorScheme.surfaceContainer
                     ) {
                         ReaderTopBar(
                             title = title,

@@ -90,8 +90,8 @@ internal fun BrightnessControl(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-        tonalElevation = 6.dp
+        // Opaque: page text showing through the controls made both unreadable.
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(modifier = Modifier.padding(horizontal = Padding.screen)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,8 +153,8 @@ internal fun QuickControls(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-        tonalElevation = 6.dp
+        // Opaque: page text showing through the controls made both unreadable.
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -675,8 +675,8 @@ internal fun ReaderBottomBar(
     if (displayText != null || percent != null) {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            tonalElevation = 6.dp
+            // Opaque: page text showing through the controls made both unreadable.
+            color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Column(
                 modifier = Modifier
