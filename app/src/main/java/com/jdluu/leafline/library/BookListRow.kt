@@ -109,7 +109,7 @@ fun BookListRow(
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
-                        CoverPlaceholder(title = book.title)
+                        CoverPlaceholder(title = book.title, compact = true)
                     }
                 }
             }
