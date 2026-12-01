@@ -2,6 +2,7 @@ package com.jdluu.leafline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jdluu.leafline.library.ContinueReadingShelf
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
@@ -87,8 +88,9 @@ class LibraryViewModel(
             initialValue = false
         )
 
-    /** Books with saved progress, sorted by last-read time (newest first). */
-    val continueReadingBooks: StateFlow<List<LibraryBook>> = repository.getRecentlyReadBooks()
+    /** Books in progress with a saved position, newest-read first. */
+    val continueReadingBooks: StateFlow<List<LibraryBook>> = repository
+        .getRecentlyReadBooks(limit = ContinueReadingShelf.MAX_BOOKS)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

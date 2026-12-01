@@ -125,7 +125,7 @@ class InMemoryBookDataSource : BookDataSource {
 
     override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> {
         return _booksFlow.asStateFlow().map { all ->
-            all.filter { it.lastLocatorJson != null }
+            all.filter { it.lastLocatorJson != null && it.readingStatus == ReadingStatus.READING }
                 .sortedByDescending { it.lastReadAtEpochMillis ?: 0L }
                 .take(limit)
         }
