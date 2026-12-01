@@ -19,6 +19,5 @@ interface BookDataSource {
     suspend fun setReadingStatus(stableId: String, status: ReadingStatus)
     suspend fun setRating(stableId: String, rating: Int?)
     suspend fun setTags(stableId: String, tags: List<String>)
-    fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>>
     fun getRecentlyReadBooks(limit: Int = 10): Flow<List<LibraryBook>>
 }

@@ -21,9 +21,6 @@ interface CollectionDao {
     @Query("SELECT * FROM collections ORDER BY name ASC")
     suspend fun getAllCollectionsList(): List<CollectionEntity>
 
-    @Query("SELECT * FROM collections WHERE id = :id")
-    suspend fun getCollectionById(id: Long): CollectionEntity?
-
     @Query("SELECT * FROM collections WHERE name = :name LIMIT 1")
     suspend fun getCollectionByName(name: String): CollectionEntity?
 
@@ -67,18 +64,10 @@ interface CollectionDao {
     @Query("SELECT bookStableId FROM book_collection_cross_ref WHERE collectionId = :collectionId")
     fun getBookIdsForCollection(collectionId: Long): Flow<List<String>>
 
-    @Query("SELECT COUNT(*) FROM book_collection_cross_ref WHERE collectionId = :collectionId")
-    fun getBookCountForCollection(collectionId: Long): Flow<Int>
-
     @Query(
         "SELECT c.id AS collectionId, COUNT(bcc.bookStableId) AS count FROM collections c " +
             "LEFT JOIN book_collection_cross_ref bcc ON c.id = bcc.collectionId " +
             "GROUP BY c.id"
     )
     fun observeCollectionBookCounts(): Flow<List<CollectionBookCount>>
-
-    @Query("SELECT DISTINCT c.id, c.name, c.createdAtEpochMillis FROM collections c " +
-        "INNER JOIN book_collection_cross_ref bcc ON c.id = bcc.collectionId " +
-        "ORDER BY c.name ASC")
-    fun getNonEmptyCollections(): Flow<List<CollectionEntity>>
 }

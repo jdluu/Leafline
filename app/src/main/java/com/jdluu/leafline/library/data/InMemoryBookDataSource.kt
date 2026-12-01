@@ -123,12 +123,6 @@ class InMemoryBookDataSource : BookDataSource {
         }
     }
 
-    override fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>> {
-        return _booksFlow.asStateFlow().map { all ->
-            all.filter { it.readingStatus == status }
-        }
-    }
-
     override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> {
         return _booksFlow.asStateFlow().map { all ->
             all.filter { it.lastLocatorJson != null }

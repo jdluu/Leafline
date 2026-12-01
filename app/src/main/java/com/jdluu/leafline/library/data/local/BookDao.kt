@@ -61,12 +61,6 @@ interface BookDao {
     @Query("UPDATE books SET series = :series, seriesIndex = :seriesIndex WHERE stableId = :stableId")
     suspend fun setSeries(stableId: String, series: String?, seriesIndex: Float?)
 
-    @Query("SELECT * FROM books WHERE readingStatus = :readingStatus ORDER BY addedAtEpochMillis DESC")
-    fun getBooksByReadingStatus(readingStatus: String): Flow<List<BookEntity>>
-
-    @Query("SELECT * FROM books WHERE readingStatus != 'finished' AND lastLocatorJson IS NOT NULL ORDER BY lastReadAtEpochMillis DESC")
-    fun getInProgressBooks(): Flow<List<BookEntity>>
-
     @Query("SELECT * FROM books WHERE lastLocatorJson IS NOT NULL ORDER BY lastReadAtEpochMillis DESC LIMIT :limit")
     fun getRecentlyReadBooks(limit: Int = 10): Flow<List<BookEntity>>
 }

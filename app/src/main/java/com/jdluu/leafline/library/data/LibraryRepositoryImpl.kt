@@ -128,10 +128,6 @@ class LibraryRepositoryImpl(
         dataSource.setReadingStatus(stableId, status)
     }
 
-    override fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>> {
-        return dataSource.getBooksByReadingStatus(status)
-    }
-
     override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> {
         return dataSource.getRecentlyReadBooks(limit)
     }

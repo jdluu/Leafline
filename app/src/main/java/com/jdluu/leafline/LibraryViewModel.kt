@@ -328,12 +328,6 @@ class LibraryViewModel(
         sortStore?.saveAscending(next)
     }
 
-    fun setSortDirection(ascending: Boolean) {
-        if (_sortAscending.value == ascending) return
-        _sortAscending.value = ascending
-        sortStore?.saveAscending(ascending)
-    }
-
     fun setProgressFilter(filter: ProgressFilter) {
         _progressFilter.value = filter
     }
