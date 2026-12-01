@@ -238,4 +238,60 @@ class LibraryBackupManagerTest {
         assertEquals("local-password", existingAuthed.password)
         assertEquals("https://public.example.org/opds", dstFeeds[1].url)
     }
+
+    @Test
+    fun `a book matched by title keeps its read time and receives its sessions`() = runTest {
+        targetDb.bookDao().insert(
+            BookEntity(
+                stableId = "hash:local",
+                title = "Persuasion",
+                authors = listOf("Jane Austen"),
+                language = "en",
+                description = null,
+                publisher = null,
+                publishedAtEpochMillis = null,
+                filePath = "/books/persuasion.epub",
+                fileHash = "local",
+                addedAtEpochMillis = 1000L,
+                pageCount = null
+            )
+        )
+        val backup = LibraryBackup(
+            books = listOf(
+                BookBackup(
+                    stableId = "hash:other-device",
+                    title = "Persuasion",
+                    authors = listOf("Jane Austen"),
+                    lastLocatorJson = "{\"href\":\"ch3\"}",
+                    lastReadAtEpochMillis = 1_700_000_000_000L
+                )
+            ),
+            readingSessions = listOf(
+                ReadingSessionBackup(
+                    bookStableId = "hash:other-device",
+                    startTimeEpochMillis = 10L,
+                    endTimeEpochMillis = 20L,
+                    activeDurationMillis = 10L
+                )
+            )
+        )
+        val manager = LibraryBackupManager(
+            bookDao = targetDb.bookDao(),
+            collectionDao = targetDb.collectionDao(),
+            bookmarkDao = targetDb.bookmarkDao(),
+            annotationDao = targetDb.annotationDao(),
+            readingSessionDao = targetDb.readingSessionDao()
+        )
+        val json = LibraryBackupSerializer.serialize(backup)
+
+        val first = manager.importBackup(json.byteInputStream(Charsets.UTF_8))
+        val second = manager.importBackup(json.byteInputStream(Charsets.UTF_8))
+
+        val book = targetDb.bookDao().getBookByStableId("hash:local")!!
+        assertEquals("{\"href\":\"ch3\"}", book.lastLocatorJson)
+        assertEquals(1_700_000_000_000L, book.lastReadAtEpochMillis)
+        assertEquals(1, first.readingSessionsRestored)
+        assertEquals(0, second.readingSessionsRestored)
+        assertEquals(listOf("hash:local"), targetDb.readingSessionDao().getAll().map { it.bookId })
+    }
 }

@@ -25,6 +25,9 @@ class OpdsFeedStore internal constructor(
         private const val KEY_CUSTOM_FEEDS = "custom_opds_feeds_json"
         private const val KEY_SELECTED_FEED = "opds_selected_feed_id"
 
+        /** Where an unreadable feed list is set aside before anything overwrites it. */
+        internal const val KEY_UNREADABLE_FEEDS = "custom_opds_feeds_unreadable_json"
+
         /** Marks a stored credential as encrypted; anything else is legacy plaintext. */
         private const val ENC_PREFIX = "enc:v1:"
 
@@ -161,15 +164,22 @@ class OpdsFeedStore internal constructor(
 
     private fun loadCustomFeedsOnly(): List<OpdsFeedSource> {
         val customJson = prefs.getString(KEY_CUSTOM_FEEDS, null) ?: return emptyList()
-        return try {
-            val type = object : TypeToken<List<OpdsFeedSource>>() {}.type
-            val parsed: List<OpdsFeedSource> = gson.fromJson(customJson, type) ?: emptyList()
-            parsed.map(::withDecryptedCredentials)
-        } catch (_: Exception) {
-            emptyList()
-        }
+        return parseFeeds(customJson)?.map(::withDecryptedCredentials) ?: emptyList()
     }
 
+    /** The stored list, or null when it cannot be read as one. */
+    private fun parseFeeds(json: String): List<OpdsFeedSource>? = try {
+        val type = object : TypeToken<List<OpdsFeedSource>>() {}.type
+        gson.fromJson<List<OpdsFeedSource>>(json, type)
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * Writes the list. When the stored list could not be read, it is copied aside first:
+     * an unreadable file loads as no catalogs, and saving one new catalog over it would
+     * otherwise delete every catalog the reader had saved.
+     */
     private fun saveCustomFeeds(feeds: List<OpdsFeedSource>) {
         val sealed = feeds.map { feed ->
             feed.copy(
@@ -177,12 +187,20 @@ class OpdsFeedStore internal constructor(
                 authToken = seal(feed.authToken)
             )
         }
-        prefs.edit().putString(KEY_CUSTOM_FEEDS, gson.toJson(sealed)).apply()
+        val editor = prefs.edit()
+        val previous = prefs.getString(KEY_CUSTOM_FEEDS, null)
+        if (previous != null && parseFeeds(previous) == null) {
+            editor.putString(KEY_UNREADABLE_FEEDS, previous)
+        }
+        editor.putString(KEY_CUSTOM_FEEDS, gson.toJson(sealed)).apply()
     }
 
-    /** Encrypts a credential for disk. Blank stays null so Gson omits the field. */
+    /**
+     * Encrypts a credential for disk. Blank stays null so Gson omits the field. The value
+     * itself is kept as typed: a password may begin or end with a space.
+     */
     private fun seal(value: String?): String? {
-        val plain = value?.trim()?.ifBlank { null } ?: return null
+        val plain = value?.takeIf { it.isNotBlank() } ?: return null
         return ENC_PREFIX + cipher.encrypt(plain)
     }
 
