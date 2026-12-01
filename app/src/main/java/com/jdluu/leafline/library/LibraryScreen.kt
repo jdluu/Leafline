@@ -185,6 +185,17 @@ fun LibraryScreen(
                 )
             }
 
+            val shelfBooks = ContinueReadingShelf.visibleBooks(
+                recent = continueReadingBooks,
+                librarySize = books.size,
+                isPlainAllView = selectedCollection == null &&
+                    readingStatusFilter == null &&
+                    selectedTag == null &&
+                    query.isBlank() &&
+                    !isSearchActive,
+                selectionMode = selectionMode
+            )
+
             val sectionTitle = when {
                 selectedCollection != null ->
                     collections.firstOrNull { it.id == selectedCollection }?.name ?: "Collection"
@@ -295,10 +306,10 @@ fun LibraryScreen(
                     contentPadding = PaddingValues(start = Padding.screen, end = Padding.screen, top = Spacing.xs, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(Padding.compact)
                 ) {
-                    if (continueReadingBooks.isNotEmpty()) {
+                    if (shelfBooks.isNotEmpty()) {
                         item {
                             ContinueReadingSection(
-                                books = continueReadingBooks,
+                                books = shelfBooks,
                                 onOpenBook = onOpenBook
                             )
                         }
@@ -355,10 +366,10 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(Padding.compact),
                     horizontalArrangement = Arrangement.spacedBy(Padding.compact)
                 ) {
-                    if (continueReadingBooks.isNotEmpty()) {
+                    if (shelfBooks.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             ContinueReadingSection(
-                                books = continueReadingBooks,
+                                books = shelfBooks,
                                 onOpenBook = onOpenBook
                             )
                         }
