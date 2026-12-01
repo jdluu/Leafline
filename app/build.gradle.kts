@@ -1,7 +1,7 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -33,11 +33,6 @@ android {
             ?: ""
         buildConfigField("String", "HARDCOVER_CLIENT_ID", "\"$hardcoverClientId\"")
 
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments += mapOf("room.schemaLocation" to "$projectDir/schemas")
-            }
-        }
     }
 
     ksp {
@@ -95,57 +90,54 @@ android {
 }
 
 dependencies {
-    val roomVersion = "2.8.4"
+    implementation(platform(libs.compose.bom))
+    implementation(libs.activity.compose)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.core)
+    implementation(libs.compose.material.icons.extended)
+    implementation(libs.core.splashscreen)
+    implementation(libs.profileinstaller)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.fragment.ktx)
 
-    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.core:core-splashscreen:1.2.0-alpha02")
-    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
-    implementation("androidx.fragment:fragment-ktx:1.8.9")
+    debugImplementation(libs.compose.ui.tooling)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.uiautomator)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.coroutines.test)
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
 
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2025.10.01"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
-    androidTestImplementation("androidx.test:runner:1.6.1")
-    androidTestImplementation("androidx.test:rules:1.6.1")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.room:room-testing:$roomVersion")
-    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
-    testImplementation("app.cash.turbine:turbine:1.2.1")
-    testImplementation("androidx.room:room-testing:$roomVersion")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("androidx.test:core:1.6.1")
-    testImplementation("androidx.test.ext:junit:1.2.1")
+    implementation(libs.room.ktx)
+    implementation(libs.room.runtime)
+    implementation(libs.gson)
+    ksp(libs.room.compiler)
 
-    implementation("androidx.room:room-ktx:$roomVersion")
-    implementation("androidx.room:room-runtime:$roomVersion")
-    implementation("com.google.code.gson:gson:2.10.1")
-    ksp("androidx.room:room-compiler:$roomVersion")
+    implementation(libs.readium.shared)
+    implementation(libs.readium.streamer)
+    implementation(libs.readium.navigator)
+    implementation(libs.readium.navigator.media.tts)
+    // Compile-only: Readium brings media3 at runtime; this only exposes its types to our code.
+    compileOnly(libs.media3.common)
+    implementation(libs.readium.opds)
 
-    val readiumVersion = "3.3.0"
-    implementation("org.readium.kotlin-toolkit:readium-shared:$readiumVersion")
-    implementation("org.readium.kotlin-toolkit:readium-streamer:$readiumVersion")
-    implementation("org.readium.kotlin-toolkit:readium-navigator:$readiumVersion")
-    implementation("org.readium.kotlin-toolkit:readium-navigator-media-tts:$readiumVersion")
-    compileOnly("androidx.media3:media3-common:1.10.0")
-    implementation("org.readium.kotlin-toolkit:readium-opds:$readiumVersion")
+    implementation(libs.coroutines.android)
+    implementation(libs.work.runtime.ktx)
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation(libs.okhttp)
+    testImplementation(libs.okhttp.mockwebserver)
 
-    val okhttpVersion = "4.12.0"
-    implementation("com.squareup.okhttp3:okhttp:$okhttpVersion")
-    testImplementation("com.squareup.okhttp3:mockwebserver:$okhttpVersion")
-
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
