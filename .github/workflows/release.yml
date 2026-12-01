@@ -35,74 +35,49 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      # A tag whose name disagrees with the tree ships an APK that reports the
-      # older versionName under a release page that claims the newer one, and
-      # nothing downstream catches it: the build reads the file, not the tag.
-      # A manual dry run has a branch ref, so the step is skipped for it. The
-      # ref name comes from the default GITHUB_REF_NAME variable and is never
-      # interpolated into this script, so a hostile tag name cannot inject shell.
-      - name: Verify the tag matches the version in the tree
+      # The tag is the version: the build reads it from -Pleafline.versionName and
+      # derives versionCode as MAJOR * 10000 + MINOR * 100 + PATCH, so nothing in
+      # the tree is bumped by hand and nothing can go stale. What is left to check
+      # is order: a tag below the previous release would yield a lower versionCode,
+      # which Android refuses to install over it. A manual dry run has a branch ref,
+      # so the step is skipped for it. The ref name comes from the default
+      # GITHUB_REF_NAME variable and is never interpolated into this script, so a
+      # hostile tag name cannot inject shell.
+      - name: Verify the tag is newer than the previous release
         if: github.ref_type == 'tag'
         run: |
-          version_name=$(sed -n 's/^ *versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
-          expected="${GITHUB_REF_NAME#v}"
-          if [ -z "$version_name" ]; then
-            echo "FAIL: no versionName found in app/build.gradle.kts"
-            exit 1
-          fi
-          if [ "$version_name" != "$expected" ]; then
-            echo "FAIL: tag ${GITHUB_REF_NAME} does not match versionName \"$version_name\" in app/build.gradle.kts"
-            echo "Bump the version in the commit being tagged, or tag the release commit."
-            exit 1
-          fi
-          echo "OK: ${GITHUB_REF_NAME} matches versionName \"$version_name\""
-
-      # The versionName check above catches a tag on the wrong commit. This
-      # catches the other half: a bump that moves versionName and forgets
-      # versionCode, which passes that check and still ships an APK Android
-      # refuses to install over the previous release. The previous tag is the
-      # one the notes range is computed from, resolved the same way.
-      - name: Verify versionCode exceeds the previous release
-        if: github.ref_type == 'tag'
-        run: |
-          # The checkout can be trimmed (fetch-tags off, a narrowed ref), and then
-          # an absent tag would read as "first release". Fetch the real tag set
-          # first: under `-e` a failed fetch fails the step, and once the tags are
-          # present an empty `previous` really does mean no earlier release.
+          # A trimmed checkout would read an absent tag as "first release"; fetch
+          # the real tag set first, and under `-e` a failed fetch fails the step.
           git fetch --tags --force --quiet origin
-          version_code=$(sed -n 's/^ *versionCode *= *\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts)
-          if [ -z "$version_code" ]; then
-            echo "FAIL: no versionCode found in app/build.gradle.kts"
-            exit 1
-          fi
-          previous=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          if [ -z "$previous" ]; then
-            # A failed lookup means one of three things, and only one of them is
-            # a legitimate first release. Split them or the guard reports OK on
-            # the run where it could not compare anything.
-            if ! git rev-parse -q --verify "${GITHUB_REF_NAME}^{commit}" >/dev/null; then
-              echo "FAIL: ${GITHUB_REF_NAME} is not a commit in this checkout, so no comparison is possible"
-              echo "Refusing to skip the versionCode check."
-              exit 1
+          code() {
+            case "$1" in
+              v[0-9]*.[0-9]*.[0-9]*) ;;
+              *) echo "FAIL: $1 is not a vMAJOR.MINOR.PATCH tag" >&2; return 1 ;;
+            esac
+            IFS=. read -r major minor patch <<< "${1#v}"
+            patch=${patch%%[!0-9]*}
+            if [ "$minor" -ge 100 ] || [ "$patch" -ge 100 ]; then
+              echo "FAIL: $1: MINOR and PATCH must stay under 100" >&2
+              return 1
             fi
+            echo $(( major * 10000 + minor * 100 + patch ))
+          }
+          current=$(code "$GITHUB_REF_NAME")
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -z "$previous" ]; then
             if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
               echo "FAIL: shallow checkout cannot resolve the previous release for ${GITHUB_REF_NAME}"
-              echo "Refusing to skip the versionCode check. Check out with fetch-depth: 0."
               exit 1
             fi
-            echo "OK: ${GITHUB_REF_NAME} is the first release; versionCode $version_code has nothing to exceed"
+            echo "OK: ${GITHUB_REF_NAME} is the first release (versionCode $current)"
             exit 0
           fi
-          previous_code=$(git show "${previous}:app/build.gradle.kts" 2>/dev/null | sed -n 's/^ *versionCode *= *\([0-9][0-9]*\).*/\1/p' || true)
-          if [ -z "$previous_code" ]; then
-            echo "FAIL: no versionCode found in ${previous}:app/build.gradle.kts"
+          previous_code=$(code "$previous")
+          if [ "$current" -le "$previous_code" ]; then
+            echo "FAIL: ${GITHUB_REF_NAME} (versionCode $current) is not newer than $previous ($previous_code)"
             exit 1
           fi
-          if [ "$version_code" -le "$previous_code" ]; then
-            echo "FAIL: versionCode $version_code does not exceed ${previous}'s $previous_code, so Android refuses the in-place update"
-            exit 1
-          fi
-          echo "OK: versionCode $version_code exceeds ${previous}'s $previous_code"
+          echo "OK: ${GITHUB_REF_NAME} (versionCode $current) is newer than $previous ($previous_code)"
 
       # The APK is what a reader installs, so a release without one is not a
       # release. Signed only when the four signing properties are configured;
@@ -156,7 +131,13 @@ jobs:
             printf 'LEAFLINE_KEY_ALIAS=%s\n' "$LEAFLINE_KEY_ALIAS"
             printf 'LEAFLINE_KEY_PASSWORD=%s\n' "$LEAFLINE_KEY_PASSWORD"
           } >> ~/.gradle/gradle.properties
-          ./gradlew :app:assembleRelease
+          # A tag push builds as the tag's version; a dry run builds as the newest
+          # tag plus "+dev", which the build derives on its own.
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            ./gradlew :app:assembleRelease "-Pleafline.versionName=${GITHUB_REF_NAME#v}"
+          else
+            ./gradlew :app:assembleRelease
+          fi
 
       - name: Remove the keystore
         if: always()
