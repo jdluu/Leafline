@@ -35,10 +35,6 @@ class ReaderViewModel : ViewModel() {
         _uiState.update { it.copy(bookStableId = bookId) }
     }
 
-    fun setLoadingPublication(loading: Boolean) {
-        _uiState.update { it.copy(isLoadingPublication = loading) }
-    }
-
     fun onPublicationLoaded(
         bookStableId: String?,
         bookTitle: String,

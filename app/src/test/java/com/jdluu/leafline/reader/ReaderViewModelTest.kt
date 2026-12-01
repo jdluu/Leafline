@@ -92,7 +92,13 @@ class ReaderViewModelTest {
 
     @Test
     fun isOverlayInteractiveTracksAllOverlayAndSheetFlags() {
-        viewModel.setLoadingPublication(false)
+        viewModel.onPublicationLoaded(
+            bookStableId = "b1",
+            bookTitle = "Novel",
+            bookAuthor = null,
+            tableOfContents = emptyList(),
+            readingOrder = emptyList()
+        )
         assertFalse(viewModel.uiState.value.isOverlayInteractive)
 
         val toggles = listOf(
