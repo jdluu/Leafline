@@ -537,7 +537,31 @@ internal fun matchesChapter(linkHref: String, currentHref: String?): Boolean {
     val cleanLink = linkHref.substringBefore("#").trimStart('/')
     val cleanCurrent = currentHref.substringBefore("#").trimStart('/')
     if (cleanLink.isEmpty() || cleanCurrent.isEmpty()) return false
-    return cleanLink == cleanCurrent || cleanCurrent.endsWith(cleanLink) || cleanLink.endsWith(cleanCurrent)
+    return cleanLink == cleanCurrent ||
+        cleanCurrent.endsWith("/$cleanLink") ||
+        cleanLink.endsWith("/$cleanCurrent")
+}
+
+/**
+ * The single contents entry for the reader's position, or -1.
+ *
+ * Many EPUBs (every Project Gutenberg book, for one) keep several chapters in one
+ * file and address them by fragment. Matching on the file alone marked every chapter
+ * in that file as current. Among entries for the current file, prefer the one whose
+ * title matches the locator's title, which Readium derives from the contents, and
+ * otherwise the first.
+ *
+ * @param entries each contents entry's href and title, in reading order.
+ */
+internal fun resolveActiveTocIndex(
+    entries: List<Pair<String, String?>>,
+    currentHref: String?,
+    currentTitle: String?
+): Int {
+    val candidates = entries.indices.filter { matchesChapter(entries[it].first, currentHref) }
+    if (candidates.size <= 1) return candidates.firstOrNull() ?: -1
+    val title = currentTitle?.trim()?.takeIf { it.isNotEmpty() }
+    return candidates.firstOrNull { entries[it].second?.trim() == title } ?: candidates.first()
 }
 
 @Composable
@@ -634,7 +658,7 @@ internal fun ReaderBottomBar(
         readingPace.remainingLabel(percent)
     }
     val displayText = remember(label, remaining, currentChapterTitle) {
-        val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }
+        val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }?.let(::isolateBidi)
         val progressInfo = if (label == null) null
         else if (remaining != null) "$label • $remaining"
         else label
@@ -739,13 +763,27 @@ internal fun ReaderBottomBar(
  * An unobtrusive single-line footer rendered at the bottom edge while menus
  * are hidden. Displays reading progress according to the selected [MinimalHudMode].
  */
+/**
+ * Wraps right-to-left text in Unicode first-strong isolates so it cannot take over
+ * the direction of the line it sits in. Without this, an Arabic or Hebrew chapter
+ * title followed by " • 0%" rendered as "%<title> • 0", with the percent sign moved
+ * to the far side. Left-to-right text is returned unchanged.
+ */
+internal fun isolateBidi(text: String): String {
+    val hasRtl = text.any {
+        val dir = Character.getDirectionality(it)
+        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+    }
+    return if (hasRtl) "\u2068$text\u2069" else text
+}
+
 internal fun formatMinimalFooterText(
     chapterTitle: String?,
     percent: Int?,
     remainingTime: String? = null,
     mode: MinimalHudMode = MinimalHudMode.CHAPTER_AND_PERCENT
 ): String? {
-    val chapter = chapterTitle?.trim()?.takeIf { it.isNotBlank() }
+    val chapter = chapterTitle?.trim()?.takeIf { it.isNotBlank() }?.let(::isolateBidi)
     val progressText = percent?.let { "$it%" }
     val remaining = remainingTime?.trim()?.takeIf { it.isNotBlank() }
 

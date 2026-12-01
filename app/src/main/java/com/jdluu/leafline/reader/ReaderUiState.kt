@@ -7,7 +7,7 @@ import com.jdluu.leafline.reader.font.CustomFont
 import com.jdluu.leafline.reader.footnotes.FootnoteContent
 import com.jdluu.leafline.reader.navigation.ReaderScrubberHelper
 import com.jdluu.leafline.reader.ui.SyncConflictState
-import com.jdluu.leafline.reader.ui.matchesChapter
+import com.jdluu.leafline.reader.ui.resolveActiveTocIndex
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
@@ -89,7 +89,11 @@ data class ReaderUiState(
         val items = if (tocLinks.isNotEmpty()) tocLinks.map { it.first } else readingOrder
         val href = currentChapterHref
         val idx = if (href != null) {
-            items.indexOfFirst { matchesChapter(it.href.toString(), href) }
+            resolveActiveTocIndex(
+                items.map { it.href.toString() to it.title },
+                href,
+                currentLocation?.title
+            )
         } else {
             -1
         }

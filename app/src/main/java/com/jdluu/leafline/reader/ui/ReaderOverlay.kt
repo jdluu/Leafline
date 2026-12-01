@@ -213,6 +213,7 @@ internal fun ReaderOverlay(
                     onTabSelected = { selectedNavigationTab = it },
                     tocLinks = tocLinks,
                     currentChapterHref = currentChapterHref,
+                    currentChapterTitle = currentChapterTitle,
                     onTocClick = { link ->
                         scope.launch { drawerState.close() }
                         onTocClick(link)
