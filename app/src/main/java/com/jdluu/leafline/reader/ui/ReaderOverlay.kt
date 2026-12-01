@@ -91,6 +91,8 @@ internal fun ReaderOverlay(
     onDismissToolbar: () -> Unit = {},
     tocLinks: List<Pair<Link, Int>>,
     currentSettings: ReaderSettings,
+    /** The page theme on screen, with Auto already resolved against the app's mode. */
+    pageTheme: com.jdluu.leafline.reader.theme.ReaderTheme = currentSettings.theme ?: com.jdluu.leafline.reader.theme.ReaderTheme.LIGHT,
     drawerState: DrawerState,
     settingsSheetVisible: Boolean,
     bookmarks: List<Bookmark>,
@@ -411,7 +413,7 @@ internal fun ReaderOverlay(
                     readingPace = bookReadingPace,
                     mode = currentSettings.minimalHudMode,
                     onCycleMode = onCycleMinimalHudMode,
-                    pageTextColor = ComposeColor(currentSettings.theme.chromeTextColor()),
+                    pageTextColor = ComposeColor(pageTheme.chromeTextColor()),
                     modifier = Modifier.padding(bottom = 6.dp, start = Spacing.md, end = Spacing.md)
                 )
             }

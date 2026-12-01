@@ -84,6 +84,7 @@ import com.jdluu.leafline.reader.ui.ReaderLoadingScreen
 import com.jdluu.leafline.reader.ui.ReaderOverlay
 import com.jdluu.leafline.reader.ui.annotationExcerpt
 import com.jdluu.leafline.reader.withStyleMode
+import com.jdluu.leafline.reader.theme.resolvePageTheme
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.LeaflineTheme
 import com.jdluu.leafline.theme.leaflineTween
@@ -693,8 +694,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * theme at this Android boundary.
      */
     private fun ReaderSettings.toNavigatorPreferences(): EpubPreferences {
-        val baseTheme = theme?.toReadiumTheme()
-        return if (theme == ReaderTheme.EINK) {
+        val pageTheme = pageThemeFor(theme)
+        val baseTheme = pageTheme.toReadiumTheme()
+        return if (pageTheme == ReaderTheme.EINK) {
             epub.copy(
                 theme = baseTheme,
                 backgroundColor = org.readium.r2.navigator.preferences.Color(0xFFFFFFFF.toInt()),
@@ -749,10 +751,24 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private var themeBgAnimator: android.animation.ValueAnimator? = null
     private var currentThemeBgColor: Int? = null
 
+    /** The page theme for a chosen [theme], resolving Auto (null) against the app's mode. */
+    private fun pageThemeFor(theme: ReaderTheme?): ReaderTheme {
+        val systemDark = (resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return resolvePageTheme(theme, AppearanceStore.fromContext(this).load(), systemDark)
+    }
+
     private fun applyThemeBackground(theme: ReaderTheme?, animate: Boolean = true) {
-        // The page's own field, not the system side: an unset theme is Readium's
-        // light default, and a dark surround behind it left chrome on a seam.
-        val targetColor = theme.backgroundColor()
+        // The page's own field, so the area around the page matches the page.
+        val pageTheme = pageThemeFor(theme)
+        val targetColor = pageTheme.backgroundColor()
+        // System bar icons sit on the page, so they take the page's contrast: dark
+        // icons on a dark page were invisible.
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = pageTheme != ReaderTheme.DARK
+            isAppearanceLightNavigationBars = pageTheme != ReaderTheme.DARK
+        }
         val fromColor = currentThemeBgColor ?: targetColor
         currentThemeBgColor = targetColor
 
@@ -1044,6 +1060,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onDismissToolbar = { viewModel.setToolbarVisible(false) },
                                 tocLinks = uiState.tocLinks,
                                 currentSettings = currentSettings,
+                                pageTheme = pageThemeFor(currentSettings.theme),
                                 drawerState = drawerState,
                                 settingsSheetVisible = uiState.settingsSheetVisible,
                                 bookmarks = uiState.bookmarks,
