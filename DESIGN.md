@@ -240,6 +240,10 @@ These are non-negotiable, same as the quality bar for the app:
   `outlineVariant` edge, 2dp primary when selected. Columns follow width:
   two under 360dp, then three, four, or five, one fewer above font scale 1.15.
   A missing cover shows the title on a tinted placeholder, never a blank tile.
+- Continue reading shelf. A shortcut, so it repeats books from the list only
+  where that saves a scroll: books marked Reading, newest first, at most six,
+  on the unfiltered library of eight or more books, and never during search or
+  selection.
 - Reader page and chrome. The page theme defaults to Auto, which follows the
   app's light or dark mode; a theme the reader picks stays fixed. Bars and
   overlays over the page are opaque `surfaceContainer`, never translucent over
