@@ -485,7 +485,11 @@ fun LeaflineApp(activity: MainActivity) {
          */
         val openReaderOrAsk: (LibraryBook) -> Unit = { book ->
             val shouldAsk = runCatching {
-                activity.appContainer.hardcoverConfigStore.load()?.enabled == true &&
+                // The in-memory config restored at startup, not load(): load() reads
+                // preferences and decrypts through the Keystore on the main thread on
+                // every tap. Before the restore finishes this reads as off, which opens
+                // the book, the same outcome as any other failure here.
+                HardcoverConfigStore.config?.enabled == true &&
                     activity.appContainer.hardcoverTracking.decide(
                         book.stableId,
                         BookIdentity.publicationOf(book.stableId)
