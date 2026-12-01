@@ -70,6 +70,7 @@ import com.jdluu.leafline.reader.selection.TextSelectionManager
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
 import com.jdluu.leafline.reader.styleModeFor
 import com.jdluu.leafline.reader.sync.ReaderSyncManager
+import com.jdluu.leafline.reader.sync.RemoteProgressTarget
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.reader.theme.backgroundColor
 import com.jdluu.leafline.reader.theme.toReadiumTheme
@@ -122,6 +123,8 @@ import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.locateProgression
+import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.SearchService
 import org.readium.r2.shared.publication.services.search.search
 import org.readium.r2.shared.util.AbsoluteUrl
@@ -196,6 +199,20 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private var suppressedJumpHref: String? = null
 
     /** Lazily wired once the navigator exists; see onCreate. */
+    /**
+     * The locator at [progression] (0 to 1) of the whole book, used when a sync
+     * peer only reports a percentage. Falls back to the nearest listed position.
+     */
+    private suspend fun locatorForProgression(progression: Double): Locator? {
+        val pub = publication ?: return null
+        return withContext(Dispatchers.IO) {
+            pub.locateProgression(progression)
+                ?: RemoteProgressTarget.closestToProgression(pub.positions(), progression) {
+                    it.locations.totalProgression
+                }
+        }
+    }
+
     private val goToLocator: (Locator) -> Unit = { locator ->
         viewModel.uiState.value.currentLocation?.let { from ->
             navigationHistory.recordJump(
@@ -368,6 +385,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             currentBookProvider = { currentBook },
             currentLocatorProvider = { viewModel.uiState.value.currentLocation },
             goToLocator = goToLocator,
+            locatorForProgression = { progression -> locatorForProgression(progression) },
             onConflictState = { viewModel.setSyncConflict(it) },
             onSnackbar = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(msg) } },
             onOpenNextBook = { nextBook ->
