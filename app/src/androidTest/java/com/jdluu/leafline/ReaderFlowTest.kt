@@ -70,17 +70,8 @@ class ReaderFlowTest {
         uiDevice.pressBack()
     }
 
-    /** Polls for the first selector that matches, instead of a single-shot findObject. */
-    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? {
-        val deadline = SystemClock.elapsedRealtime() + timeoutMillis
-        while (SystemClock.elapsedRealtime() < deadline) {
-            for (selector in selectors) {
-                uiDevice.findObject(selector)?.let { return it }
-            }
-            SystemClock.sleep(200)
-        }
-        return null
-    }
+    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? =
+        ReaderTestHelper.waitForAny(uiDevice, timeoutMillis, *selectors)
 
     /**
      * Markers of the library screen regardless of data state: the top bar title
@@ -116,14 +107,34 @@ class ReaderFlowTest {
     }
 
     @Test
-    fun navigate_nextPageShowsMoreContent() {
+    fun navigate_nextPageMovesTheReadingPosition() {
         launchReader()
-        // Swipe left = next page; content should still be rendered afterwards.
-        val bounds = uiDevice.displayWidth to uiDevice.displayHeight
-        uiDevice.swipe(bounds.first * 4 / 5, bounds.second / 2, bounds.first / 5, bounds.second / 2, 20)
-        uiDevice.waitForIdle()
-        assertNotNull("Content should still be visible after page turn",
-            uiDevice.wait(Until.hasObject(By.textContains("chapter 1")), 10000L))
+        val status = By.descContains("Reading status")
+        val before = uiDevice.wait(Until.findObject(status), 10000L)?.contentDescription
+        assertNotNull("Reading status should be shown", before)
+
+        // Swipe left = next page. Asserting on the reading position rather than on
+        // page text: the first chapter's text is still in the WebView after a turn,
+        // so a text check passed even when the page never moved. The fixture's
+        // chapters are smaller than one Readium position, so the position only moves
+        // when a turn crosses into the next chapter; keep turning until it does.
+        val width = uiDevice.displayWidth
+        val height = uiDevice.displayHeight
+        var moved = false
+        repeat(MAX_PAGE_TURNS) {
+            if (moved) return@repeat
+            uiDevice.swipe(width * 4 / 5, height / 2, width / 5, height / 2, 20)
+            moved = ReaderTestHelper.waitUntil(3000L) {
+                val now = uiDevice.findObject(status)?.contentDescription
+                now != null && now != before
+            }
+        }
+        assertTrue("Reading position should change after turning pages (was: $before)", moved)
+    }
+
+    private companion object {
+        /** More than the fixture's first chapter needs to reach the second. */
+        const val MAX_PAGE_TURNS = 8
     }
 
     @Test

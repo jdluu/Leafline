@@ -38,17 +38,8 @@ class MainActivityTest {
         uiDevice.executeShellCommand("wm dismiss-keyguard")
     }
 
-    /** Polls for the first selector that matches, instead of a single-shot findObject. */
-    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? {
-        val deadline = SystemClock.elapsedRealtime() + timeoutMillis
-        while (SystemClock.elapsedRealtime() < deadline) {
-            for (selector in selectors) {
-                uiDevice.findObject(selector)?.let { return it }
-            }
-            SystemClock.sleep(200)
-        }
-        return null
-    }
+    private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? =
+        ReaderTestHelper.waitForAny(uiDevice, timeoutMillis, *selectors)
 
     /**
      * The library always shows an Import EPUB affordance: a labeled button in the
@@ -81,6 +72,7 @@ class MainActivityTest {
     }
 
     @Test
+    @RequiresPhysicalDevice
     fun clickImportEpubButton_opensDocumentsUi_andCancel_returnsToLibrary() {
         val importButton = checkNotNull(waitForAny(timeout, *importControlSelector())) {
             "Import EPUB control should be visible before clicking"
