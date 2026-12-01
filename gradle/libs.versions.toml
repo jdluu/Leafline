@@ -2,7 +2,7 @@
 # are a coupled compatibility set: change them together, never one alone.
 
 [versions]
-agp = "9.3.0"
+agp = "9.5.3"
 kotlin = "2.2.20"
 ksp = "2.2.20-2.0.2"
 compose-bom = "2025.10.01"
