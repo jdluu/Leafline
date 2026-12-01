@@ -311,4 +311,38 @@ class OpdsFeedStoreCredentialTest {
         assertEquals("legacy-password", primaryOnly.password)
         assertEquals("legacy-token", primaryOnly.authToken)
     }
+
+    @Test
+    fun `an unreadable feed list is set aside before a new catalog is saved over it`() {
+        val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        prefs.edit().putString(jsonKey, "[{\"id\":\"a\", truncated").commit()
+        val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
+
+        store.addCustomFeed(title = "Kavita", url = "https://kavita.test/opds")
+
+        assertEquals(
+            "[{\"id\":\"a\", truncated",
+            prefs.getString(OpdsFeedStore.KEY_UNREADABLE_FEEDS, null)
+        )
+        assertEquals(listOf("Kavita"), store.loadFeeds().map { it.title })
+    }
+
+    @Test
+    fun `a readable feed list is never copied aside`() {
+        val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
+        store.addCustomFeed(title = "One", url = "https://one.test/opds")
+        store.addCustomFeed(title = "Two", url = "https://two.test/opds")
+
+        val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        assertFalse(prefs.contains(OpdsFeedStore.KEY_UNREADABLE_FEEDS))
+    }
+
+    @Test
+    fun `a password with surrounding spaces is stored exactly as typed`() {
+        val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
+
+        val feed = store.addCustomFeed(title = "Calibre", url = "https://calibre.test/opds", password = " pass phrase ")
+
+        assertEquals(" pass phrase ", store.loadFeeds().single { it.id == feed.id }.password)
+    }
 }
