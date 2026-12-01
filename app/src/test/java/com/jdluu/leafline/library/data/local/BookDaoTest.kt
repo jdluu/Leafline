@@ -150,4 +150,52 @@ class BookDaoTest {
         val cleared = bookDao.getBookByStableId("book-1")
         assertEquals(null, cleared?.rating)
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun searchBooks_matches_apostrophe_in_author_and_tag() = runTest {
+        bookDao.insert(entity(stableId = "book-1", title = "At Swim-Two-Birds", authors = listOf("Flann O'Brien")))
+        bookDao.insert(entity(stableId = "book-2", title = "Emma", authors = listOf("Jane Austen")))
+        bookDao.setTags("book-2", listOf("Readers' Choice"))
+
+        assertEquals(listOf("book-1"), bookDao.searchBooks("o'brien").first().map { it.stableId })
+        assertEquals(listOf("book-2"), bookDao.searchBooks("readers' choice").first().map { it.stableId })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun searchBooks_matches_rows_stored_with_html_escaping() = runTest {
+        bookDao.insert(entity(stableId = "book-1", title = "At Swim-Two-Birds", authors = listOf("placeholder")))
+        // The form Gson's default HTML-safe writer produced before the fix.
+        database.openHelper.writableDatabase.execSQL(
+            "UPDATE books SET authors = ?, tags = ? WHERE stableId = 'book-1'",
+            arrayOf<Any>("[\"Flann O\\u0027Brien\"]", "[\"Tom \\u0026 Jerry\"]")
+        )
+
+        assertEquals(listOf("book-1"), bookDao.searchBooks("O'Brien").first().map { it.stableId })
+        assertEquals(listOf("book-1"), bookDao.searchBooks("tom & jerry").first().map { it.stableId })
+        assertEquals(listOf("Flann O'Brien"), bookDao.getBookByStableId("book-1")?.authors)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun searchBooks_treats_percent_underscore_and_backslash_literally() = runTest {
+        bookDao.insert(entity(stableId = "book-1", title = "100% Wolf", authors = listOf("Jayne Lyons")))
+        bookDao.insert(entity(stableId = "book-2", title = "Snake_case Stories", authors = listOf("A. Coder")))
+        bookDao.insert(entity(stableId = "book-3", title = "Plain Title", authors = listOf("Back\\Slash")))
+        bookDao.insert(entity(stableId = "book-4", title = "Snakescase", authors = listOf("Someone")))
+
+        assertEquals(listOf("book-1"), bookDao.searchBooks("%").first().map { it.stableId })
+        assertEquals(listOf("book-2"), bookDao.searchBooks("snake_case").first().map { it.stableId })
+        assertEquals(listOf("book-3"), bookDao.searchBooks("back\\slash").first().map { it.stableId })
+        assertEquals(listOf("book-2"), bookDao.searchBooks("_").first().map { it.stableId })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun searchBooks_matches_double_quotes_inside_json_authors() = runTest {
+        bookDao.insert(entity(stableId = "book-1", title = "Nicknames", authors = listOf("Dwayne \"The Rock\" Johnson")))
+
+        assertEquals(listOf("book-1"), bookDao.searchBooks("\"the rock\"").first().map { it.stableId })
+    }
 }

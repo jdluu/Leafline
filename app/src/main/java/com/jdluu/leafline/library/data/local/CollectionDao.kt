@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 data class CollectionBookCount(
@@ -32,6 +33,16 @@ interface CollectionDao {
 
     @Query("DELETE FROM collections WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM book_collection_cross_ref WHERE collectionId = :collectionId")
+    suspend fun removeAllBooksFromCollection(collectionId: Long)
+
+    /** Deletes the collection and its membership rows together, leaving no orphans. */
+    @Transaction
+    suspend fun deleteCollectionWithMembership(id: Long) {
+        removeAllBooksFromCollection(id)
+        deleteById(id)
+    }
 
     @Query("UPDATE collections SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)

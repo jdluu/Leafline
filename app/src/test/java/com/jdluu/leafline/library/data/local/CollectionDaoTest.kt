@@ -101,4 +101,41 @@ class CollectionDaoTest {
 
         assertTrue(repository.getCollectionsForBook("lonely").first().isEmpty())
     }
+
+    @Test
+    fun deleteCollection_removes_its_membership_rows() = runTest {
+        repository.addBook(testBook("b1"))
+        repository.addBook(testBook("b2"))
+        val doomed = repository.createCollection("Doomed")
+        val kept = repository.createCollection("Kept")
+        repository.addBookToCollection(doomed, "b1")
+        repository.addBookToCollection(doomed, "b2")
+        repository.addBookToCollection(kept, "b1")
+
+        repository.deleteCollection(doomed)
+
+        assertEquals(0, crossRefCount(doomed))
+        assertEquals(1, crossRefCount(kept))
+        assertEquals(listOf("Kept"), repository.getCollectionsForBook("b1").first().map { it.name })
+    }
+
+    @Test
+    fun a_new_collection_never_inherits_books_from_a_deleted_one() = runTest {
+        repository.addBook(testBook("b1"))
+        val first = repository.createCollection("First")
+        repository.addBookToCollection(first, "b1")
+
+        repository.deleteCollection(first)
+        val second = repository.createCollection("Second")
+
+        assertTrue(repository.getBookIdsForCollection(second).isEmpty())
+    }
+
+    private fun crossRefCount(collectionId: Long): Int =
+        database.openHelper.readableDatabase
+            .query("SELECT COUNT(*) FROM book_collection_cross_ref WHERE collectionId = ?", arrayOf<Any>(collectionId))
+            .use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
 }

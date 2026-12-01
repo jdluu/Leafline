@@ -45,6 +45,7 @@ class ReaderSyncManager(
     private val currentBookProvider: () -> LibraryBook?,
     private val currentLocatorProvider: () -> Locator?,
     private val goToLocator: (Locator) -> Unit,
+    private val locatorForProgression: suspend (Double) -> Locator? = { null },
     private val onConflictState: (SyncConflictState?) -> Unit,
     private val onSnackbar: (String) -> Unit = {},
     private val onOpenNextBook: ((LibraryBook) -> Unit)? = null,
@@ -94,13 +95,28 @@ class ReaderSyncManager(
             }
         }
         if (target == null) {
+            // KOReader sends an xpointer, not a Readium locator, so jump by percentage.
+            val progression = RemoteProgressTarget.progressionFromPercentage(outcome.remotePercentage)
             onConflictState(
                 SyncConflictState(
                     localPercentage = localProgress,
                     remotePercentage = outcome.remotePercentage,
                     remoteDevice = remote.device,
                     remoteTimestamp = remote.timestamp,
-                    onJump = {}
+                    onJump = {
+                        if (progression == null) {
+                            onSnackbar("The other device did not send a position to jump to")
+                        } else {
+                            scope.launch {
+                                val locator = runCatching { locatorForProgression(progression) }.getOrNull()
+                                if (locator != null) {
+                                    goToLocator(locator)
+                                } else {
+                                    onSnackbar("Could not find that position in this book")
+                                }
+                            }
+                        }
+                    }
                 )
             )
             return

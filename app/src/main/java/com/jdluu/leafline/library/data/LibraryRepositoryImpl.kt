@@ -81,7 +81,7 @@ class LibraryRepositoryImpl(
     }
 
     override suspend fun deleteCollection(id: Long) {
-        withContext(ioDispatcher) { collectionDao?.deleteById(id) }
+        withContext(ioDispatcher) { collectionDao?.deleteCollectionWithMembership(id) }
     }
 
     override suspend fun renameCollection(id: Long, name: String) {
