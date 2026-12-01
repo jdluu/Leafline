@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -75,9 +78,8 @@ import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -375,14 +377,9 @@ internal fun BookDetailSheet(
                 }
             }
             Spacer(Modifier.height(Spacing.xs))
-            MetadataRow("Status", optimisticStatus.displayName)
-            optimisticRating?.let { MetadataRow("Rating", "$it / 5 stars") }
-            if (optimisticTags.isNotEmpty()) {
-                MetadataRow("Tags", optimisticTags.joinToString(", ") { "#$it" })
-            }
             optimisticPublisher?.let { MetadataRow("Publisher", it) }
             book.pageCount?.let { MetadataRow("Pages", it.toString()) }
-            book.language?.let { MetadataRow("Language", it) }
+            book.language?.let { MetadataRow("Language", displayLanguage(it)) }
             book.publishedAtEpochMillis?.let { millis ->
                 MetadataRow("Published", formatEpochMillis(millis))
             }
@@ -423,23 +420,42 @@ internal fun BookDetailSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(Spacing.sm))
 
-            // File info section
-            Text("File info", style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(Spacing.xs))
-            MetadataRow("Path", book.filePath)
-            MetadataRow("Hash", book.fileHash.take(12) + "…")
-            book.koreaderHash?.let { MetadataRow("KOReader hash", it.take(12) + "…") }
+            // File details are for troubleshooting sync and duplicates, not for reading,
+            // so they stay folded until asked for.
+            var showTechnical by remember(book.stableId) { mutableStateOf(false) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        onClickLabel = if (showTechnical) "Hide technical details" else "Show technical details"
+                    ) { showTechnical = !showTechnical }
+            ) {
+                Text(
+                    "Technical details",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (showTechnical) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+            }
+            if (showTechnical) {
+                MetadataRow("File", java.io.File(book.filePath).name)
+                MetadataRow("Hash", book.fileHash.take(12) + "…")
+                book.koreaderHash?.let { MetadataRow("KOReader hash", it.take(12) + "…") }
+            }
 
             Spacer(Modifier.height(Spacing.sm))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(Spacing.sm))
 
             // Actions section
-            Text("Actions", style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(Spacing.xs))
 
             // Reading status buttons
-            Text("Mark as:", style = MaterialTheme.typography.labelMedium)
+            Text("Status", style = MaterialTheme.typography.titleSmall)
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -464,7 +480,7 @@ internal fun BookDetailSheet(
             Spacer(Modifier.height(Spacing.sm))
 
             // Rating
-            Text("Rating:", style = MaterialTheme.typography.labelMedium)
+            Text("Rating", style = MaterialTheme.typography.titleSmall)
             Row(
                 modifier = Modifier.padding(top = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
@@ -508,7 +524,7 @@ internal fun BookDetailSheet(
             Spacer(Modifier.height(Spacing.sm))
 
             // Tags
-            Text("Tags:", style = MaterialTheme.typography.labelMedium)
+            Text("Tags", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(Spacing.xs))
 
             if (optimisticTags.isNotEmpty()) {
@@ -834,19 +850,27 @@ private fun MetadataRow(label: String, value: String) {
             label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(80.dp)
+            // A share of the row, not a fixed 80dp: at large system text a fixed
+            // column wrapped labels such as "Average session" onto two lines.
+            modifier = Modifier.weight(0.4f).padding(end = Spacing.xs)
         )
         Text(
             value,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(0.6f)
         )
     }
 }
 
+/** "English" for "en", in the reader's own language; the raw code when unknown. */
+internal fun displayLanguage(code: String): String {
+    val name = java.util.Locale.forLanguageTag(code.trim()).getDisplayLanguage(java.util.Locale.getDefault())
+    return name.takeIf { it.isNotBlank() && !it.equals(code.trim(), ignoreCase = true) } ?: code
+}
+
 private fun formatEpochMillis(millis: Long): String {
-    val sdf = SimpleDateFormat("MMM d, yyyy", Locale.US)
-    return sdf.format(Date(millis))
+    // The reader's own locale and date order, not a fixed US pattern.
+    return DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
 }
 
 internal fun formatReadingDuration(durationMillis: Long): String {
