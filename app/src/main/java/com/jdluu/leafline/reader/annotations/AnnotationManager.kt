@@ -1,33 +1,23 @@
 package com.jdluu.leafline.reader.annotations
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.graphics.Color
 import android.util.Log
-import android.view.ActionMode
-import android.view.Menu
-import android.view.MenuItem
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.AnnotationRepository
-import com.jdluu.leafline.library.data.LocatorIdentity
-import com.jdluu.leafline.theme.DEFAULT_HIGHLIGHT_TINT
 import com.jdluu.leafline.theme.HighlightTint
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 
 /**
- * Owns highlight/annotation behavior in the reader: the text-selection
- * action mode, saving highlights with a tint, copying selection text,
- * rendering annotation decorations, and navigating to annotations.
+ * Owns highlight/annotation behavior in the reader: saving highlights with
+ * a tint, rendering annotation decorations, and navigating to annotations.
  *
  * The activity supplies navigator access, repository, scope, and UI-effect
  * lambdas so this class holds no Activity reference.
  */
 class AnnotationManager(
-    private val context: Context,
     private val scope: LifecycleCoroutineScope,
     private val repository: AnnotationRepository,
     private val navigatorProvider: () -> EpubNavigatorFragment?,
@@ -38,37 +28,6 @@ class AnnotationManager(
     private val onSnackbar: (String) -> Unit,
     private val onAnnotationNavigated: () -> Unit,
 ) {
-
-    @Deprecated("Use com.jdluu.leafline.reader.selection.TextSelectionManager instead")
-    fun selectionActionMode(): ActionMode.Callback {
-        return object : ActionMode.Callback {
-            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-                menu.add(Menu.NONE, MENU_ITEM_HIGHLIGHT_ID, Menu.NONE, "Highlight")
-                menu.add(Menu.NONE, MENU_ITEM_COPY_ID, Menu.NONE, "Copy")
-                return true
-            }
-
-            override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = false
-
-            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-                return when (item.itemId) {
-                    MENU_ITEM_HIGHLIGHT_ID -> {
-                        saveSelectionAsHighlight()
-                        mode.finish()
-                        true
-                    }
-                    MENU_ITEM_COPY_ID -> {
-                        copySelectedText()
-                        mode.finish()
-                        true
-                    }
-                    else -> false
-                }
-            }
-
-            override fun onDestroyActionMode(mode: ActionMode) = Unit
-        }
-    }
 
     fun saveSelectionAsHighlight() {
         val stableId = bookStableIdProvider()
@@ -112,31 +71,6 @@ class AnnotationManager(
                 runCatching { navigatorProvider()?.clearSelection() }
                 onSnackbar("Could not save highlight")
             }
-        }
-    }
-
-    fun copySelectedText() {
-        scope.launch {
-            val text = runCatching {
-                navigatorProvider()?.currentSelection()?.locator?.let { selectedTextOf(it) }
-            }.getOrNull().takeIf { !it.isNullOrBlank() }
-            if (text == null) {
-                navigatorProvider()?.clearSelection()
-                return@launch
-            }
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText("Selected text", text))
-            navigatorProvider()?.clearSelection()
-            onSnackbar("Copied to clipboard")
-        }
-    }
-
-    private fun selectedTextOf(locator: org.readium.r2.shared.publication.Locator): String? {
-        return try {
-            locator.toJSON().optJSONObject("text")?.optString("exact")
-                ?.takeIf { it.isNotBlank() }
-        } catch (e: Exception) {
-            null
         }
     }
 
@@ -213,25 +147,11 @@ class AnnotationManager(
         }
     }
 
-    /** Excerpt shown in the annotation-activated toast and highlights sheet. */
-    fun excerptOf(annotation: Annotation): String {
-        return try {
-            val text = org.json.JSONObject(annotation.locatorJson).optJSONObject("text")
-            text?.optString("exact")?.takeIf { it.isNotBlank() }
-                ?: LocatorIdentity.displayTitle(annotation.locatorJson)
-                ?: "Highlight"
-        } catch (e: Exception) {
-            LocatorIdentity.displayTitle(annotation.locatorJson) ?: "Highlight"
-        }
-    }
-
     companion object {
         private const val TAG = "AnnotationManager"
         internal const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         internal const val ANNOTATION_DECORATION_PREFIX = "annotation-"
         private const val DEFAULT_ANNOTATION_TINT = 0x55E65100.toInt()
-        private const val MENU_ITEM_HIGHLIGHT_ID = 1
-        private const val MENU_ITEM_COPY_ID = 2
 
         fun annotationTint(colorHex: String): Int {
             return try {

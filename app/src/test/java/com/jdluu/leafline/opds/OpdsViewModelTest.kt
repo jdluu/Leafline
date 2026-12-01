@@ -44,7 +44,6 @@ class OpdsViewModelTest {
         override fun searchBooks(query: String): Flow<List<LibraryBook>> = booksFlow.asStateFlow()
         override fun getAllCollections(): Flow<List<Collection>> = flowOf(emptyList())
         override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> = flowOf(emptyList())
-        override fun getBooksByReadingStatus(status: ReadingStatus): Flow<List<LibraryBook>> = flowOf(emptyList())
         override fun getCollectionsForBook(bookStableId: String): Flow<List<Collection>> = flowOf(emptyList())
 
         override suspend fun getBookByStableId(stableId: String): LibraryBook? = booksFlow.value.firstOrNull { it.stableId == stableId }

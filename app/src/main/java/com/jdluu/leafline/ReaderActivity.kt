@@ -85,8 +85,6 @@ import com.jdluu.leafline.reader.ui.ReaderOverlay
 import com.jdluu.leafline.reader.ui.annotationExcerpt
 import com.jdluu.leafline.reader.withStyleMode
 import com.jdluu.leafline.theme.AppearanceStore
-import com.jdluu.leafline.theme.DEFAULT_HIGHLIGHT_TINT
-import com.jdluu.leafline.theme.HighlightTint
 import com.jdluu.leafline.theme.LeaflineTheme
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.readAnimatorDurationScale
@@ -142,11 +140,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val SEARCH_DECORATION_GROUP = "leafline-search"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         private const val ANNOTATION_DECORATION_PREFIX = "annotation-"
-        private const val DEFAULT_ANNOTATION_TINT = 0x55E65100.toInt()
-        private const val MENU_ITEM_HIGHLIGHT_ID = 1
-        private const val MENU_ITEM_COPY_ID = 2
-        private const val KEY_SYNC_DEVICE_ID = "sync_device_id"
-        private const val PAGE_TURN_ANNOUNCE_DEBOUNCE_MS = 300L
         private const val TTS_DECORATION_GROUP = "leafline-tts"
         private const val TTS_UTTERANCE_DECORATION_ID = "tts-utterance"
         private val TTS_UTTERANCE_TINT = 0x55E65100.toInt()
@@ -216,9 +209,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
     /** Locator JSON captured when the user selects text and taps Highlight, pending tint selection. */
     private var pendingHighlightLocator: String? = null
-
-    /** Currently selected highlight tint shown in the picker sheet. */
-    private var selectedHighlightTint: HighlightTint = DEFAULT_HIGHLIGHT_TINT
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
     @Volatile
@@ -268,13 +258,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         lifecycle.addObserver(sessionRecorder)
         sessionRestored = sessionRecorder.restoreState(savedInstanceState)
 
-        val intentBookId = intent?.getStringExtra("extra_book_id")
         if (savedInstanceState == null) {
             viewModel.applyLaunchExtras(
-                showToolbar = intent?.getBooleanExtra(EXTRA_SHOW_TOOLBAR, false) == true,
-                showHighlights = intent?.getBooleanExtra("extra_show_highlights", false) == true,
-                showBookmarks = intent?.getBooleanExtra("extra_show_bookmarks", false) == true,
-                bookId = intentBookId
+                showToolbar = intent?.getBooleanExtra(EXTRA_SHOW_TOOLBAR, false) == true
             )
         }
         val importedPath = intent?.getStringExtra(EXTRA_FILE_PATH)
@@ -335,7 +321,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         applyThemeBackground(savedSettings.theme, animate = false)
 
         annotationManager = AnnotationManager(
-            context = this,
             scope = lifecycleScope,
             repository = annotationRepository,
             navigatorProvider = { navigator },
@@ -411,7 +396,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 }
 
                 currentBook = loadedBook
-                val stableId = loadedBook?.stableId ?: intentBookId
+                val stableId = loadedBook?.stableId
                 viewModel.setBookStableId(stableId)
                 val savedLocatorJson = loadedBook?.lastLocatorJson
                 loadedBook?.let { book ->
@@ -1064,9 +1049,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 bookmarks = uiState.bookmarks,
                                 bookmarkActionsEnabled = uiState.bookStableId != null,
                                 currentLocatorJson = uiState.currentLocatorJson,
-                                bookmarkSheetVisible = uiState.bookmarkSheetVisible,
                                 annotations = uiState.annotations,
-                                highlightsSheetVisible = uiState.highlightsSheetVisible,
                                 searchSheetVisible = uiState.searchSheetVisible,
                                 searchState = searchState,
                                 pageAnnouncement = uiState.pageAnnouncement,
@@ -1102,12 +1085,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                     }
                                 },
                                 onToggleBookmark = { bookmarkManager.toggle(uiState.bookStableId, resolvedChapterTitle) },
-                                onOpenBookmarks = { viewModel.setBookmarkSheetVisible(true) },
-                                onDismissBookmarks = { viewModel.setBookmarkSheetVisible(false) },
                                 onBookmarkClick = { bookmarkManager.navigateTo(it) },
                                 onDeleteBookmark = { bookmarkManager.delete(it) },
-                                onOpenHighlights = { viewModel.setHighlightsSheetVisible(true) },
-                                onDismissHighlights = { viewModel.setHighlightsSheetVisible(false) },
                                 onAnnotationClick = { annotationManager.navigateTo(it) },
                                 onDeleteAnnotation = { annotationManager.delete(it) },
                                 onRestoreAnnotation = { annotationManager.restore(it) },

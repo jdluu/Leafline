@@ -25,28 +25,14 @@ class ReaderViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(ReaderUiState())
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
-    fun applyLaunchExtras(
-        showToolbar: Boolean,
-        showHighlights: Boolean,
-        showBookmarks: Boolean,
-        bookId: String?
-    ) {
+    fun applyLaunchExtras(showToolbar: Boolean) {
         _uiState.update { state ->
-            state.copy(
-                toolbarVisible = showToolbar || showHighlights || showBookmarks || state.toolbarVisible,
-                highlightsSheetVisible = showHighlights || state.highlightsSheetVisible,
-                bookmarkSheetVisible = showBookmarks || state.bookmarkSheetVisible,
-                bookStableId = bookId ?: state.bookStableId
-            )
+            state.copy(toolbarVisible = showToolbar || state.toolbarVisible)
         }
     }
 
     fun setBookStableId(bookId: String?) {
         _uiState.update { it.copy(bookStableId = bookId) }
-    }
-
-    fun setLoadingPublication(loading: Boolean) {
-        _uiState.update { it.copy(isLoadingPublication = loading) }
     }
 
     fun onPublicationLoaded(
@@ -119,14 +105,6 @@ class ReaderViewModel : ViewModel() {
         _uiState.update { it.copy(settingsSheetVisible = visible) }
     }
 
-    fun setBookmarkSheetVisible(visible: Boolean) {
-        _uiState.update { it.copy(bookmarkSheetVisible = visible) }
-    }
-
-    fun setHighlightsSheetVisible(visible: Boolean) {
-        _uiState.update { it.copy(highlightsSheetVisible = visible) }
-    }
-
     fun setHighlightTintSheetVisible(visible: Boolean) {
         _uiState.update { it.copy(highlightTintSheetVisible = visible) }
     }
@@ -136,21 +114,11 @@ class ReaderViewModel : ViewModel() {
     }
 
     fun onAnnotationNavigated() {
-        _uiState.update {
-            it.copy(
-                highlightsSheetVisible = false,
-                toolbarVisible = false
-            )
-        }
+        _uiState.update { it.copy(toolbarVisible = false) }
     }
 
     fun onBookmarkSheetClosed() {
-        _uiState.update {
-            it.copy(
-                bookmarkSheetVisible = false,
-                toolbarVisible = false
-            )
-        }
+        _uiState.update { it.copy(toolbarVisible = false) }
     }
 
     fun onSearchResultNavigated() {
