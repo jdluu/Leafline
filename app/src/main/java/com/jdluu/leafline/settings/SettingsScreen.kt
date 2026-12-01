@@ -148,7 +148,7 @@ private fun ExportSection(notesExporter: NotesExporter) {
                 isLoading -> "Preparing\u2026"
                 errorMessage != null ->
                     "Could not read your notes: $errorMessage. Tap to try again."
-                else -> "Markdown, JSON, Obsidian vault, Readwise CSV"
+                else -> "Markdown, Obsidian vault, Readwise, Anki, JSON, text"
             },
             onClick = {
                 if (!isLoading) {
