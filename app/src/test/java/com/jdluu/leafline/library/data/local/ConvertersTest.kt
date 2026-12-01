@@ -97,4 +97,18 @@ class ConvertersTest {
 
         assertEquals(original, result)
     }
+
+    @Test
+    fun `fromAuthors writes apostrophes and markup characters unescaped`() {
+        val json = Converters().fromAuthors(listOf("O'Brien", "A & B <C>"))
+
+        assertEquals("[\"O'Brien\",\"A & B <C>\"]", json)
+    }
+
+    @Test
+    fun `toAuthors still reads rows stored with HTML escaping`() {
+        val legacy = "[\"O\\u0027Brien\",\"A \\u0026 B\"]"
+
+        assertEquals(listOf("O'Brien", "A & B"), Converters().toAuthors(legacy))
+    }
 }

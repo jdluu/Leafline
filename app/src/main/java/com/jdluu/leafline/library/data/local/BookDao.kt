@@ -15,12 +15,23 @@ interface BookDao {
     @Query("SELECT * FROM books ORDER BY addedAtEpochMillis DESC")
     suspend fun getAllBooksList(): List<BookEntity>
 
+    /**
+     * Use the `searchBooks(query)` extension, which builds these escaped
+     * patterns; see [BookSearchPattern].
+     */
     @Query(
         "SELECT * FROM books " +
-            "WHERE title LIKE '%' || :query || '%' OR authors LIKE '%' || :query || '%' OR tags LIKE '%' || :query || '%' OR series LIKE '%' || :query || '%' " +
+            "WHERE title LIKE :pattern ESCAPE '\\' " +
+            "OR series LIKE :pattern ESCAPE '\\' " +
+            "OR authors LIKE :jsonPattern ESCAPE '\\' OR authors LIKE :legacyJsonPattern ESCAPE '\\' " +
+            "OR tags LIKE :jsonPattern ESCAPE '\\' OR tags LIKE :legacyJsonPattern ESCAPE '\\' " +
             "ORDER BY addedAtEpochMillis DESC"
     )
-    fun searchBooks(query: String): Flow<List<BookEntity>>
+    fun searchBooksMatching(
+        pattern: String,
+        jsonPattern: String,
+        legacyJsonPattern: String,
+    ): Flow<List<BookEntity>>
 
     @Query("SELECT * FROM books WHERE stableId = :stableId LIMIT 1")
     suspend fun getBookByStableId(stableId: String): BookEntity?
