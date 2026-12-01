@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Night variant of the window theme. The window background shows before Compose
+      draws (the starting window of every activity, the reader included), so a light
+      theme here flashed white when a dark-mode reader opened a book.
+    -->
+    <style name="Theme.Leafline" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#9CCCC0</item>
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:colorBackground">@color/window_background</item>
+    </style>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark paper, matching the dark scheme's background in DESIGN.md. -->
+    <color name="window_background">#191C1A</color>
+</resources>
