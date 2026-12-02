@@ -1189,7 +1189,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onTtsStop = { ttsController.stop() },
                                 onTtsSkipPrevious = { ttsController.skipPrevious() },
                                 onTtsSkipNext = { ttsController.skipNext() },
-                                onTtsRateChange = { rate -> handleTtsRateChange(rate) },
+                                onTtsRateChange = { rate -> ttsController.setRate(rate) },
                                 onSetTtsSleepTimer = { option ->
                                     ttsController.setSleepTimer(
                                         option = option,
@@ -1412,7 +1412,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
                 val result = factory.createNavigator(
                     listener = listener,
-                    initialLocator = initialLocator
+                    initialLocator = initialLocator,
+                    initialPreferences = AndroidTtsPreferences(speed = ttsController.rate.value.toDouble())
                 )
 
                 val newNavigator = result.getOrNull()
@@ -1464,7 +1465,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun handleTtsRateChange(rate: Float) {
-        ttsController.setRate(rate)
         ttsNavigator?.submitPreferences(AndroidTtsPreferences(speed = rate.toDouble()))
     }
 

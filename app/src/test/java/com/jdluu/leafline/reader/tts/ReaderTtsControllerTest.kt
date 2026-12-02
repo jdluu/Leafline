@@ -56,6 +56,24 @@ class ReaderTtsControllerTest {
     }
 
     @Test
+    fun `a rate callback that sets the rate again does not loop`() {
+        val applied = mutableListOf<Float>()
+        lateinit var controller: ReaderTtsController
+        controller = ReaderTtsController(
+            onPlay = { true },
+            onSetRate = {
+                applied += it
+                controller.setRate(it)
+            }
+        )
+
+        controller.setRate(1.5f)
+
+        assertEquals(listOf(1.5f), applied)
+        assertEquals(1.5f, controller.rate.value)
+    }
+
+    @Test
     fun `initial state can be UNAVAILABLE`() {
         val harness = Harness(initialState = ReaderTtsState.UNAVAILABLE)
         assertEquals(ReaderTtsState.UNAVAILABLE, harness.controller.state.value)
