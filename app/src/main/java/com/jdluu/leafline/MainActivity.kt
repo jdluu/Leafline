@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,6 +58,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jdluu.leafline.di.appContainer
@@ -69,6 +69,7 @@ import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
 import com.jdluu.leafline.library.BookArtifactCleanup
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.ImportProgress
 import com.jdluu.leafline.library.LibraryFolderStore
 import com.jdluu.leafline.library.LibraryFolderViewModel
 import com.jdluu.leafline.library.LibraryFolderViewModelFactory
@@ -76,11 +77,8 @@ import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibraryScreen
 import com.jdluu.leafline.library.LibrarySortStore
 import com.jdluu.leafline.library.LibraryViewModelFactory
-import com.jdluu.leafline.library.LocalEpubDocumentScanner
 import com.jdluu.leafline.library.ReadingGoalStore
-import com.jdluu.leafline.library.SafEpubStager
 import com.jdluu.leafline.library.SafFolderMetadata
-import com.jdluu.leafline.library.SafStageResult
 import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.library.rescan.FolderRescanViewModel
 import com.jdluu.leafline.library.rescan.FolderRescanViewModelFactory
@@ -96,12 +94,10 @@ import com.jdluu.leafline.theme.LeaflineTheme
 import com.jdluu.leafline.theme.LocalReduceMotion
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val TAG = "MainActivity"
 
@@ -181,114 +177,6 @@ class MainActivity : ComponentActivity() {
         LibraryFolderStore.fromContext(context).add(uri.toString())
         showMessage("Library folder added")
     }
-
-    fun importLibraryFolder(
-        uri: Uri,
-        context: Context,
-        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
-        onComplete: (List<LibraryBook>, Int) -> Unit
-    ) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val occupied = seedOccupiedPaths(context)
-            val imported = mutableListOf<LibraryBook>()
-            var failures = 0
-            val documents = LocalEpubDocumentScanner.scanTree(contentResolver, uri)
-            withContext(Dispatchers.Main) {
-                onProgress(0, documents.size)
-            }
-            documents.forEachIndexed { index, documentUri ->
-                val book = importEpub(documentUri, context, occupied) { failures++ }
-                if (book != null) imported += book
-                withContext(Dispatchers.Main) {
-                    onProgress(index + 1, documents.size)
-                }
-            }
-            withContext(Dispatchers.Main) {
-                onComplete(imported, failures)
-            }
-        }
-    }
-
-    suspend fun importEpub(
-        contentUri: Uri,
-        context: Context,
-        occupied: MutableMap<String, String>? = null,
-        onFailure: (String) -> Unit
-    ): LibraryBook? = withContext(Dispatchers.IO) {
-        val occupiedMap = occupied ?: seedOccupiedPaths(context)
-        val displayName = getFileName(context, contentUri) ?: "imported.epub"
-        when (
-            val result = SafEpubStager.stageAndImport(
-                filesDir = context.filesDir,
-                displayName = displayName,
-                openStream = { context.contentResolver.openInputStream(contentUri) },
-                importer = context.appContainer.epubImporter,
-                occupied = occupiedMap
-            )
-        ) {
-            is SafStageResult.Imported -> result.book
-            is SafStageResult.Failed -> {
-                Log.w(TAG, "Import failed for $contentUri: ${result.message}")
-                withContext(Dispatchers.Main) { onFailure(result.message) }
-                null
-            }
-        }
-    }
-
-    /**
-     * Bulk-import multiple EPUBs from SAF content URIs.
-     *
-     * @return Pair(successCount, failureCount)
-     */
-    suspend fun importMultipleEpub(
-        contentUris: List<Uri>,
-        context: Context,
-        onProgress: (processed: Int, total: Int) -> Unit = { _, _ -> },
-        onResult: (LibraryBook) -> Unit,
-        onError: (String) -> Unit
-    ): Pair<Int, Int> {
-        val occupied = withContext(Dispatchers.IO) { seedOccupiedPaths(context) }
-        var successCount = 0
-        var failureCount = 0
-        onProgress(0, contentUris.size)
-        contentUris.forEachIndexed { index, uri ->
-            val result = importEpub(uri, context, occupied) { msg ->
-                Log.w(TAG, "Import failed for $uri: $msg")
-                failureCount++
-                onError(msg)
-            }
-            if (result != null) {
-                successCount++
-                onResult(result)
-            }
-            onProgress(index + 1, contentUris.size)
-        }
-        return successCount to failureCount
-    }
-
-    private suspend fun seedOccupiedPaths(context: Context): MutableMap<String, String> =
-        context.appContainer.libraryRepository
-            .getAllBooks()
-            .first()
-            .associate { it.filePath to it.fileHash }
-            .toMutableMap()
-}
-
-private data class ImportProgressState(
-    val label: String,
-    val processed: Int = 0,
-    val total: Int? = null
-)
-
-private fun getFileName(context: Context, uri: Uri): String? {
-    var fileName: String? = null
-    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (cursor.moveToFirst() && nameIndex >= 0) {
-            fileName = cursor.getString(nameIndex)
-        }
-    }
-    return fileName
 }
 
 private enum class LeaflineTab(val label: String) {
@@ -370,7 +258,12 @@ fun LeaflineApp(activity: MainActivity) {
     val appearanceStore = remember { AppearanceStore.fromContext(context) }
     var appearance by remember { mutableStateOf(appearanceStore.load()) }
     val snackbarHostState = remember { SnackbarHostState() }
-    var importProgress by remember { mutableStateOf<ImportProgressState?>(null) }
+    val importRunner = activity.appContainer.libraryImportRunner
+    val importProgress by importRunner.progress.collectAsStateWithLifecycle()
+
+    LaunchedEffect(activity) {
+        importRunner.messages.collect(activity::showMessage)
+    }
 
     LaunchedEffect(activity) {
         activity.snackbarFlow.collect { message ->
@@ -382,42 +275,7 @@ fun LeaflineApp(activity: MainActivity) {
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris: List<Uri>? ->
         val uriList = uris?.takeIf { it.isNotEmpty() } ?: return@rememberLauncherForActivityResult
-        activity.lifecycleScope.launch {
-            importProgress = ImportProgressState(
-                label = "Importing books…",
-                processed = 0,
-                total = uriList.size
-            )
-            try {
-                val imported = mutableListOf<LibraryBook>()
-                var lastError: String? = null
-                val (successCount, failureCount) = activity.importMultipleEpub(
-                    contentUris = uriList,
-                    context = context,
-                    onProgress = { processed, total ->
-                        importProgress = ImportProgressState(
-                            label = "Importing books…",
-                            processed = processed,
-                            total = total
-                        )
-                    },
-                    onResult = { imported.add(it) },
-                    onError = { message -> lastError = message }
-                )
-                imported.forEach { libraryViewModel.addBook(it) }
-                val msg = when {
-                    successCount > 0 && failureCount > 0 ->
-                        "Imported $successCount book(s), $failureCount failed"
-                    successCount > 0 -> "Imported $successCount book(s)"
-                    failureCount == 1 -> lastError ?: "Failed to import EPUB"
-                    failureCount > 1 -> "Failed to import $failureCount EPUB(s)"
-                    else -> null
-                }
-                if (msg != null) activity.showMessage(msg)
-            } finally {
-                importProgress = null
-            }
-        }
+        importRunner.importFiles(uriList.map(Uri::toString))
     }
 
     var pendingReplaceFolderUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -437,27 +295,7 @@ fun LeaflineApp(activity: MainActivity) {
                 libraryFolderViewModel.remove(replaceUri)
             }
             activity.saveLibraryFolder(selectedUri, context)
-            importProgress = ImportProgressState(label = "Scanning folder…")
-            activity.importLibraryFolder(
-                uri = selectedUri,
-                context = context,
-                onProgress = { processed, total ->
-                    importProgress = ImportProgressState(
-                        label = "Importing folder…",
-                        processed = processed,
-                        total = total.takeIf { it > 0 }
-                    )
-                }
-            ) { imported, failures ->
-                importProgress = null
-                imported.forEach(libraryViewModel::addBook)
-                val message = if (failures == 0) {
-                    "Imported ${imported.size} EPUB(s)"
-                } else {
-                    "Imported ${imported.size} EPUB(s), $failures failed"
-                }
-                activity.showMessage(message)
-            }
+            importRunner.importFolder(selectedUri.toString())
         }
         // Reflect add, reselect, or a cancelled picker in the open folder sheet.
         libraryFolderViewModel.refresh()
@@ -612,7 +450,7 @@ fun LeaflineApp(activity: MainActivity) {
 }
 
 @Composable
-private fun ImportProgressBanner(progress: ImportProgressState, modifier: Modifier = Modifier) {
+private fun ImportProgressBanner(progress: ImportProgress, modifier: Modifier = Modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier

@@ -1,6 +1,8 @@
 package com.jdluu.leafline.di
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.LeaflineApplication
 import com.jdluu.leafline.ReadiumEpubImporter
@@ -44,11 +46,15 @@ import com.jdluu.leafline.sync.KoreaderSyncConfigPersistence
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.library.LibraryImportReconciler
+import com.jdluu.leafline.library.LibraryImportRunner
+import com.jdluu.leafline.library.LocalEpubDocumentScanner
+import com.jdluu.leafline.library.SafEpubStager
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 
 /**
@@ -74,6 +80,36 @@ class AppContainer(private val context: Context) {
     val libraryImportReconciler: LibraryImportReconciler by lazy {
         LibraryImportReconciler(libraryRepository) { path -> deleteOrphanedBookFile(path) }
     }
+
+    val libraryImportRunner: LibraryImportRunner by lazy {
+        LibraryImportRunner(
+            scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.IO),
+            seedOccupied = {
+                libraryRepository.getAllBooks().first()
+                    .associate { it.filePath to it.fileHash }
+                    .toMutableMap()
+            },
+            scanFolder = { folder ->
+                LocalEpubDocumentScanner.scanTree(context.contentResolver, Uri.parse(folder)).map(Uri::toString)
+            },
+            stage = { document, occupied ->
+                val uri = Uri.parse(document)
+                SafEpubStager.stageAndImport(
+                    filesDir = context.filesDir,
+                    displayName = displayNameOf(uri) ?: "imported.epub",
+                    openStream = { context.contentResolver.openInputStream(uri) },
+                    importer = epubImporter,
+                    occupied = occupied
+                )
+            },
+            addToLibrary = { libraryImportReconciler.addOrReconcile(it) }
+        )
+    }
+
+    private fun displayNameOf(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
 
     /** Deletes a no-longer-referenced EPUB, but only from the app's own files directory. */
     fun deleteOrphanedBookFile(path: String) {
