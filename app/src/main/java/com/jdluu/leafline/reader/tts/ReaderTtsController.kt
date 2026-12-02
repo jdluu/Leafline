@@ -120,6 +120,7 @@ class ReaderTtsController(
 
     fun setRate(newRate: Float) {
         val clamped = newRate.coerceIn(0.5f, 3.0f)
+        if (clamped == _rate.value) return
         _rate.value = clamped
         onSetRate(clamped)
     }
