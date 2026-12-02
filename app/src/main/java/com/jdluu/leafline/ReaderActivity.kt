@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
@@ -269,10 +268,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         // publication has reopened, so drop the restored placeholder straight away.
         supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG)?.let { restored ->
             supportFragmentManager.commitNow { remove(restored) }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
         }
         bookmarkRepository = appContainer.bookmarkRepository
         annotationRepository = appContainer.annotationRepository
