@@ -26,6 +26,8 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.ComposeView
@@ -34,6 +36,7 @@ import androidx.fragment.app.commitNow
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStarted
 import com.jdluu.leafline.di.appContainer
 import com.jdluu.leafline.export.ui.NotesExportSheet
 import com.jdluu.leafline.library.LibraryBook
@@ -97,6 +100,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -229,8 +233,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         navigator?.go(locator, false)
     }
 
-    /** Locator JSON captured when the user selects text and taps Highlight, pending tint selection. */
-    private var pendingHighlightLocator: String? = null
+    /**
+     * True once this instance has opened the book. The view model outlives a rotation and
+     * already reports the book as loaded, so the overlay needs its own signal.
+     */
+    private var readerReady by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
     @Volatile
@@ -349,7 +356,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             navigatorProvider = { navigator },
             bookStableIdProvider = { bookStableId },
             annotationsProvider = { viewModel.uiState.value.annotations },
-            onPendingHighlightChanged = { pendingHighlightLocator = it },
+            onPendingHighlightChanged = { viewModel.pendingHighlightLocator = it },
             onShowHighlightTintSheet = { viewModel.setHighlightTintSheetVisible(true) },
             onSnackbar = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(msg) } },
             onAnnotationNavigated = { viewModel.onAnnotationNavigated() }
@@ -563,8 +570,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
                 supportFragmentManager.fragmentFactory = fragmentFactory
 
-                supportFragmentManager.commitNow {
-                    replace(R.id.navigator_container, EpubNavigatorFragment::class.java, null, NAVIGATOR_TAG)
+                // The phone may have been locked or Home pressed while the book was opening.
+                // Fragments cannot be attached then, so wait until the reader is back.
+                lifecycle.withStarted {
+                    supportFragmentManager.commitNow {
+                        replace(R.id.navigator_container, EpubNavigatorFragment::class.java, null, NAVIGATOR_TAG)
+                    }
                 }
                 navigator = supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG) as EpubNavigatorFragment
                 CustomFontInjector.inject(navigator, fontDeclarations)
@@ -691,6 +702,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     tableOfContents = pub.tableOfContents,
                     readingOrder = pub.readingOrder
                 )
+                readerReady = true
+            } catch (e: CancellationException) {
+                // Rotation or leaving the screen, not a broken book.
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to open publication", e)
                 Toast.makeText(this@ReaderActivity, "Failed to open EPUB: ${e.message}", Toast.LENGTH_LONG).show()
@@ -1050,7 +1065,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     val reduceMotion = rememberReduceMotion()
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     Crossfade(
-                        targetState = !uiState.isLoadingPublication && this@ReaderActivity::bookSearcher.isInitialized,
+                        targetState = !uiState.isLoadingPublication && readerReady,
                         animationSpec = leaflineTween(300, reduceMotion),
                         label = "reader_loading_crossfade"
                     ) { isReady ->
@@ -1179,7 +1194,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 highlightTintSheetVisible = uiState.highlightTintSheetVisible,
                                 onHighlightTintSelected = { tint ->
                                     viewModel.setHighlightTintSheetVisible(false)
-                                    annotationManager.saveHighlightWithTint(tint, pendingHighlightLocator)
+                                    annotationManager.saveHighlightWithTint(tint, viewModel.pendingHighlightLocator)
                                 },
                                 ttsState = ttsState,
                                 ttsRate = ttsController.rate.collectAsStateWithLifecycle().value,
