@@ -5,20 +5,55 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
 
-A local-first EPUB reader for Android with no accounts, analytics, or telemetry.
-Reading, library management, annotations, and statistics all work offline;
-OPDS catalog browsing and progress sync are strictly opt-in.
+An EPUB reader for Android that keeps your books, notes, and reading history on
+your phone. There is no account and no analytics or telemetry. Reading works
+offline; Leafline only connects to catalogs and sync services you set up yourself.
 
 <img src="screenshots/library.png" alt="Leafline library: a Continue reading row with progress bars above a grid of four book covers, two marked Reading" width="300" /> <img src="screenshots/reader.png" alt="Leafline reader showing the Chapter 2 heading above justified serif prose, with progress in the footer" width="300" />
 
 ## Features
 
-- **Reader:** EPUB 2/3 in paginated or scrolled mode, typography and accessibility presets (including OpenDyslexic and Accessible DfA), adjustable size, line height, margins, five color themes (or Auto, which follows the app's light or dark mode), per-book brightness, edge tap zones, volume-key page turns, footnote previews, and jump history with a return capsule.
-- **Notes & search:** Multi-color highlights and notes (filterable by color), offline dictionary lookup, and full-text search (case-sensitive, whole-word, regex, and per-chapter filters).
-- **Library & insights:** Grid and list views, multi-select batch actions, collections, series grouping with next-book continuation, reading statuses, 1–5 star ratings, tags, sorting, automatic duplicate merging across re-imports, plus on-device reading stats (7-day activity chart, optional daily goal, and estimated time remaining).
-- **Text-to-speech:** On-device playback with adjustable speed, sentence skipping, and a fading sleep timer (5–60 minutes or end of chapter).
-- **OPDS & sync (optional):** Browse user-added OPDS 1.x/2.0 catalogs (e.g., Calibre-web, Kavita) with pagination, recent search history, and direct downloads (none bundled). Sync status and progress via encrypted on-device credentials to a self-hosted KOReader-compatible server, Hardcover (OAuth or API token, ISBN-matched with per-book opt-in), or both.
-- **Import & export:** Import single or multiple EPUBs via the system picker, or grant non-root folders (such as `Calibre`, `Books`, or `Download/Leafline`) for recursive scanning at any depth with per-folder *Rescan*. Export annotations to Obsidian Markdown, an Obsidian vault ZIP, Readwise CSV, Anki TSV, structured JSON, or plain text; back up and restore library metadata, series, positions, and non-secret settings as JSON.
+### Reading
+
+- EPUB 2 and 3, as pages or as a continuous scroll, with right-to-left and vertical Japanese text.
+- Type size, line height, margins, columns, and hyphenation. OpenDyslexic, Accessible DfA, and iA Writer Duospace are available, or you can import a font file.
+- Light, Sepia, Dark, and E-Ink pages, or Auto to follow the app's theme.
+- Turn pages with edge taps, volume keys, a keyboard, or a gamepad. You choose what each tap zone does.
+- Footnotes open in a preview. After you follow a link, a Return button takes you back.
+- Read aloud through your phone's text-to-speech engine, with sentence skipping, lock-screen controls, and a sleep timer.
+
+### Notes and search
+
+- Bookmarks, plus highlights in five colors with notes. Filter highlights by color.
+- Search the whole book or the current chapter, with case-sensitive and whole-word options.
+- Look up a word in a dictionary app you have installed. If there isn't one, Leafline can open a web search.
+- Export notes as Markdown, an Obsidian vault, Readwise CSV, Anki TSV, JSON, or plain text.
+
+### Library
+
+- Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later.
+- Organize with collections, tags, ratings, reading status, and series. Batch actions work on several books at once.
+- Importing the same book again updates the existing entry.
+- Reading time for the last seven days, daily and books-finished goals, and an estimate of the time left in a book.
+- Back up notes, positions, ratings, collections, and settings to a JSON file. The file doesn't contain the books, so import those before you restore.
+
+### Catalogs and sync
+
+All of this is off until you set it up.
+
+- Browse and download from OPDS 1.x and 2.0 catalogs that you add, such as Calibre-Web or Kavita. None are built in.
+- Send reading progress to Hardcover, using sign-in or an API token. Books are matched by ISBN. Once connected, it sends every matched book unless you choose "Ask each book".
+- Sync your position between Leafline installs through a KOReader-compatible server.
+
+## Known problems
+
+These affect 0.5.1:
+
+- Changing the speed while reading aloud crashes the app.
+- Rescanning a folder can undo edits to a book's title or author. If the EPUB file itself has changed, the book's rating and tags are lost too.
+- Positions don't sync with KOReader itself, only with other copies of Leafline.
+- Reading sessions older than 30 days are deleted.
+- The library and reader stay visible over the lock screen if Leafline was open when the phone locked.
 
 ## Install
 
@@ -26,7 +61,9 @@ Requires **Android 8.0 (API 26) or newer**.
 
 [![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fjdluu%2FLeafline)
 
-Install via [Obtainium](https://github.com/ImranR98/Obtainium) for automatic updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases). Releases are pre-1.0 (`0.y.z`), so the Room database schema is not yet stable and major bumps may require a reinstall.
+Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases).
+
+Leafline is still before 1.0. Updates migrate your existing library, but a future one could require a reinstall, so keep a backup and your original EPUB files.
 
 ## Build
 
