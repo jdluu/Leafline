@@ -5,9 +5,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
 
-An EPUB reader for Android that keeps your books, notes, and reading history on
-your phone. There is no account and no analytics or telemetry. Reading works
-offline; Leafline only connects to catalogs and sync services you set up yourself.
+An EPUB reader for Android that works offline, with no account and no analytics
+or telemetry. Your books, notes, and reading history are stored on your phone, and
+Leafline only connects to catalogs and sync services you set up yourself.
 
 <img src="screenshots/library.png" alt="Leafline library: a Continue reading row with progress bars above a grid of four book covers, two marked Reading" width="300" /> <img src="screenshots/reader.png" alt="Leafline reader showing the Chapter 2 heading above justified serif prose, with progress in the footer" width="300" />
 
@@ -54,6 +54,7 @@ These affect 0.5.1:
 - Positions don't sync with KOReader itself, only with other copies of Leafline.
 - Reading sessions older than 30 days are deleted.
 - The library and reader stay visible over the lock screen if Leafline was open when the phone locked.
+- Leafline doesn't opt out of Android's device backup. If you have that turned on, it can include your Leafline data.
 
 ## Install
 
