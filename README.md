@@ -49,7 +49,6 @@ All of this is off until you set it up.
 
 These affect 0.5.1:
 
-- Rescanning a folder can undo edits to a book's title or author. If the EPUB file itself has changed, the book's rating and tags are lost too.
 - Positions don't sync with KOReader itself, only with other copies of Leafline.
 - Reading sessions older than 30 days are deleted.
 - The library and reader stay visible over the lock screen if Leafline was open when the phone locked.

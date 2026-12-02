@@ -17,13 +17,18 @@ import com.jdluu.leafline.library.LibraryBook
  * library, the existing record is updated in place rather than a duplicate
  * being created.  This prevents identical content found in multiple folders
  * from retargeting one existing record and orphaning its prior file.
+ *
+ * [releaseFile] is handed every private copy a record no longer uses. It must keep a
+ * file that some other record still points at.
  */
 class RescanEngine(
     private val loadExisting: suspend (fileHash: String) -> LibraryBook?,
     private val persistAdded: suspend (book: LibraryBook) -> Unit,
     private val persistUpdated: suspend (book: LibraryBook) -> Unit,
     private val lookupByStableId: (suspend (stableId: String) -> LibraryBook?)? = null,
-    private val lookupByPublication: (suspend (publication: String) -> LibraryBook?)? = null
+    private val lookupByPublication: (suspend (publication: String) -> LibraryBook?)? = null,
+    private val fileExists: (path: String) -> Boolean = { true },
+    private val releaseFile: suspend (path: String) -> Unit = {}
 ) {
 
     /**
@@ -36,6 +41,8 @@ class RescanEngine(
         var updated = 0
         var skipped = 0
         var failed = 0
+        val scannedHashes = imported.filterIsInstance<ScannedFile.Imported>()
+            .mapTo(mutableSetOf()) { it.book.fileHash }
 
         for (file in imported) {
             val book = when (file) {
@@ -47,7 +54,7 @@ class RescanEngine(
             }
 
             val outcome = runCatching {
-                classify(loadExisting(book.fileHash), book)
+                classify(loadExisting(book.fileHash), book, scannedHashes)
             }.getOrElse {
                 failed++
                 continue
@@ -56,15 +63,23 @@ class RescanEngine(
             val persisted = when (outcome) {
                 is MergeOutcome.Added -> runCatching { persistAdded(outcome.book) }.isSuccess
                 is MergeOutcome.Updated -> runCatching { persistUpdated(outcome.book) }.isSuccess
-                is MergeOutcome.ExistingRecord -> runCatching { persistUpdated(outcome.book) }.isSuccess
+                is MergeOutcome.Replaced -> runCatching { persistUpdated(outcome.book) }.isSuccess
+                is MergeOutcome.OtherEdition,
                 MergeOutcome.Skipped -> true
             }
 
             when (outcome) {
                 is MergeOutcome.Added -> if (persisted) added++ else failed++
                 is MergeOutcome.Updated -> if (persisted) updated++ else failed++
-                is MergeOutcome.ExistingRecord -> if (persisted) updated++ else failed++
+                is MergeOutcome.Replaced -> if (persisted) updated++ else failed++
+                is MergeOutcome.OtherEdition,
                 MergeOutcome.Skipped -> skipped++
+            }
+
+            when {
+                outcome is MergeOutcome.Replaced && persisted && outcome.previousPath != outcome.book.filePath ->
+                    runCatching { releaseFile(outcome.previousPath) }
+                outcome is MergeOutcome.OtherEdition -> runCatching { releaseFile(outcome.unusedPath) }
             }
         }
 
@@ -76,7 +91,11 @@ class RescanEngine(
         )
     }
 
-    private suspend fun classify(existing: LibraryBook?, imported: LibraryBook): MergeOutcome {
+    private suspend fun classify(
+        existing: LibraryBook?,
+        imported: LibraryBook,
+        scannedHashes: Set<String>
+    ): MergeOutcome {
         if (existing != null) {
             val merged = ImportedBookReconciler.merge(existing, imported)
             return when {
@@ -85,60 +104,32 @@ class RescanEngine(
                     // Same content already exists in the library. Preserve the
                     // existing record's path so an unchanged file found under a
                     // different display name/path never retargets (and orphans)
-                    // the file it currently points at. Only metadata deltas
-                    // surface as an update; a pure path difference is skipped.
-                    val reconciled = merged.copy(filePath = existing.filePath)
+                    // the file it currently points at. A record whose file has
+                    // gone missing is repaired with the copy just scanned.
+                    val reconciled = if (fileExists(existing.filePath)) {
+                        merged.copy(filePath = existing.filePath)
+                    } else {
+                        merged
+                    }
                     if (reconciled == existing) MergeOutcome.Skipped
                     else MergeOutcome.Updated(reconciled)
                 }
             }
         }
 
-        // No hash match.  When a stableId lookup is available, check whether
-        // the imported book's identity already exists in the library under a
-        // different content hash (content changed).  Update in place rather
-        // than creating a duplicate that would orphan the prior file.
-        val lookup = lookupByStableId
-        if (lookup != null) {
-            val prior = lookup(imported.stableId)
-            if (prior != null) {
-                val updated = imported.copy(
-                    stableId = prior.stableId,
-                    addedAtEpochMillis = prior.addedAtEpochMillis,
-                    lastLocatorJson = prior.lastLocatorJson,
-                    coverPath = prior.coverPath ?: imported.coverPath,
-                    koreaderHash = prior.koreaderHash ?: imported.koreaderHash,
-                    lastReadAtEpochMillis = prior.lastReadAtEpochMillis,
-                    readingStatus = prior.readingStatus
-                )
-                return MergeOutcome.ExistingRecord(updated)
-            }
-        }
-
-        // Nothing matched by hash or by exact identity. The same publication
-        // still may sit in the library as a second file: a re-download, another
-        // edition of the EPUB, or the same book exported twice from Calibre.
-        // Those bytes hash differently, so only the publication identifier links
-        // them. Adopting the existing record keeps one row (and one reading
-        // position) per book instead of splitting it in two.
-        val byPublication = lookupByPublication
-        if (byPublication != null) {
-            val publication = BookIdentity.publicationOf(imported.stableId)
-            if (publication != null) {
-                val prior = byPublication(publication)
-                if (prior != null) {
-                    val updated = imported.copy(
-                        stableId = prior.stableId,
-                        addedAtEpochMillis = prior.addedAtEpochMillis,
-                        lastLocatorJson = prior.lastLocatorJson,
-                        coverPath = prior.coverPath ?: imported.coverPath,
-                        koreaderHash = prior.koreaderHash ?: imported.koreaderHash,
-                        lastReadAtEpochMillis = prior.lastReadAtEpochMillis,
-                        readingStatus = prior.readingStatus
-                    )
-                    return MergeOutcome.ExistingRecord(updated)
-                }
-            }
+        // No hash match. The same publication may still be in the library under other
+        // bytes: the file was replaced, or the folder holds another edition of it. The
+        // record keeps one row and one reading position either way.
+        val prior = lookupByStableId?.invoke(imported.stableId)
+            ?: BookIdentity.publicationOf(imported.stableId)?.let { lookupByPublication?.invoke(it) }
+        if (prior != null) {
+            // The record's own file is still in the folder, so this is a second edition
+            // rather than a replacement. Repointing would flip the book on every rescan.
+            if (prior.fileHash in scannedHashes) return MergeOutcome.OtherEdition(imported.filePath)
+            return MergeOutcome.Replaced(
+                book = ImportedBookReconciler.repoint(prior, imported),
+                previousPath = prior.filePath
+            )
         }
 
         return MergeOutcome.Added(imported)

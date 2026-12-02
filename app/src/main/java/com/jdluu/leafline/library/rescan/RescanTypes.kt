@@ -56,7 +56,10 @@ internal sealed interface MergeOutcome {
     data class Added(val book: LibraryBook) : MergeOutcome
     data class Updated(val book: LibraryBook) : MergeOutcome
 
-    /** Same stable identity already exists under a different content hash. */
-    data class ExistingRecord(val book: LibraryBook) : MergeOutcome
+    /** New bytes took over an existing record; [previousPath] is the file it left. */
+    data class Replaced(val book: LibraryBook, val previousPath: String) : MergeOutcome
+
+    /** A second edition of a book whose own file is still in the folder. */
+    data class OtherEdition(val unusedPath: String) : MergeOutcome
     data object Skipped : MergeOutcome
 }

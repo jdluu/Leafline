@@ -76,33 +76,94 @@ class RescanEngineTest {
     }
 
     @Test
-    fun `genuine metadata update at a different path keeps the existing path`() = runBlocking {
-        // Same content hash, but the imported copy carries a real metadata delta
-        // (new title) alongside a different path. The record updates its
-        // metadata while preserving the existing path: content identity wins.
-        val added = mutableListOf<LibraryBook>()
+    fun `an unchanged file never overwrites details the reader edited`() = runBlocking {
         val updated = mutableListOf<LibraryBook>()
-        val existing = book(
-            stableId = "b1",
-            filePath = "/old/book.epub",
-            fileHash = "hash-a"
-        ).copy(title = "Old Title")
+        val existing = book("b1", fileHash = "hash-a").copy(title = "My title", series = null)
         val engine = engine(
-            loadExisting = { if (it == "hash-a") existing else null },
-            persistAdded = { added += it },
+            loadExisting = { existing },
+            persistAdded = {},
             persistUpdated = { updated += it }
         )
 
-        val imported = book("b1", filePath = "/new/book.epub", fileHash = "hash-a")
-            .copy(title = "New Title")
+        val imported = book("b1", fileHash = "hash-a").copy(title = "File title", series = "File series")
         val counts = engine.reconcile(listOf(ScannedFile.Imported(imported)))
 
-        assertEquals(RescanCounts(updated = 1), counts)
-        assertEquals(emptyList<LibraryBook>(), added)
-        val persisted = updated.single()
-        assertEquals("New Title", persisted.title)
-        assertEquals("existing path must survive a metadata-only update", "/old/book.epub", persisted.filePath)
-        assertEquals("hash-a", persisted.fileHash)
+        assertEquals(RescanCounts(skipped = 1), counts)
+        assertEquals(emptyList<LibraryBook>(), updated)
+    }
+
+    @Test
+    fun `a replaced file keeps edits, rating and tags and releases the old copy`() = runBlocking {
+        val updated = mutableListOf<LibraryBook>()
+        val released = mutableListOf<String>()
+        val prior = book("identifier:urn:a:hash:h1", filePath = "/files/a.epub", fileHash = "h1")
+            .copy(title = "My title", rating = 5, tags = listOf("t"), koreaderHash = "ko-1")
+        val engine = RescanEngine(
+            loadExisting = { null },
+            persistAdded = {},
+            persistUpdated = { updated += it },
+            lookupByPublication = { prior },
+            releaseFile = { released += it }
+        )
+
+        engine.reconcile(
+            listOf(
+                ScannedFile.Imported(
+                    book("identifier:urn:a:hash:h2", filePath = "/files/a-2.epub", fileHash = "h2")
+                        .copy(koreaderHash = "ko-2", publisher = "Press")
+                )
+            )
+        )
+
+        val kept = updated.single()
+        assertEquals("My title", kept.title)
+        assertEquals(5, kept.rating)
+        assertEquals(listOf("t"), kept.tags)
+        assertEquals("Press", kept.publisher)
+        assertEquals("ko-2", kept.koreaderHash)
+        assertEquals("/files/a-2.epub", kept.filePath)
+        assertEquals(listOf("/files/a.epub"), released)
+    }
+
+    @Test
+    fun `a second edition beside the book's own file does not take it over`() = runBlocking {
+        val updated = mutableListOf<LibraryBook>()
+        val released = mutableListOf<String>()
+        val prior = book("identifier:urn:a:hash:h1", filePath = "/files/a.epub", fileHash = "h1")
+        val engine = RescanEngine(
+            loadExisting = { prior.takeIf { _ -> it == "h1" } },
+            persistAdded = {},
+            persistUpdated = { updated += it },
+            lookupByPublication = { prior },
+            releaseFile = { released += it }
+        )
+
+        val counts = engine.reconcile(
+            listOf(
+                ScannedFile.Imported(book("identifier:urn:a:hash:h2", filePath = "/files/a-2.epub", fileHash = "h2")),
+                ScannedFile.Imported(prior)
+            )
+        )
+
+        assertEquals(RescanCounts(skipped = 2), counts)
+        assertEquals(emptyList<LibraryBook>(), updated)
+        assertEquals(listOf("/files/a-2.epub"), released)
+    }
+
+    @Test
+    fun `a record whose file is missing is repaired by a rescan`() = runBlocking {
+        val updated = mutableListOf<LibraryBook>()
+        val existing = book("b1", filePath = "/gone.epub", fileHash = "hash-a")
+        val engine = RescanEngine(
+            loadExisting = { existing },
+            persistAdded = {},
+            persistUpdated = { updated += it },
+            fileExists = { it != "/gone.epub" }
+        )
+
+        engine.reconcile(listOf(ScannedFile.Imported(existing.copy(filePath = "/new.epub"))))
+
+        assertEquals("/new.epub", updated.single().filePath)
     }
 
     @Test

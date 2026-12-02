@@ -14,7 +14,10 @@ class LibraryImportReconcilerTest {
 
     private val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
     private val deleted = mutableListOf<String>()
-    private val reconciler = LibraryImportReconciler(repository) { deleted += it }
+    private val reconciler = LibraryImportReconciler(
+        repository,
+        fileExists = { it !in deleted }
+    ) { deleted += it }
 
     private fun imported(
         identifier: String?,
@@ -77,6 +80,32 @@ class LibraryImportReconcilerTest {
         assertEquals(ReadingStatus.READING, stored.readingStatus)
         assertEquals(1, repository.getAllBooks().first().size)
         assertEquals(listOf("/files/a.epub"), deleted)
+    }
+
+    @Test
+    fun reimportKeepsDetailsTheReaderEdited() = runTest {
+        repository.addBook(
+            imported("urn:a", "h1", "/files/a.epub").copy(title = "My title", authors = listOf("Me"), tags = listOf("t"))
+        )
+
+        reconciler.addOrReconcile(imported("urn:a", "h1", "/files/b.epub"))
+        val stored = reconciler.addOrReconcile(imported("urn:a", "h2", "/files/c.epub"))
+
+        assertEquals("My title", stored.title)
+        assertEquals(listOf("Me"), stored.authors)
+        assertEquals(listOf("t"), stored.tags)
+    }
+
+    @Test
+    fun twoEditionsStagedTogetherLeaveTheRecordOnAFileThatExists() = runTest {
+        repository.addBook(imported("urn:a", "h2", "/files/p2.epub"))
+
+        // Staging reused p2 for the second edition before the first one released it.
+        reconciler.addOrReconcile(imported("urn:a", "h1", "/files/p1.epub"))
+        reconciler.addOrReconcile(imported("urn:a", "h2", "/files/p2.epub"))
+
+        val stored = repository.getAllBooks().first().single()
+        assertTrue("${stored.filePath} was deleted", stored.filePath !in deleted)
     }
 
     @Test

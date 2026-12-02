@@ -338,7 +338,8 @@ fun LeaflineApp(activity: MainActivity) {
             runner = createFolderRescanRunner(
                 context = activity,
                 importer = activity.appContainer.epubImporter,
-                repository = activity.appContainer.libraryRepository
+                repository = activity.appContainer.libraryRepository,
+                deleteOrphanedFile = activity.appContainer::deleteOrphanedBookFile
             )
         )
     )
