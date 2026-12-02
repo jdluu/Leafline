@@ -1,6 +1,7 @@
 package com.jdluu.leafline.library
 
 import com.jdluu.leafline.library.data.LibraryRepository
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,9 +21,13 @@ import kotlinx.coroutines.sync.withLock
  * [deleteOrphanedFile] once no other book references it, so re-imports do not leave
  * copies behind. Imports are serialized, so two copies of one book imported together
  * cannot both miss the duplicate check.
+ *
+ * Files are staged before they get here, so a copy this import meant to reuse may have
+ * been released since. A record is never pointed at a file that is gone.
  */
 class LibraryImportReconciler(
     private val repository: LibraryRepository,
+    private val fileExists: (path: String) -> Boolean = { File(it).isFile },
     private val deleteOrphanedFile: (path: String) -> Unit
 ) {
     private val mutex = Mutex()
@@ -32,6 +37,7 @@ class LibraryImportReconciler(
         val sameBytes = repository.getBookByFileHash(book.fileHash)
         if (sameBytes != null) {
             val merged = ImportedBookReconciler.merge(sameBytes, book) ?: sameBytes
+            if (!fileExists(merged.filePath)) return@withLock sameBytes
             repository.updateBook(merged)
             releaseIfOrphaned(previousPath = sameBytes.filePath, currentPath = merged.filePath)
             return@withLock merged
@@ -44,14 +50,8 @@ class LibraryImportReconciler(
             }
         }
         if (samePublication != null) {
-            val repointed = samePublication.copy(
-                filePath = book.filePath,
-                fileHash = book.fileHash,
-                // KOReader identifies documents by a hash of the file, so the old
-                // hash would sync progress against a file this book no longer uses.
-                koreaderHash = book.koreaderHash ?: samePublication.koreaderHash,
-                coverPath = samePublication.coverPath ?: book.coverPath
-            )
+            if (!fileExists(book.filePath)) return@withLock samePublication
+            val repointed = ImportedBookReconciler.repoint(samePublication, book)
             repository.updateBook(repointed)
             releaseIfOrphaned(previousPath = samePublication.filePath, currentPath = repointed.filePath)
             return@withLock repointed

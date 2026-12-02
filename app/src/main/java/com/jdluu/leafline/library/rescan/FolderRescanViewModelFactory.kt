@@ -22,10 +22,12 @@ class FolderRescanViewModelFactory(
 fun createFolderRescanRunner(
     context: Context,
     importer: EpubImporter,
-    repository: LibraryRepository
+    repository: LibraryRepository,
+    deleteOrphanedFile: (path: String) -> Unit
 ): FolderRescanRunner = SaFFolderRescanRunner(
     contentResolver = context.contentResolver,
     context = context.applicationContext,
     importer = importer,
-    repository = repository
+    repository = repository,
+    deleteOrphanedFile = deleteOrphanedFile
 )

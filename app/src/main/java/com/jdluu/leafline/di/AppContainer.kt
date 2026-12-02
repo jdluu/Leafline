@@ -76,7 +76,7 @@ class AppContainer(private val context: Context) {
     }
 
     /** Deletes a no-longer-referenced EPUB, but only from the app's own files directory. */
-    private fun deleteOrphanedBookFile(path: String) {
+    fun deleteOrphanedBookFile(path: String) {
         val root = context.filesDir.canonicalFile.toPath()
         val file = runCatching { File(path).canonicalFile }.getOrNull() ?: return
         if (file.toPath().startsWith(root) && file.toPath() != root && file.isFile) {

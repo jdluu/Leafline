@@ -3,6 +3,7 @@ package com.jdluu.leafline
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.ProgressFilter
@@ -118,7 +119,10 @@ class LibraryViewModelTest {
                 books = flowOf(listOf(existing)),
                 existingByHash = existing
             )
-            val viewModel = LibraryViewModel(repository)
+            val viewModel = LibraryViewModel(
+                repository,
+                importReconciler = LibraryImportReconciler(repository, fileExists = { true }) {}
+            )
 
             viewModel.addBook(imported)
             advanceUntilIdle()
@@ -153,7 +157,10 @@ class LibraryViewModelTest {
                 books = flowOf(listOf(existing)),
                 existingByHash = null
             )
-            val viewModel = LibraryViewModel(repository)
+            val viewModel = LibraryViewModel(
+                repository,
+                importReconciler = LibraryImportReconciler(repository, fileExists = { true }) {}
+            )
 
             viewModel.addBook(imported)
             advanceUntilIdle()

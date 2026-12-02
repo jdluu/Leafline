@@ -36,7 +36,8 @@ class SaFFolderRescanRunner(
     private val contentResolver: ContentResolver,
     private val context: Context,
     private val importer: EpubImporter,
-    private val repository: LibraryRepository
+    private val repository: LibraryRepository,
+    private val deleteOrphanedFile: (path: String) -> Unit
 ) : FolderRescanRunner {
 
     private val rescanMutex = Mutex()
@@ -51,6 +52,10 @@ class SaFFolderRescanRunner(
                 repository.getAllBooks().first().firstOrNull { book ->
                     BookIdentity.publicationOf(book.stableId) == publication
                 }
+            },
+            fileExists = { path -> File(path).isFile },
+            releaseFile = { path ->
+                if (repository.getBookByFilePath(path) == null) deleteOrphanedFile(path)
             }
         ),
         scanFolder = ::scanFolder
@@ -114,6 +119,20 @@ class SaFFolderRescanRunner(
         // touch a final path (which an existing record may reference) before
         // we know this document's content hash.
         val staged = createStagedFile() ?: return null
+        try {
+            return installStaged(staged, documentUri, displayName, occupied)
+        } finally {
+            // Moved into place on success. Anything still here failed partway.
+            staged.delete()
+        }
+    }
+
+    private suspend fun installStaged(
+        staged: File,
+        documentUri: Uri,
+        displayName: String,
+        occupied: MutableMap<String, String>
+    ): LibraryBook? {
         val wrote = contentResolver.openInputStream(documentUri)?.use { input ->
             staged.outputStream().use { output -> input.copyTo(output) }
             true
@@ -133,7 +152,7 @@ class SaFFolderRescanRunner(
         // this content was already placed by an earlier document in the same
         // operation, reuse that path and discard this duplicate stage rather
         // than creating an orphaned app-private file.
-        occupied.entries.firstOrNull { it.value == fileHash }?.let { (path, _) ->
+        occupied.entries.firstOrNull { it.value == fileHash && File(it.key).isFile }?.let { (path, _) ->
             staged.delete()
             return imported.copy(filePath = path)
         }
