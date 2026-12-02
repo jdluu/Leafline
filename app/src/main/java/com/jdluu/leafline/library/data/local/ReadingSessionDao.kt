@@ -65,9 +65,6 @@ interface ReadingSessionDao {
     @Query("DELETE FROM reading_sessions WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
-    @Query("DELETE FROM reading_sessions WHERE startTimeEpochMillis < :cutoffEpochMillis")
-    suspend fun deleteOlderThan(cutoffEpochMillis: Long): Int
-
     @Query("DELETE FROM reading_sessions WHERE bookId = :bookId")
     suspend fun deleteForBook(bookId: String): Int
 

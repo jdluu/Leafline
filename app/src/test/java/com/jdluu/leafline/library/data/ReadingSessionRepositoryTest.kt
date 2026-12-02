@@ -118,12 +118,6 @@ class ReadingSessionRepositoryTest {
             return before - stored.value.size
         }
 
-        override suspend fun deleteOlderThan(cutoffEpochMillis: Long): Int {
-            val before = stored.value.size
-            stored.value = stored.value.filterNot { it.startTimeEpochMillis < cutoffEpochMillis }
-            return before - stored.value.size
-        }
-
         override suspend fun deleteForBook(bookId: String): Int {
             val before = stored.value.size
             stored.value = stored.value.filterNot { it.bookId == bookId }
@@ -143,13 +137,11 @@ class ReadingSessionRepositoryTest {
 
     private fun TestScope.newRepository(
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
-        clock: () -> Long = { 100_000_000L }
     ): Pair<ReadingSessionRepositoryImpl, FakeReadingSessionDao> {
         val dao = FakeReadingSessionDao()
         val repository = ReadingSessionRepositoryImpl(
             readingSessionDao = dao,
-            ioDispatcher = dispatcher,
-            clock = clock
+            ioDispatcher = dispatcher
         )
         return repository to dao
     }
@@ -289,25 +281,6 @@ class ReadingSessionRepositoryTest {
         val weekly = repository.getWeeklyAggregate(wednesday, zone)
         assertEquals(1, weekly.sessionCount)
         assertEquals(30_000L, weekly.activeDurationMillis)
-    }
-
-    @Test
-    fun `pruneOldSessions deletes sessions older than retention cutoff`() = runTest {
-        val now = 100_000_000_000L
-        val (repository, _) = newRepository(clock = { now })
-
-        val recentTime = now - TimeUnit.DAYS.toMillis(10)
-        val oldTime = now - TimeUnit.DAYS.toMillis(35) // > DEFAULT_RETENTION_DAYS (30)
-
-        repository.recordSession(sampleSession(startTime = recentTime))
-        repository.recordSession(sampleSession(startTime = oldTime))
-
-        val pruned = repository.pruneOldSessions(DEFAULT_RETENTION_DAYS)
-        assertEquals(1, pruned)
-
-        val remaining = repository.getAllSessions()
-        assertEquals(1, remaining.size)
-        assertEquals(recentTime, remaining[0].startTimeEpochMillis)
     }
 
     @Test
