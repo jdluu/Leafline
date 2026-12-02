@@ -105,6 +105,12 @@ class ReaderViewModel : ViewModel() {
         _uiState.update { it.copy(settingsSheetVisible = visible) }
     }
 
+    /**
+     * Passage waiting for a color, as locator JSON. It lives here with the picker's
+     * visibility so a rotation cannot keep one and lose the other.
+     */
+    var pendingHighlightLocator: String? = null
+
     fun setHighlightTintSheetVisible(visible: Boolean) {
         _uiState.update { it.copy(highlightTintSheetVisible = visible) }
     }
