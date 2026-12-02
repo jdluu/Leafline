@@ -10,12 +10,10 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
-import java.util.concurrent.TimeUnit
 
 class ReadingSessionRepositoryImpl(
     private val readingSessionDao: ReadingSessionDao,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ReadingSessionRepository {
 
     override suspend fun recordSession(session: ReadingSession): Long = withContext(ioDispatcher) {
@@ -92,11 +90,6 @@ class ReadingSessionRepositoryImpl(
         val startEpoch = startOfWeek.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val endEpoch = startOfNextWeek.atStartOfDay(zoneId).toInstant().toEpochMilli()
         return getAggregate(startEpoch, endEpoch)
-    }
-
-    override suspend fun pruneOldSessions(retentionDays: Long): Int = withContext(ioDispatcher) {
-        val cutoff = clock() - TimeUnit.DAYS.toMillis(retentionDays)
-        readingSessionDao.deleteOlderThan(cutoff)
     }
 
     override suspend fun deleteAllSessions(): Int = withContext(ioDispatcher) {

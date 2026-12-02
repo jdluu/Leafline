@@ -196,21 +196,6 @@ class ReadingSessionDaoTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `deleteOlderThan prunes sessions before cutoff`() = runTest {
-        sessionDao.insert(sampleEntity(startTime = 1000L))
-        sessionDao.insert(sampleEntity(startTime = 2000L))
-        sessionDao.insert(sampleEntity(startTime = 3000L))
-
-        val deleted = sessionDao.deleteOlderThan(2500L)
-        assertEquals(2, deleted)
-
-        val remaining = sessionDao.getAll()
-        assertEquals(1, remaining.size)
-        assertEquals(3000L, remaining[0].startTimeEpochMillis)
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
     fun `deleteForBook removes only matching book sessions`() = runTest {
         sessionDao.insert(sampleEntity(bookId = "book-1"))
         sessionDao.insert(sampleEntity(bookId = "book-1"))

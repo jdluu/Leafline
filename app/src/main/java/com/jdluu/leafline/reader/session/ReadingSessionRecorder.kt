@@ -195,7 +195,7 @@ class ReadingSessionRecorder(
             s to true
         }
         if (shouldPersist && session != null) {
-            persistAsync(session, pruneOld = true)
+            persistAsync(session)
         }
         return session
     }
@@ -209,7 +209,7 @@ class ReadingSessionRecorder(
             stopInternal(flushImmediately = false)
         } ?: return null
 
-        persistInternal(session, pruneOld = true)
+        persistInternal(session)
         return session
     }
 
@@ -245,7 +245,7 @@ class ReadingSessionRecorder(
         pagedProgress = 0.0
 
         if (flushImmediately && session != null) {
-            persistAsync(session, pruneOld = true)
+            persistAsync(session)
         }
         return session
     }
@@ -266,13 +266,13 @@ class ReadingSessionRecorder(
         )
     }
 
-    private fun persistAsync(session: ReadingSession, pruneOld: Boolean = false) {
+    private fun persistAsync(session: ReadingSession) {
         scope.launch(ioDispatcher + NonCancellable) {
-            persistInternal(session, pruneOld)
+            persistInternal(session)
         }
     }
 
-    private suspend fun persistInternal(session: ReadingSession, pruneOld: Boolean = false) {
+    private suspend fun persistInternal(session: ReadingSession) {
         withContext(ioDispatcher) {
             persistMutex.withLock {
                 try {
@@ -291,9 +291,6 @@ class ReadingSessionRecorder(
                                 activeSessionId = assignedId
                             }
                         }
-                    }
-                    if (pruneOld) {
-                        repository.pruneOldSessions()
                     }
                 } catch (_: Exception) {
                     // Ignore storage failures during teardown

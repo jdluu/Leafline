@@ -5,8 +5,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-const val DEFAULT_RETENTION_DAYS = 30L
-
 interface ReadingSessionRepository {
     suspend fun recordSession(session: ReadingSession): Long
     suspend fun updateSession(session: ReadingSession): Int
@@ -54,7 +52,6 @@ interface ReadingSessionRepository {
         date: LocalDate,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): ReadingAggregate
-    suspend fun pruneOldSessions(retentionDays: Long = DEFAULT_RETENTION_DAYS): Int
     suspend fun deleteAllSessions(): Int
     suspend fun deleteSessionsForBook(bookId: String): Int
 }
