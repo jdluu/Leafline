@@ -5,12 +5,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
-import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
@@ -99,49 +97,30 @@ open class OpdsClient(
         }
     }
 
-    /**
-     * Resolves an OpenSearch description XML URL into a concrete search template URL containing {searchTerms}.
-     */
-    open suspend fun resolveSearchTemplate(
-        searchUrl: String,
-        authHeader: String? = null
-    ): String = withContext(Dispatchers.IO) {
-        if (searchUrl.contains("{searchTerms}")) {
-            return@withContext searchUrl
-        }
-        try {
-            val builder = Request.Builder().url(searchUrl)
-            if (!authHeader.isNullOrBlank()) {
-                builder.header("Authorization", authHeader)
-            }
-            okHttpClient.newCall(builder.build()).executeCancellable { response ->
-                if (response.isSuccessful) {
-                    val xml = response.body?.string().orEmpty()
-                    val templateRegex = Regex("""template=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-                    val match = templateRegex.find(xml)
-                    if (match != null) {
-                        val rawTemplate = match.groupValues[1]
-                        return@executeCancellable try {
-                            val base = searchUrl.toHttpUrl()
-                            base.resolve(rawTemplate)?.toString() ?: rawTemplate
-                        } catch (_: Exception) {
-                            rawTemplate
-                        }
-                    }
+    /** Reads the search template from the OpenSearch description at [descriptionUrl], if it is one. */
+    private suspend fun fetchSearchTemplate(descriptionUrl: String, authHeader: String?): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val builder = Request.Builder()
+                    .url(descriptionUrl)
+                    .header("User-Agent", userAgent)
+                if (!authHeader.isNullOrBlank()) {
+                    builder.header("Authorization", authHeader)
                 }
+                okHttpClient.newCall(builder.build()).executeCancellable { response ->
+                    if (!response.isSuccessful) return@executeCancellable null
+                    response.body?.bytes()?.let { OpdsSearchTemplate.fromDescription(it, descriptionUrl) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 null
-            }?.let { return@withContext it }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Fallback to original url
+            }
         }
-        searchUrl
-    }
 
     /**
-     * Searches a catalog feed using its OpenSearch URL template.
-     * Replaces `{searchTerms}` with URL-encoded query.
+     * Searches a catalog. [searchTemplateUrl] is a template, or the address of an OpenSearch
+     * description that holds one.
      *
      * [authHeader] belongs to the origin of [searchTemplateUrl]. A search description can name
      * a results address on any host, so the header is dropped when the search leaves that origin.
@@ -151,24 +130,12 @@ open class OpdsClient(
         query: String,
         authHeader: String? = null
     ): Result<OpdsFeedResult> {
-        val resolvedTemplate = if (!searchTemplateUrl.contains("{searchTerms}") &&
-            (searchTemplateUrl.contains("opensearch", ignoreCase = true) || searchTemplateUrl.endsWith(".xml", ignoreCase = true))
-        ) {
-            resolveSearchTemplate(searchTemplateUrl, authHeader)
-        } else {
+        val template = if (OpdsSearchTemplate.isTemplate(searchTemplateUrl)) {
             searchTemplateUrl
-        }
-
-        val encodedQuery = withContext(Dispatchers.IO) {
-            URLEncoder.encode(query, "UTF-8")
-        }
-        val targetUrl = if (resolvedTemplate.contains("{searchTerms}")) {
-            resolvedTemplate.replace("{searchTerms}", encodedQuery)
-        } else if (resolvedTemplate.contains("?")) {
-            "$resolvedTemplate&q=$encodedQuery"
         } else {
-            "$resolvedTemplate?q=$encodedQuery"
+            fetchSearchTemplate(searchTemplateUrl, authHeader) ?: searchTemplateUrl
         }
+        val targetUrl = OpdsSearchTemplate.expand(template, query)
         return fetchFeed(targetUrl, OpdsAuthScope.headerFor(targetUrl, searchTemplateUrl, authHeader))
     }
 

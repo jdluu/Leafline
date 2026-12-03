@@ -105,6 +105,13 @@ internal fun OpdsBookDetailDialog(
                     )
                 }
 
+                if (!isInLibrary && book.downloadUrl.isNullOrBlank()) {
+                    Text(
+                        text = "This catalog does not offer an EPUB of this book.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
                 when (downloadStatus) {
                     is DownloadStatus.Downloading -> {
                         LinearProgressIndicator(

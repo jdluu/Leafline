@@ -1,7 +1,7 @@
 package com.jdluu.leafline.opds
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,5 +108,93 @@ class OpdsParserTest {
         val book = result.books[0]
         assertEquals("Dune", book.title)
         assertEquals("https://example.com/dune.epub", book.downloadUrl)
+    }
+
+    private fun entryWithLinks(links: String) = OpdsParser.parse(
+        data = """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <id>c</id><title>Catalog</title><updated>2026-11-15T12:00:00Z</updated>
+              <entry>
+                <id>b</id><title>Book</title><updated>2026-11-15T12:00:00Z</updated>
+                $links
+              </entry>
+            </feed>
+        """.trimIndent().toByteArray(),
+        feedUrlString = "https://example.com/opds/new"
+    ).books.single()
+
+    private fun acquisition(href: String, type: String?, kind: String = "") =
+        """<link rel="http://opds-spec.org/acquisition$kind" href="$href" ${type?.let { "type=\"$it\"" }.orEmpty()}/>"""
+
+    @Test
+    fun theEpubIsChosenWhateverItsPlaceInTheList() {
+        val book = entryWithLinks(
+            acquisition("/dl/1/mobi", "application/x-mobipocket-ebook") +
+                acquisition("/dl/1/pdf", "application/pdf") +
+                acquisition("/dl/1/epub", "application/epub+zip")
+        )
+
+        assertEquals("https://example.com/dl/1/epub", book.downloadUrl)
+    }
+
+    @Test
+    fun aBookWithoutAnEpubOffersNoDownload() {
+        assertNull(entryWithLinks(acquisition("/dl/1/pdf", "application/pdf")).downloadUrl)
+    }
+
+    @Test
+    fun aLinkThatDoesNotSayItsFormatIsStillOffered() {
+        assertEquals("https://example.com/dl/1", entryWithLinks(acquisition("/dl/1", null)).downloadUrl)
+    }
+
+    @Test
+    fun aSampleIsNotDownloadedAsTheBook() {
+        val book = entryWithLinks(
+            acquisition("/sample/1", "application/epub+zip", kind = "/sample") +
+                acquisition("/dl/1", "application/epub+zip", kind = "/open-access")
+        )
+
+        assertEquals("https://example.com/dl/1", book.downloadUrl)
+    }
+
+    @Test
+    fun theFullCoverWinsAndAThumbnailIsEnough() {
+        val epub = acquisition("/dl/1", "application/epub+zip")
+        val thumbnail = """<link rel="http://opds-spec.org/image/thumbnail" href="/thumb/1" type="image/jpeg"/>"""
+        val full = """<link rel="http://opds-spec.org/image" href="/cover/1" type="image/jpeg"/>"""
+
+        assertEquals("https://example.com/cover/1", entryWithLinks(epub + thumbnail + full).coverUrl)
+        assertEquals("https://example.com/thumb/1", entryWithLinks(epub + thumbnail).coverUrl)
+        assertNull(entryWithLinks(epub).coverUrl)
+    }
+
+    @Test
+    fun anOpds2SearchTemplateKeepsItsPlaceholders() {
+        val result = OpdsParser.parse(
+            data = """
+                {"metadata": {"title": "Catalog"},
+                 "links": [{"rel": "search", "href": "/opds2/search{?query,title}", "templated": true}],
+                 "publications": []}
+            """.trimIndent().toByteArray(),
+            feedUrlString = "https://example.com/opds2",
+            isJson = true
+        )
+
+        assertEquals("https://example.com/opds2/search{?query,title}", result.searchTemplateUrl)
+    }
+
+    @Test
+    fun aRelativeAtomSearchTemplateIsResolved() {
+        val result = OpdsParser.parse(
+            data = """
+                <feed xmlns="http://www.w3.org/2005/Atom">
+                  <id>c</id><title>Catalog</title><updated>2026-11-15T12:00:00Z</updated>
+                  <link rel="search" href="/find?a=1&amp;q={searchTerms}" type="application/atom+xml"/>
+                </feed>
+            """.trimIndent().toByteArray(),
+            feedUrlString = "https://example.com/opds"
+        )
+
+        assertEquals("https://example.com/find?a=1&q={searchTerms}", result.searchTemplateUrl)
     }
 }

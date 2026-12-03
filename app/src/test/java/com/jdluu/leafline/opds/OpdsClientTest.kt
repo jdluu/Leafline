@@ -84,7 +84,7 @@ class OpdsClientTest {
 
         assertTrue(result.isSuccess)
         val recordedRequest = server.takeRequest()
-        assertEquals("/search?q=Frankenstein+Mary", recordedRequest.path)
+        assertEquals("/search?q=Frankenstein%20Mary", recordedRequest.path)
         assertEquals("Bearer secret-token", recordedRequest.getHeader("Authorization"))
     }
 
@@ -113,6 +113,31 @@ class OpdsClientTest {
         } finally {
             other.shutdown()
         }
+    }
+
+    /** The shape of Calibre-Web's /opds/osd: no telling name, a web page first, relative addresses. */
+    @Test
+    fun searchFeed_readsTheCalibreWebSearchDescription() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """
+                <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+                  <Url type="text/html" template="/opds/search/{searchTerms}"/>
+                  <Url type="application/atom+xml" template="/opds/search?query={searchTerms}"/>
+                </OpenSearchDescription>
+                """.trimIndent()
+            )
+        )
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/atom+xml")
+                .setBody("""<feed xmlns="http://www.w3.org/2005/Atom"><id>r</id><title>Results</title></feed>""")
+        )
+
+        client.searchFeed(server.url("/opds/osd").toString(), "Jane Eyre")
+
+        assertEquals("/opds/osd", server.takeRequest().path)
+        assertEquals("/opds/search?query=Jane%20Eyre", server.takeRequest().path)
     }
 
     @Test
