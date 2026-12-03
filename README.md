@@ -48,8 +48,6 @@ All of this is off until you set it up.
 
 ## Known problems
 
-- 0.6.0 and newer don't sync positions with Leafline 0.5.3 or older. Update every device.
-
 Backup files made with 0.5.2 or earlier can contain a catalog's key or login if it was part of the catalog's address. If you shared one, change that key or login.
 
 ## Install
