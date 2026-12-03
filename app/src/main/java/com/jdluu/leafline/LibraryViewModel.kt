@@ -545,8 +545,8 @@ class LibraryViewModel(
         return readingSessionRepository?.getDailyAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
     }
 
-    suspend fun getWeeklyAggregate(): ReadingAggregate {
-        return readingSessionRepository?.getWeeklyAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
+    suspend fun getPastSevenDaysAggregate(): ReadingAggregate {
+        return readingSessionRepository?.getPastSevenDaysAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
     }
 
     suspend fun getRecentDailyAggregates(days: Int = 7): List<Pair<LocalDate, ReadingAggregate>> {

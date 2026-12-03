@@ -6,10 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
 
 class ReadingSessionRepositoryImpl(
     private val readingSessionDao: ReadingSessionDao,
@@ -81,14 +79,12 @@ class ReadingSessionRepositoryImpl(
         return getAggregate(startOfDay, startOfNextDay)
     }
 
-    override suspend fun getWeeklyAggregate(
+    override suspend fun getPastSevenDaysAggregate(
         date: LocalDate,
         zoneId: ZoneId
     ): ReadingAggregate {
-        val startOfWeek = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val startOfNextWeek = startOfWeek.plusWeeks(1)
-        val startEpoch = startOfWeek.atStartOfDay(zoneId).toInstant().toEpochMilli()
-        val endEpoch = startOfNextWeek.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val startEpoch = date.minusDays(6).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val endEpoch = date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
         return getAggregate(startEpoch, endEpoch)
     }
 
