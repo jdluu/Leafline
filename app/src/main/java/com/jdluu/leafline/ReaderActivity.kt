@@ -1,6 +1,7 @@
 package com.jdluu.leafline
 
 import com.jdluu.leafline.sync.ReadingPace
+import com.jdluu.leafline.sync.chapterIndexOf
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -394,6 +395,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             currentLocatorProvider = { viewModel.uiState.value.currentLocation },
             goToLocator = goToLocator,
             locatorForProgression = { progression -> locatorForProgression(progression) },
+            chapterIndexOf = { locatorJson -> publication?.chapterIndexOf(locatorJson) },
             onConflictState = { viewModel.setSyncConflict(it) },
             onSnackbar = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(msg) } },
             onOpenNextBook = { nextBook ->

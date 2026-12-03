@@ -21,6 +21,7 @@ import com.jdluu.leafline.sync.ReadingProgressMath
 import com.jdluu.leafline.sync.SyncDestination
 import com.jdluu.leafline.sync.SyncDeviceId
 import com.jdluu.leafline.sync.SyncPushWatermarks
+import com.jdluu.leafline.sync.normalizeTimestampToMillis
 import com.jdluu.leafline.hardcover.HardcoverPushOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -46,6 +47,7 @@ class ReaderSyncManager(
     private val currentLocatorProvider: () -> Locator?,
     private val goToLocator: (Locator) -> Unit,
     private val locatorForProgression: suspend (Double) -> Locator? = { null },
+    private val chapterIndexOf: (locatorJson: String) -> Int?,
     private val onConflictState: (SyncConflictState?) -> Unit,
     private val onSnackbar: (String) -> Unit = {},
     private val onOpenNextBook: ((LibraryBook) -> Unit)? = null,
@@ -66,7 +68,8 @@ class ReaderSyncManager(
             configSource = { KoreaderSyncConfigStore.config },
             repository = libraryRepository,
             deviceName = Build.MODEL ?: "Leafline",
-            deviceId = deviceId
+            deviceId = deviceId,
+            chapterIndexOf = { _, locatorJson -> chapterIndexOf(locatorJson) }
         )
     }
 
@@ -87,47 +90,28 @@ class ReaderSyncManager(
         val localProgress = currentLocatorProvider()?.let { locator ->
             ReadingProgressMath.percentageFromLocator(locator.toJSON().toString())
         }
-        val target = remote.progress?.let { json ->
-            try {
-                Locator.fromJSON(org.json.JSONObject(json))
-            } catch (e: Exception) {
-                null
-            }
-        }
-        if (target == null) {
-            // KOReader sends an xpointer, not a Readium locator, so jump by percentage.
-            val progression = RemoteProgressTarget.progressionFromPercentage(outcome.remotePercentage)
-            onConflictState(
-                SyncConflictState(
-                    localPercentage = localProgress,
-                    remotePercentage = outcome.remotePercentage,
-                    remoteDevice = remote.device,
-                    remoteTimestamp = remote.timestamp,
-                    onJump = {
-                        if (progression == null) {
-                            onSnackbar("The other device did not send a position to jump to")
-                        } else {
-                            scope.launch {
-                                val locator = runCatching { locatorForProgression(progression) }.getOrNull()
-                                if (locator != null) {
-                                    goToLocator(locator)
-                                } else {
-                                    onSnackbar("Could not find that position in this book")
-                                }
-                            }
-                        }
-                    }
-                )
-            )
-            return
-        }
+        // The exact position belongs to the other device's layout, so jump by percentage.
+        val progression = RemoteProgressTarget.progressionFromPercentage(outcome.remotePercentage)
         onConflictState(
             SyncConflictState(
                 localPercentage = localProgress,
                 remotePercentage = outcome.remotePercentage,
                 remoteDevice = remote.device,
-                remoteTimestamp = remote.timestamp,
-                onJump = { goToLocator(target) }
+                remoteTimestamp = remote.timestamp?.let(::normalizeTimestampToMillis),
+                onJump = {
+                    if (progression == null) {
+                        onSnackbar("The other device did not send a position to jump to")
+                    } else {
+                        scope.launch {
+                            val locator = runCatching { locatorForProgression(progression) }.getOrNull()
+                            if (locator != null) {
+                                goToLocator(locator)
+                            } else {
+                                onSnackbar("Could not find that position in this book")
+                            }
+                        }
+                    }
+                }
             )
         )
     }

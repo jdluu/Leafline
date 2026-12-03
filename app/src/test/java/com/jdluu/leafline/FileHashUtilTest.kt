@@ -82,7 +82,7 @@ class FileHashUtilTest {
 
         val result = FileHashUtil.koreaderHash(file)
 
-        assertEquals("db28671f485423ba5fe9bc8f06381a6d", result)
+        assertEquals("52b861f24fb1e9306f77d7deb761a6a9", result)
     }
 
     @Test
@@ -100,20 +100,24 @@ class FileHashUtilTest {
 
         val result = FileHashUtil.koreaderHash(file)
 
-        assertEquals("316c5d1481dfe71ab94ef11d43fd134f", result)
+        assertEquals("c22bb3458ce2473a1119ada66928946c", result)
     }
 
     @Test
-    fun `koreaderHash matches KOReader behavior for files smaller than first offset`() {
+    fun `koreaderHash reads a file smaller than one sample from its start`() {
         val file = tempFolder.newFile("small.epub")
         file.writeBytes(ByteArray(100) { 'A'.code.toByte() })
 
         val result = FileHashUtil.koreaderHash(file)
 
-        // KOReader reads at offset 256 first; for a 100-byte file that seek is
-        // past EOF, so the sample read returns nil and the digest is MD5 of
-        // empty input (d41d8cd9...). This matches util.partialMD5 exactly.
-        assertEquals("d41d8cd98f00b204e9800998ecf8427e", result)
+        assertEquals("8adc5937e635f6c9af646f0b23560fae", result)
+    }
+
+    @Test
+    fun `koreaderHash includes a sample that ends with the file`() {
+        val file = writeChainedBytes("seventy-k.epub", 70_000)
+
+        assertEquals("a1efb866b96aa7da9eb1ed9633c36137", FileHashUtil.koreaderHash(file))
     }
 
     @Test
@@ -123,7 +127,7 @@ class FileHashUtilTest {
 
         val result = FileHashUtil.koreaderHash(file)
 
-        assertEquals("9d3df85d37a9a4380dd8b4b4ad85ac9c", result)
+        assertEquals("e9f8000caffbce369d7fee9c07d43509", result)
     }
 
     @Test

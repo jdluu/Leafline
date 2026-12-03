@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -228,7 +229,8 @@ class LibraryBackupManagerTest {
         val restoredBook = targetDb.bookDao().getBookByStableId("book-series-1")!!
         assertEquals("Foundation", restoredBook.series)
         assertEquals(1f, restoredBook.seriesIndex!!, 0.001f)
-        assertEquals("ko-abc-123", restoredBook.koreaderHash)
+        // Worked out from the file when syncing; an old backup can hold a wrong one.
+        assertNull(restoredBook.koreaderHash)
 
         assertEquals(ThemeMode.DARK, dstAppearance.load())
         assertEquals(LibraryLayout.LIST, dstLayout.load())

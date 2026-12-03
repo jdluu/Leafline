@@ -30,7 +30,7 @@ object KoreaderSyncConfigStore {
         }
 }
 
-/** Progress payload returned by GET /syncs/progress/{bookHash}. */
+/** Progress returned by GET /syncs/progress/{bookHash}. [percentage] is 0 to 100 here, 0 to 1 on the wire. */
 data class KoreaderRemoteProgress(
     val document: String?,
     val percentage: Double?,
@@ -40,7 +40,10 @@ data class KoreaderRemoteProgress(
     val timestamp: Long?
 )
 
-/** Progress payload sent to PUT /syncs/progress. */
+/**
+ * Progress sent to PUT /syncs/progress. [percentage] is 0 to 100 and [timestamp] is in
+ * milliseconds here; the client sends 0 to 1 and seconds, as KOReader does.
+ */
 data class KoreaderPushProgress(
     val document: String,
     val percentage: Double,
