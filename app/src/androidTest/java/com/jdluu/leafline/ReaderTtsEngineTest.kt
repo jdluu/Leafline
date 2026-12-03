@@ -75,11 +75,20 @@ class ReaderTtsEngineTest {
         return navigator!!
     }
 
+    /**
+     * The player speaks from main-thread coroutines. Closing from the test thread can shut the
+     * engine between two of its steps, which throws "Engine is closed" and kills the process.
+     * The reader always closes on the main thread.
+     */
+    private fun closeOnMainThread(navigator: AndroidTtsNavigator) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { navigator.close() }
+    }
+
     @Test
     fun readiumTtsAcceptsRealEpubOnDevice() {
         val epub = ReaderTestHelper.copyAssetToPrivateStorage("test-book.epub", "reader-tts-engine-test.epub")
         try {
-            createNavigator(openTestPublication(epub)).close()
+            closeOnMainThread(createNavigator(openTestPublication(epub)))
         } finally {
             ReaderTestHelper.cleanupFile(epub)
         }
@@ -112,7 +121,7 @@ class ReaderTtsEngineTest {
                 settled.playWhenReady && settled.state is MediaNavigator.State.Ready
             )
 
-            navigator.close()
+            closeOnMainThread(navigator)
         } finally {
             ReaderTestHelper.cleanupFile(epub)
         }
