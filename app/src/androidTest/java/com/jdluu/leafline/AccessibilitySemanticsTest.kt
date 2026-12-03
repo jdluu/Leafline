@@ -13,6 +13,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.reader.search.SearchHistoryStore
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -444,5 +445,39 @@ class AccessibilitySemanticsTest {
             uiDevice.wait(Until.findObject(By.desc("Search in book")), 5000L)
         ) { "Search text field should mount with contentDescription 'Search in book'" }
         assertNotNull(searchField)
+    }
+
+    @Test
+    fun readerSearch_recentSearchesRepeatAndRemoveWithFullSizeTargets() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val history = SearchHistoryStore.create(context)
+        history.clear()
+        history.recordQuery("chapter")
+        history.recordQuery("lantern")
+        try {
+            launchReader(showToolbar = true)
+            checkNotNull(uiDevice.wait(Until.findObject(By.desc("Search in book")), 10000L)).click()
+
+            val remove = checkNotNull(
+                uiDevice.wait(Until.findObject(By.desc("Remove lantern from history")), 5000L)
+            ) { "Recent searches should be listed. Dump:\n${dumpActiveWindow()}" }
+            // A pixel of rounding is not a small target.
+            val minimum = (48 * context.resources.displayMetrics.density).toInt() - 1
+            listOf(remove, uiDevice.findObject(By.text("chapter"))).forEach { target ->
+                // The label can sit on the icon inside the button that takes the tap.
+                val bounds = generateSequence(target) { it.parent }.first { it.isClickable }.visibleBounds
+                assertTrue("$bounds is under 48dp", bounds.height() >= minimum && bounds.width() >= minimum)
+            }
+
+            remove.click()
+            assertTrue(uiDevice.wait(Until.gone(By.text("lantern")), 5000L))
+            uiDevice.findObject(By.text("chapter")).click()
+            assertTrue(
+                "Choosing a recent search should search for it. Dump:\n${dumpActiveWindow()}",
+                uiDevice.wait(Until.hasObject(By.textContains(" match")), 10000L)
+            )
+        } finally {
+            history.clear()
+        }
     }
 }

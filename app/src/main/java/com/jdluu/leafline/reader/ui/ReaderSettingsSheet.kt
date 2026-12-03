@@ -441,6 +441,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
                         value = preferences.hyphens ?: true,
                         role = Role.Switch,
@@ -501,6 +502,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
                         value = preferences.scroll ?: false,
                         role = Role.Switch,
@@ -634,6 +636,7 @@ internal fun ReaderSettingsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
                         value = settings.reduceMotion,
                         role = Role.Switch,
@@ -663,6 +666,7 @@ internal fun ReaderSettingsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
                         value = settings.previewFootnotes,
                         role = Role.Switch,

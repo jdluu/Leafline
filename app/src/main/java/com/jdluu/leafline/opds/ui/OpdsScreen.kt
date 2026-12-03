@@ -1,33 +1,27 @@
 package com.jdluu.leafline.opds.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +43,7 @@ import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.opds.splitHttpStatus
 import com.jdluu.leafline.theme.LeaflineEmptyState
 import com.jdluu.leafline.theme.Padding
+import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
 
 /**
@@ -142,51 +137,15 @@ fun OpdsScreen(
                 .padding(innerPadding)
         ) {
             if (isSearchActive && searchQuery.isBlank() && searchHistory.isNotEmpty() && selectedSource != null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Padding.screen, vertical = Spacing.xs)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Recent searches",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(onClick = { viewModel.clearSearchHistory() }) {
-                            Text("Clear all")
-                        }
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        searchHistory.forEach { recentQuery ->
-                            InputChip(
-                                selected = false,
-                                onClick = {
-                                    keyboardController?.hide()
-                                    viewModel.submitSearch(recentQuery)
-                                },
-                                label = { Text(recentQuery) },
-                                trailingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove $recentQuery from history",
-                                        modifier = Modifier.clickable {
-                                            viewModel.removeSearchHistory(recentQuery)
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
+                RecentSearches(
+                    searches = searchHistory,
+                    onSearch = { recentQuery ->
+                        keyboardController?.hide()
+                        viewModel.submitSearch(recentQuery)
+                    },
+                    onRemove = viewModel::removeSearchHistory,
+                    onClearAll = viewModel::clearSearchHistory
+                )
             }
 
             if (breadcrumbs.size > 1) {
