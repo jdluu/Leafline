@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,12 +79,13 @@ import com.jdluu.leafline.theme.sheetBelowStatusBar
  */
 @Composable
 internal fun LibraryLoadingState() {
+    val stringRes = LocalResources.current
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.semantics { contentDescription = "Loading library" }
+            modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.library_loading_library) }
         )
     }
 }
@@ -108,7 +112,7 @@ internal fun CollectionManagementSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Collections",
+                    stringResource(R.string.library_collections),
                     style = MaterialTheme.typography.titleLarge
                 )
                 TextButton(onClick = onCreate) {
@@ -118,13 +122,13 @@ internal fun CollectionManagementSheet(
                         modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in button
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("New")
+                    Text(stringResource(R.string.library_new))
                 }
             }
             Spacer(Modifier.height(Padding.compact))
             if (collections.isEmpty()) {
                 Text(
-                    "No collections yet. Create one to start organizing your books.",
+                    stringResource(R.string.library_no_collections_yet_create_one_to),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = Spacing.md)
@@ -152,7 +156,7 @@ internal fun CollectionManagementSheet(
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                                 Text(
-                                    if (count == 1) "1 book" else "$count books",
+                                    if (count == 1) stringResource(R.string.library_1_book) else "$count books",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -160,14 +164,14 @@ internal fun CollectionManagementSheet(
                             IconButton(onClick = { onRename(collection) }) {
                                 Icon(
                                     Icons.Default.Edit,
-                                    contentDescription = "Rename ${collection.name}",
+                                    contentDescription = stringResource(R.string.library_rename, collection.name.toString()),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             IconButton(onClick = { onDelete(collection) }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Delete ${collection.name}",
+                                    contentDescription = stringResource(R.string.library_delete_2, collection.name.toString()),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -205,7 +209,7 @@ internal fun LibraryFoldersSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Saved folders",
+                    stringResource(R.string.library_saved_folders),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +224,7 @@ internal fun LibraryFoldersSheet(
                             modifier = Modifier.size(IconSize.small) // touch-target-ok: decorative icon in button
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(if (rescanState is FolderRescanUiState.Running) "Rescanning…" else "Rescan")
+                        Text(if (rescanState is FolderRescanUiState.Running) stringResource(R.string.library_rescanning) else stringResource(R.string.library_rescan))
                     }
                     TextButton(onClick = onAddFolder) {
                         Icon(
@@ -229,12 +233,12 @@ internal fun LibraryFoldersSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in button
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Add")
+                        Text(stringResource(R.string.library_add))
                     }
                 }
             }
             Text(
-                "Books in these local folders are available in your library.",
+                stringResource(R.string.library_books_in_these_local_folders_are),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Spacing.xs)
@@ -250,7 +254,7 @@ internal fun LibraryFoldersSheet(
                                     .padding(vertical = Spacing.xs)
                             )
                             Text(
-                                "Rescanning saved folders…",
+                                stringResource(R.string.library_rescanning_saved_folders),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = Padding.compact)
@@ -262,7 +266,7 @@ internal fun LibraryFoldersSheet(
                     }
                     is FolderRescanUiState.Error -> {
                         Text(
-                            text = state.message.ifBlank { "Rescan failed unexpectedly" },
+                            text = state.message.ifBlank { stringResource(R.string.library_rescan_failed_unexpectedly) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(bottom = Padding.compact)
@@ -273,7 +277,7 @@ internal fun LibraryFoldersSheet(
             }
             if (folders.isEmpty()) {
                 Text(
-                    "No saved folders. Add a folder to import its EPUBs.",
+                    stringResource(R.string.library_no_saved_folders_add_a_folder),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = Spacing.md)
@@ -300,14 +304,14 @@ internal fun LibraryFoldersSheet(
                             Spacer(Modifier.width(Padding.compact))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    folder.label ?: "Unnamed folder",
+                                    folder.label ?: stringResource(R.string.library_unnamed_folder),
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                                 Text(
                                     if (folder.accessible) {
-                                        "Accessible"
+                                        stringResource(R.string.library_accessible)
                                     } else {
-                                        "Permission lost, reselect to restore"
+                                        stringResource(R.string.library_permission_lost_reselect_to_restore)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (folder.accessible) {
@@ -325,7 +329,7 @@ internal fun LibraryFoldersSheet(
                                         modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in button
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Reselect")
+                                    Text(stringResource(R.string.library_reselect))
                                 }
                             } else {
                                 TextButton(
@@ -338,13 +342,13 @@ internal fun LibraryFoldersSheet(
                                         modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in button
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Rescan")
+                                    Text(stringResource(R.string.library_rescan))
                                 }
                             }
                             IconButton(onClick = { onRemove(folder.uri) }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Remove ${folder.label ?: "folder"}",
+                                    contentDescription = stringResource(R.string.library_remove, (folder.label ?: "folder").toString()),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -379,9 +383,9 @@ private fun RescanSummaryRow(
         Column(modifier = Modifier.padding(Padding.compact)) {
             Text(
                 text = if (total == 0 && failureCount == 0) {
-                    "No EPUBs found to rescan"
+                    stringResource(R.string.library_no_epubs_found_to_rescan)
                 } else {
-                    "Rescan complete: $total file(s)"
+                    stringResource(R.string.library_rescan_complete_file_s, total.toString())
                 },
                 style = MaterialTheme.typography.titleSmall
             )
@@ -392,7 +396,7 @@ private fun RescanSummaryRow(
                         if (totals.updated > 0) add("${totals.updated} updated")
                         if (totals.skipped > 0) add("${totals.skipped} unchanged")
                         if (totals.failedFiles > 0) add("${totals.failedFiles} failed")
-                        if (failureCount > 0) add("${failureCount} folder(s) unreachable")
+                        if (failureCount > 0) add(stringResource(R.string.library_folder_s_unreachable, failureCount.toString()))
                     }.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -402,7 +406,7 @@ private fun RescanSummaryRow(
                 summary.folderResults.filterIsInstance<FolderRescanResult.Failed>()
                     .forEach { failed ->
                         Text(
-                            text = failed.reason.ifBlank { "Folder unreachable" },
+                            text = failed.reason.ifBlank { stringResource(R.string.library_folder_unreachable) },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             maxLines = 2,
@@ -434,13 +438,13 @@ internal fun BookCollectionPickerSheet(
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
             Text(
-                "Collections",
+                stringResource(R.string.library_collections),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = Padding.compact)
             )
             if (collections.isEmpty()) {
                 Text(
-                    "No collections yet",
+                    stringResource(R.string.library_no_collections_yet),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -501,7 +505,7 @@ internal fun LibrarySortSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm)
         ) {
-            Text("Sort and filter", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.library_sort_and_filter), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(Spacing.sm))
             // Only the options scroll. Done stays pinned below them, the same shape the
             // export sheet uses, so the action is reachable without scrolling past 12 rows.
@@ -511,7 +515,7 @@ internal fun LibrarySortSheet(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    "Sort by",
+                    stringResource(R.string.library_sort_by),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -534,9 +538,9 @@ internal fun LibrarySortSheet(
                         .padding(vertical = Spacing.xs)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Order", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.library_order), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            if (ascending) "Ascending" else "Descending",
+                            if (ascending) stringResource(R.string.library_ascending) else stringResource(R.string.library_descending),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -558,7 +562,7 @@ internal fun LibrarySortSheet(
                 )
 
                 Text(
-                    "Progress filter",
+                    stringResource(R.string.library_progress_filter_2),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -580,7 +584,7 @@ internal fun LibrarySortSheet(
                     .heightIn(min = 48.dp)
                     .padding(top = Spacing.sm)
             ) {
-                Text("Done")
+                Text(stringResource(R.string.library_done))
             }
         }
     }

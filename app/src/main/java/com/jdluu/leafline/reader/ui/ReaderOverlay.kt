@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import com.jdluu.leafline.sync.ReadingPace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -178,6 +181,7 @@ internal fun ReaderOverlay(
     onImportFont: () -> Unit = {},
     onDeleteFont: (CustomFont) -> Unit = {}
 ) {
+    val stringRes = LocalResources.current
     BackHandler(enabled = !toolbarVisible && jumpNotice != null) {
         onNavigateHistoryBack()
     }
@@ -250,7 +254,7 @@ internal fun ReaderOverlay(
                         ) {
                             onDismissToolbar()
                         }
-                        .semantics { contentDescription = "Hide reader controls" }
+                        .semantics { contentDescription = stringRes.getString(R.string.reader_overlay_hide_reader_controls) }
                 )
             }
 
@@ -513,7 +517,7 @@ internal fun JumpNoticeBanner(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Back to " + notice.sourceDescription,
+                text = stringResource(R.string.reader_overlay_back_to) + notice.sourceDescription,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -527,7 +531,7 @@ internal fun JumpNoticeBanner(
                 )
             ) {
                 Text(
-                    text = "Return",
+                    text = stringResource(R.string.reader_overlay_return),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -535,7 +539,7 @@ internal fun JumpNoticeBanner(
             IconButton(onClick = onDismiss) {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Dismiss jump notice"
+                    contentDescription = stringResource(R.string.reader_overlay_dismiss_jump_notice)
                 )
             }
         }
@@ -569,7 +573,7 @@ internal fun ReaderLoadingScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.opds_top_bar_back)
                         )
                     }
                 },
@@ -597,7 +601,7 @@ internal fun ReaderLoadingScreen(
                     modifier = Modifier.size(36.dp) // touch-target-ok: non-interactive progress indicator
                 )
                 Text(
-                    text = "Opening book…",
+                    text = stringResource(R.string.reader_overlay_opening_book),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

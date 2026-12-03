@@ -1,5 +1,7 @@
 package com.jdluu.leafline.opds.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,7 +100,7 @@ internal fun FeedContentView(
             item(span = { GridItemSpan(columns) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
-                        text = "Categories & Shelves",
+                        text = stringResource(R.string.opds_feed_categories_shelves),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -131,7 +133,7 @@ internal fun FeedContentView(
         if (feed.books.isNotEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 Text(
-                    text = "Books (${feed.books.size})",
+                    text = stringResource(R.string.opds_feed_books, feed.books.size.toString()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -211,7 +213,7 @@ internal fun FeedContentView(
                                 modifier = Modifier.size(20.dp) // touch-target-ok: progress indicator
                             )
                             Text(
-                                text = "Loading more books…",
+                                text = stringResource(R.string.opds_feed_loading_more_books),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -223,7 +225,7 @@ internal fun FeedContentView(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                         ) {
-                            Text(if (paginationError != null) "Retry loading more" else "Load more books")
+                            Text(if (paginationError != null) stringResource(R.string.opds_feed_retry_loading_more) else stringResource(R.string.opds_feed_load_more_books))
                         }
                     }
                 }
@@ -250,7 +252,7 @@ internal fun FeedContentView(
                             modifier = Modifier.size(48.dp) // touch-target-ok
                         )
                         Text(
-                            text = "No books found in this section",
+                            text = stringResource(R.string.opds_feed_no_books_found_in_this_section),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -324,7 +326,7 @@ private fun OpdsBookTile(
                             .padding(Spacing.xs),
                         contentAlignment = Alignment.TopEnd
                     ) {
-                        SurfaceBadge(label = "In Library", color = MaterialTheme.colorScheme.primaryContainer)
+                        SurfaceBadge(label = stringResource(R.string.opds_feed_in_library), color = MaterialTheme.colorScheme.primaryContainer)
                     }
                 }
             }
@@ -359,7 +361,7 @@ private fun OpdsBookTile(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Downloading ${(downloadStatus.progressFraction * 100).toInt()}%",
+                            text = stringResource(R.string.opds_feed_downloading, ((downloadStatus.progressFraction * 100).toInt()).toString()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -372,7 +374,7 @@ private fun OpdsBookTile(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(14.dp)) // touch-target-ok
                         Text(
-                            text = "Importing...",
+                            text = stringResource(R.string.opds_feed_importing),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -387,7 +389,7 @@ private fun OpdsBookTile(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Added",
+                            text = stringResource(R.string.book_detail_added),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -395,7 +397,7 @@ private fun OpdsBookTile(
                 }
                 is DownloadStatus.Error -> {
                     Text(
-                        text = "Download failed",
+                        text = stringResource(R.string.opds_feed_download_failed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -413,7 +415,7 @@ private fun OpdsBookTile(
                                 modifier = Modifier.size(16.dp) // touch-target-ok
                             )
                             Spacer(modifier = Modifier.width(Spacing.xs))
-                            Text("Get EPUB", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.opds_feed_get_epub), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

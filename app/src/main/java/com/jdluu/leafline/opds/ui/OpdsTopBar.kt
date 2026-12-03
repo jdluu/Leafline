@@ -1,5 +1,7 @@
 package com.jdluu.leafline.opds.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -80,11 +82,11 @@ internal fun OpdsTopBar(
         TopAppBar(
             title = {
                 // Same title treatment as the Settings tab: the bar's default role.
-                Text(text = "Catalogs")
+                Text(text = stringResource(R.string.opds_top_bar_catalogs))
             },
             actions = {
                 IconButton(onClick = onAddFeedClick) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add catalog")
+                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.opds_add_catalog))
                 }
             }
         )
@@ -97,7 +99,7 @@ internal fun OpdsTopBar(
                 LeaflineTextField(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
-                    placeholder = "Search catalog…",
+                    placeholder = stringResource(R.string.opds_top_bar_search_catalog),
                     imeAction = ImeAction.Search,
                     keyboardActions = KeyboardActions(onSearch = {
                         onSearchSubmit()
@@ -111,14 +113,14 @@ internal fun OpdsTopBar(
                 IconButton(onClick = onSearchClear) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Exit search"
+                        contentDescription = stringResource(R.string.opds_top_bar_exit_search)
                     )
                 }
             },
             actions = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = onSearchClear) {
-                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear search")
+                        Icon(imageVector = Icons.Default.Clear, contentDescription = stringResource(R.string.library_clear_search))
                     }
                 }
             }
@@ -148,14 +150,14 @@ internal fun OpdsTopBar(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = Icons.Default.Lock,
-                                        contentDescription = "Authenticated catalog",
+                                        contentDescription = stringResource(R.string.opds_top_bar_authenticated_catalog),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp) // touch-target-ok
                                     )
                                 }
                             }
                             Text(
-                                text = "Tap to switch catalog",
+                                text = stringResource(R.string.opds_top_bar_tap_to_switch_catalog),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -179,7 +181,7 @@ internal fun OpdsTopBar(
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Icon(
                                                     imageVector = Icons.Default.Lock,
-                                                    contentDescription = "Authenticated catalog",
+                                                    contentDescription = stringResource(R.string.opds_top_bar_authenticated_catalog),
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(14.dp) // touch-target-ok
                                                 )
@@ -207,7 +209,7 @@ internal fun OpdsTopBar(
                                                 }) {
                                                     Icon(
                                                         imageVector = Icons.Default.LockOpen,
-                                                        contentDescription = "Remove stored credentials"
+                                                        contentDescription = stringResource(R.string.opds_top_bar_remove_stored_credentials)
                                                     )
                                                 }
                                             }
@@ -217,7 +219,7 @@ internal fun OpdsTopBar(
                                             }) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,
-                                                    contentDescription = "Delete custom feed",
+                                                    contentDescription = stringResource(R.string.opds_top_bar_delete_custom_feed),
                                                     tint = MaterialTheme.colorScheme.error
                                                 )
                                             }
@@ -238,20 +240,20 @@ internal fun OpdsTopBar(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.opds_top_bar_back)
                         )
                     }
                 }
             },
             actions = {
                 IconButton(onClick = onSearchToggle) {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = "Search catalog")
+                    Icon(imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.opds_top_bar_search_catalog_2))
                 }
                 IconButton(onClick = onAddFeedClick) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add custom feed")
+                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.opds_top_bar_add_custom_feed))
                 }
                 IconButton(onClick = onRefreshClick) {
-                    Icon(imageVector = Icons.Default.Refresh, contentDescription = "Refresh catalog")
+                    Icon(imageVector = Icons.Default.Refresh, contentDescription = stringResource(R.string.opds_top_bar_refresh_catalog))
                 }
             }
         )

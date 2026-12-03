@@ -1,5 +1,7 @@
 package com.jdluu.leafline.theme
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,12 +49,12 @@ internal fun RecentSearches(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Recent searches",
+                stringResource(R.string.recent_searches_recent_searches),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             TextButton(onClick = onClearAll) {
-                Text("Clear all")
+                Text(stringResource(R.string.recent_searches_clear_all))
             }
         }
         searches.forEach { search ->
@@ -67,14 +69,14 @@ internal fun RecentSearches(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClickLabel = "Search again") { onSearch(search) }
+                        .clickable(onClickLabel = stringResource(R.string.recent_searches_search_again)) { onSearch(search) }
                         .heightIn(min = 48.dp)
                         .wrapContentHeight()
                 )
                 IconButton(onClick = { onRemove(search) }) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Remove $search from history",
+                        contentDescription = stringResource(R.string.recent_searches_remove_from_history, search.toString()),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
