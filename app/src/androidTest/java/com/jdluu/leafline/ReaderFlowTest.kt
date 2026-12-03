@@ -9,6 +9,9 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.jdluu.leafline.di.appContainer
+import com.jdluu.leafline.library.LibraryBook
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -83,13 +86,11 @@ class ReaderFlowTest {
         By.desc("Import EPUB")
     )
 
-    private fun launchReader() {
-        val intent = android.content.Intent(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            ReaderActivity::class.java
-        ).putExtra("extra_file_path", epubPath)
+    private fun launchReader(showToolbar: Boolean = false) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = ReaderActivity.newIntent(context, epubPath!!, showToolbar = showToolbar)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        InstrumentationRegistry.getInstrumentation().targetContext.startActivity(intent)
+        context.startActivity(intent)
         // The Readium navigator renders inside a WebView; wait for it to attach
         // so a missing-content failure points at rendering, not mounting.
         assertNotNull(
@@ -141,6 +142,32 @@ class ReaderFlowTest {
     private companion object {
         /** More than the fixture's first chapter needs to reach the second. */
         const val MAX_PAGE_TURNS = 8
+    }
+
+    @Test
+    fun toolbar_showsTheTitleEditedInTheLibrary() {
+        val repository = InstrumentationRegistry.getInstrumentation()
+            .targetContext.appContainer.libraryRepository
+        val book = LibraryBook(
+            stableId = "hash:edited-title-test",
+            title = "My Corrected Title",
+            filePath = epubPath!!,
+            fileHash = "edited-title-test"
+        )
+        runBlocking { repository.addBook(book) }
+        try {
+            launchReader(showToolbar = true)
+            assertTrue(
+                "The toolbar should be showing",
+                uiDevice.wait(Until.hasObject(By.desc("Search in book")), 10000L)
+            )
+            assertTrue(
+                "The reader should show the library's title, not the file's",
+                uiDevice.wait(Until.hasObject(By.text(book.title)), 10000L)
+            )
+        } finally {
+            runBlocking { repository.deleteBook(book.stableId) }
+        }
     }
 
     @Test

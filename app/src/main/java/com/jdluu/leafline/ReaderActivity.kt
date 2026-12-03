@@ -461,8 +461,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
 
-                val loadedTitle = pub.metadata.title ?: loadedBook?.title ?: "Reading"
-                val loadedAuthor = pub.metadata.authors.firstOrNull()?.name ?: loadedBook?.authors?.firstOrNull()
+                // The library's copy comes first: the reader may have corrected it there.
+                val loadedTitle = loadedBook?.title?.ifBlank { null } ?: pub.metadata.title ?: "Reading"
+                val loadedAuthor = loadedBook?.authors?.firstOrNull() ?: pub.metadata.authors.firstOrNull()?.name
                 this@ReaderActivity.publication = pub
                 val ttsFactory = runCatching {
                     AndroidTtsNavigatorFactory(application, pub)
