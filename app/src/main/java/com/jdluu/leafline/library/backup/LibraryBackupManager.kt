@@ -197,7 +197,8 @@ class LibraryBackupManager(
                 minimalHudMode = settings.minimalHudMode.name,
                 hapticFeedback = settings.hapticFeedback,
                 volumeKeyNavigation = settings.volumeKeyNavigation,
-                invertVolumeKeys = settings.invertVolumeKeys
+                invertVolumeKeys = settings.invertVolumeKeys,
+                fullScreen = settings.fullScreen
             )
         }
 
@@ -582,7 +583,8 @@ class LibraryBackupManager(
                 ?: fallback.minimalHudMode,
             hapticFeedback = backup.hapticFeedback ?: fallback.hapticFeedback,
             volumeKeyNavigation = backup.volumeKeyNavigation ?: fallback.volumeKeyNavigation,
-            invertVolumeKeys = backup.invertVolumeKeys ?: fallback.invertVolumeKeys
+            invertVolumeKeys = backup.invertVolumeKeys ?: fallback.invertVolumeKeys,
+            fullScreen = backup.fullScreen ?: fallback.fullScreen
         )
     }
 

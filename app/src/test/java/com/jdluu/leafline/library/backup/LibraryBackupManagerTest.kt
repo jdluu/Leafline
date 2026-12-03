@@ -127,7 +127,8 @@ class LibraryBackupManagerTest {
                 pageTurnAnimation = PageTurnAnimation.NONE,
                 orientation = ReaderOrientation.PORTRAIT,
                 minimalHudMode = MinimalHudMode.TIME_REMAINING,
-                invertVolumeKeys = true
+                invertVolumeKeys = true,
+                fullScreen = true
             )
         )
         val srcOpds = OpdsFeedStore(freshPrefs("src_opds"), cipher = TestSecretCipher())
@@ -245,6 +246,7 @@ class LibraryBackupManagerTest {
         assertEquals(TapZoneLayout.RIGHT_HANDED, restoredReader.tapZoneConfig.layout)
         assertEquals(MinimalHudMode.TIME_REMAINING, restoredReader.minimalHudMode)
         assertEquals(true, restoredReader.invertVolumeKeys)
+        assertEquals(true, restoredReader.fullScreen)
 
         val dstFeeds = dstOpds.loadFeeds()
         assertEquals(2, dstFeeds.size)

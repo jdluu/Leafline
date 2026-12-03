@@ -99,7 +99,8 @@ data class ReaderPreferencesBackup(
     val minimalHudMode: String? = null,
     val hapticFeedback: Boolean? = null,
     val volumeKeyNavigation: Boolean? = null,
-    val invertVolumeKeys: Boolean? = null
+    val invertVolumeKeys: Boolean? = null,
+    val fullScreen: Boolean? = null
 )
 
 /**

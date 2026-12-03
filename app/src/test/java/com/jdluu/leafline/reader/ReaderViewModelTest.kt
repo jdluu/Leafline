@@ -91,6 +91,18 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun systemBarsHideOnlyInFullScreenWithNothingOverThePage() {
+        val page = ReaderUiState(isLoadingPublication = false)
+
+        assertTrue(page.hidesSystemBars(fullScreen = true))
+        assertFalse(page.hidesSystemBars(fullScreen = false))
+        assertFalse(page.copy(toolbarVisible = true).hidesSystemBars(fullScreen = true))
+        assertFalse(page.copy(settingsSheetVisible = true).hidesSystemBars(fullScreen = true))
+        val footnote = FootnoteContent(id = "n1", title = "Note", text = "Text")
+        assertFalse(page.copy(activeFootnote = footnote).hidesSystemBars(fullScreen = true))
+    }
+
+    @Test
     fun isOverlayInteractiveTracksAllOverlayAndSheetFlags() {
         viewModel.onPublicationLoaded(
             bookStableId = "b1",

@@ -307,7 +307,11 @@ data class ReaderSettings(
     /**
      * When true, inverts volume button navigation (Volume Up advances, Volume Down goes back).
      */
-    val invertVolumeKeys: Boolean = false
+    val invertVolumeKeys: Boolean = false,
+    /**
+     * When true, hides the status and navigation bars while the page has the screen.
+     */
+    val fullScreen: Boolean = false
 )
 
 /** Screen orientation policy inside the reading view. */

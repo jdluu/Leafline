@@ -153,6 +153,7 @@ object LibraryBackupSerializer {
         reader.hapticFeedback?.let { obj.put("hapticFeedback", it) }
         reader.volumeKeyNavigation?.let { obj.put("volumeKeyNavigation", it) }
         reader.invertVolumeKeys?.let { obj.put("invertVolumeKeys", it) }
+        reader.fullScreen?.let { obj.put("fullScreen", it) }
         return obj
     }
 
@@ -366,7 +367,8 @@ object LibraryBackupSerializer {
             minimalHudMode = obj.optNullableString("minimalHudMode"),
             hapticFeedback = obj.optNullableBoolean("hapticFeedback"),
             volumeKeyNavigation = obj.optNullableBoolean("volumeKeyNavigation"),
-            invertVolumeKeys = obj.optNullableBoolean("invertVolumeKeys")
+            invertVolumeKeys = obj.optNullableBoolean("invertVolumeKeys"),
+            fullScreen = obj.optNullableBoolean("fullScreen")
         )
     }
 
