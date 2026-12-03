@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,13 +28,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +65,7 @@ import com.jdluu.leafline.reader.search.BookSearchStatus
 import com.jdluu.leafline.reader.search.SearchOptions
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Padding
+import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.delay
@@ -239,55 +237,22 @@ internal fun BookSearchSheet(
 
         if (query.isBlank()) {
             if (recentSearches.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Padding.screen, vertical = Spacing.xs)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Recent searches",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(onClick = onClearRecentSearches) {
-                            Text("Clear all")
+                RecentSearches(
+                    searches = recentSearches,
+                    onSearch = { recentQuery ->
+                        query = recentQuery
+                        keyboardController?.hide()
+                        val normalized = BookSearchQuery.normalize(recentQuery)
+                        if (normalized != null) {
+                            lastSubmittedQuery = normalized
+                            lastSubmittedOptions = options
+                            onSubmitSearch(normalized, options)
                         }
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        recentSearches.forEach { recentQuery ->
-                            InputChip(
-                                selected = false,
-                                onClick = {
-                                    query = recentQuery
-                                    keyboardController?.hide()
-                                    val normalized = BookSearchQuery.normalize(recentQuery)
-                                    if (normalized != null) {
-                                        lastSubmittedQuery = normalized
-                                        lastSubmittedOptions = options
-                                        onSubmitSearch(normalized, options)
-                                    }
-                                },
-                                label = { Text(recentQuery) },
-                                trailingIcon = {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Remove $recentQuery from history",
-                                        modifier = Modifier.clickable { onRemoveRecentSearch(recentQuery) }
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
+                    },
+                    onRemove = onRemoveRecentSearch,
+                    onClearAll = onClearRecentSearches,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             } else {
                 Box(
                     modifier = Modifier

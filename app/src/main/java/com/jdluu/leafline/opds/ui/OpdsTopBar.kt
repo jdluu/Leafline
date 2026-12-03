@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
@@ -129,6 +132,7 @@ internal fun OpdsTopBar(
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.small)
                             .clickable { showSourceDropdown = true }
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = Spacing.xs, vertical = 4.dp)
                     ) {
                         Column {
@@ -264,7 +268,7 @@ internal fun OpdsBreadcrumbBar(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.sm, vertical = 4.dp),
+            .padding(horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         breadcrumbs.forEachIndexed { index, item ->
@@ -277,7 +281,9 @@ internal fun OpdsBreadcrumbBar(
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.extraSmall)
                     .clickable(enabled = !isLast) { onBreadcrumbClick(index) }
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .wrapContentSize()
+                    .padding(horizontal = 4.dp)
             )
             if (!isLast) {
                 Icon(
