@@ -5,15 +5,15 @@ import java.util.Locale
 /**
  * Selectable sleep timer durations for text-to-speech reading mode.
  */
-enum class TtsSleepOption(val label: String, val minutes: Int? = null) {
-    OFF("Off", null),
-    MINUTES_5("5 min", 5),
-    MINUTES_10("10 min", 10),
-    MINUTES_15("15 min", 15),
-    MINUTES_30("30 min", 30),
-    MINUTES_45("45 min", 45),
-    MINUTES_60("60 min", 60),
-    END_OF_CHAPTER("End of chapter", null);
+enum class TtsSleepOption(val minutes: Int? = null) {
+    OFF(null),
+    MINUTES_5(5),
+    MINUTES_10(10),
+    MINUTES_15(15),
+    MINUTES_30(30),
+    MINUTES_45(45),
+    MINUTES_60(60),
+    END_OF_CHAPTER(null);
 
     val isTimed: Boolean get() = minutes != null
 }
@@ -34,17 +34,10 @@ data class TtsSleepState(
 }
 
 /**
- * Formats the sleep timer display label for UI chips and status indicators.
- *
- * - Off -> "Timer"
- * - End of chapter -> "End ch."
- * - Timed -> "MM:SS" (or "H:MM:SS" if >= 60 minutes)
+ * The time left on a running sleep timer as "MM:SS", or "H:MM:SS" from an hour up.
+ * The words for an idle timer and the end-of-chapter option are string resources.
  */
-fun formatSleepTimerLabel(state: TtsSleepState): String {
-    if (!state.isActive) return "Timer"
-    if (state.option == TtsSleepOption.END_OF_CHAPTER) return "End ch."
-
-    val seconds = state.remainingSeconds ?: return "${state.option.minutes ?: 0}m"
+fun formatSleepCountdown(seconds: Long): String {
     val mins = seconds / 60
     val secs = seconds % 60
     return if (mins >= 60) {

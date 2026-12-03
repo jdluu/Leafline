@@ -203,7 +203,7 @@ fun LibraryScreen(
             val sectionTitle = when {
                 selectedCollection != null ->
                     collections.firstOrNull { it.id == selectedCollection }?.name ?: stringResource(R.string.library_collection)
-                readingStatusFilter != null -> readingStatusFilter!!.displayName
+                readingStatusFilter != null -> stringResource(readingStatusFilter!!.labelRes)
                 else -> stringResource(R.string.library_all_books)
             }
 
@@ -280,13 +280,13 @@ fun LibraryScreen(
                     )
                     readingStatusFilter != null -> LeaflineEmptyState(
                         title = stringResource(R.string.library_no_books_with_this_status),
-                        body = stringResource(R.string.library_status_filter, (readingStatusFilter!!.displayName).toString()),
+                        body = stringResource(R.string.library_status_filter, (stringResource(readingStatusFilter!!.labelRes)).toString()),
                         actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setReadingStatusFilter(null) }
                     )
                     progressFilter != ProgressFilter.ALL -> LeaflineEmptyState(
                         title = stringResource(R.string.library_no_books_in_this_range),
-                        body = stringResource(R.string.library_progress_filter, progressFilter.displayName.toString()),
+                        body = stringResource(R.string.library_progress_filter, stringResource(progressFilter.labelRes).toString()),
                         actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setProgressFilter(ProgressFilter.ALL) }
                     )

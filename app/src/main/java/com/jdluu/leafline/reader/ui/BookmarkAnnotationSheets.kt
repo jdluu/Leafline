@@ -112,7 +112,7 @@ internal fun HighlightTintPickerSheet(
                     FilterChip(
                         selected = false,
                         onClick = { onTintSelected(tint) },
-                        label = { Text(tint.label) },
+                        label = { Text(stringResource(tint.labelRes)) },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier

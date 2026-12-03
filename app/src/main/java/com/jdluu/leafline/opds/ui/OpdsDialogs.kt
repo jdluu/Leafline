@@ -1,5 +1,6 @@
 package com.jdluu.leafline.opds.ui
 
+import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -175,10 +176,10 @@ internal fun OpdsBookDetailDialog(
     )
 }
 
-private enum class OpdsAuthType(val label: String) {
-    NONE("None"),
-    BASIC("Basic"),
-    BEARER("Token")
+private enum class OpdsAuthType(@StringRes val label: Int) {
+    NONE(R.string.opds_none),
+    BASIC(R.string.opds_auth_basic),
+    BEARER(R.string.opds_auth_token)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -252,7 +253,7 @@ internal fun AddOpdsFeedDialog(
                             icon = {},
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text(type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(type.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

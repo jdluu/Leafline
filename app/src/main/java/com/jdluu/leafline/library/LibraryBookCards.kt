@@ -294,7 +294,7 @@ private fun ReadingStatusPill(status: ReadingStatus, modifier: Modifier = Modifi
         ReadingStatus.UNREAD -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(
-        text = status.displayName,
+        text = stringResource(status.labelRes),
         style = MaterialTheme.typography.labelSmall,
         color = content,
         maxLines = 1,

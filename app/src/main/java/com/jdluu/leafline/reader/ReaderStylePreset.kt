@@ -8,48 +8,36 @@ import kotlin.math.abs
  * Curated typography and accessibility presets for quick one-tap reader configuration.
  */
 enum class ReaderStylePreset(
-    val label: String,
-    val description: String,
     val fontFamily: FontFamily?,
     val fontSize: Double,
     val lineHeight: Double,
     val pageMargins: Double
 ) {
     BALANCED(
-        label = "Balanced",
-        description = "Clean serif styling for comfortable everyday reading",
         fontFamily = FontFamily.SERIF,
         fontSize = 1.0,
         lineHeight = 1.2,
         pageMargins = PAGE_MARGINS_DEFAULT
     ),
     BOOK_CLASSIC(
-        label = "Book Classic",
-        description = "Traditional paper-book proportions with generous line spacing",
         fontFamily = FontFamily.SERIF,
         fontSize = 1.05,
         lineHeight = 1.4,
         pageMargins = 0.75
     ),
     COMPACT(
-        label = "Compact",
-        description = "Dense modern sans-serif layout maximizing text per screen",
         fontFamily = FontFamily.SANS_SERIF,
         fontSize = 0.95,
         lineHeight = 1.0,
         pageMargins = PAGE_MARGINS_MIN
     ),
     ACCESSIBLE_DYSLEXIC(
-        label = "Dyslexic Friendly",
-        description = "Weighted OpenDyslexic letterforms and open spacing for legibility",
         fontFamily = FontFamily.OPEN_DYSLEXIC,
         fontSize = 1.15,
         lineHeight = 1.4,
         pageMargins = 0.75
     ),
     HIGH_LEGIBILITY(
-        label = "High Legibility",
-        description = "Enlarged sans-serif text with high spacing for relaxed reading",
         fontFamily = FontFamily.SANS_SERIF,
         fontSize = 1.25,
         lineHeight = 1.4,

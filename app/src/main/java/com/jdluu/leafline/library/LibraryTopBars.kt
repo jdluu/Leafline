@@ -90,7 +90,7 @@ internal fun LibrarySelectionTopBar(
                     ) {
                         ReadingStatus.entries.forEach { status ->
                             DropdownMenuItem(
-                                text = { Text(status.displayName) },
+                                text = { Text(stringResource(status.labelRes)) },
                                 onClick = {
                                     showBatchStatusMenu = false
                                     onSetReadingStatus(status)
@@ -190,7 +190,7 @@ internal fun LibraryMainTopBar(
                 Icon(
                     Icons.AutoMirrored.Filled.Sort,
                     contentDescription = if (progressFilterActive) {
-                        stringResource(R.string.library_top_sort_and_filter_library_progress_filter, progressFilter.displayName.toString())
+                        stringResource(R.string.library_top_sort_and_filter_library_progress_filter, stringResource(progressFilter.labelRes).toString())
                     } else {
                         stringResource(R.string.library_top_sort_and_filter_library)
                     },

@@ -1,5 +1,7 @@
 package com.jdluu.leafline
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -180,10 +182,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class LeaflineTab(val label: String) {
-    Library("Library"),
-    Explore("Explore"),
-    Settings("Settings")
+private enum class LeaflineTab(@StringRes val label: Int) {
+    Library(R.string.tab_library),
+    Explore(R.string.tab_explore),
+    Settings(R.string.settings_settings)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -359,10 +361,10 @@ fun LeaflineApp(activity: MainActivity) {
                                         LeaflineTab.Explore -> Icons.Default.Explore
                                         LeaflineTab.Settings -> Icons.Default.Settings
                                     },
-                                    contentDescription = tab.label
+                                    contentDescription = stringResource(tab.label)
                                 )
                             },
-                            label = { Text(tab.label) }
+                            label = { Text(stringResource(tab.label)) }
                         )
                     }
                 }

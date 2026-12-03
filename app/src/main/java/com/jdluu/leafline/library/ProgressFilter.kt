@@ -3,21 +3,15 @@ package com.jdluu.leafline.library
 import com.jdluu.leafline.sync.ReadingProgressMath
 
 /**
- * Filter options for book reading progress ranges in the library view.
+ * Progress ranges offered by the library filter bar. Their names are string
+ * resources, looked up in the library UI.
  */
-/**
- * Progress ranges offered by the library filter bar.
- *
- * [displayName] stays short because five chips share one row and the parenthesised
- * ranges pushed the last one off the edge; [description] carries the full meaning for
- * screen readers and the accessibility tree.
- */
-enum class ProgressFilter(val displayName: String, val description: String) {
-    ALL("All progress", "All progress"),
-    UNREAD("Not started", "Not started, 0 percent"),
-    IN_PROGRESS("In progress", "In progress, 1 to 99 percent"),
-    NEAR_FINISH("Almost done", "Almost done, 75 percent or more"),
-    FINISHED("Finished", "Finished, 100 percent");
+enum class ProgressFilter {
+    ALL,
+    UNREAD,
+    IN_PROGRESS,
+    NEAR_FINISH,
+    FINISHED;
 
     fun matches(book: LibraryBook): Boolean {
         if (this == ALL) return true
