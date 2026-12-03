@@ -61,6 +61,7 @@ import com.jdluu.leafline.reader.navigation.TapZoneHandler
 import com.jdluu.leafline.reader.search.BookSearcher
 import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
+import com.jdluu.leafline.reader.search.searchSectionTitles
 import com.jdluu.leafline.reader.search.useRegexSearch
 import com.jdluu.leafline.reader.selection.TextSelectionManager
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
@@ -533,7 +534,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                     regularExpression = options.regex
                                 )
                             )
-                        }
+                        },
+                        sectionTitle = pub.searchSectionTitles()
                     ),
                     history = SearchHistoryStore.create(this@ReaderActivity),
                     navigatorProvider = { navigator },
