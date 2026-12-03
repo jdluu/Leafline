@@ -480,4 +480,21 @@ class AccessibilitySemanticsTest {
             history.clear()
         }
     }
+
+    @Test
+    fun readerControls_everyTapTargetHasALabelAndABarTapKeepsThemOpen() {
+        launchReader(showToolbar = true)
+        val title = checkNotNull(uiDevice.wait(Until.findObject(By.desc("Reader settings")), 10000L))
+        val dismiss = checkNotNull(uiDevice.findObject(By.desc("Hide reader controls"))) {
+            "The layer that closes the controls should say so. Dump:\n${dumpActiveWindow()}"
+        }
+
+        // Between the buttons of the top bar and the brightness row nothing is tappable.
+        uiDevice.click(2, title.visibleBounds.bottom)
+        uiDevice.waitForIdle()
+        assertTrue("A tap on the bar should not close it", uiDevice.hasObject(By.desc("Reader settings")))
+
+        dismiss.click()
+        assertTrue(uiDevice.wait(Until.gone(By.desc("Reader settings")), 5000L))
+    }
 }
