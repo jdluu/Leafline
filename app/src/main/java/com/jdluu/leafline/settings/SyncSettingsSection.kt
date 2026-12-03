@@ -51,6 +51,7 @@ import com.jdluu.leafline.sync.KoreaderSyncConfig
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.sync.SyncWorker
 import com.jdluu.leafline.sync.isKoreaderServerUrlValid
+import com.jdluu.leafline.sync.KoreaderSyncSummary
 import com.jdluu.leafline.sync.koreaderSyncSummary
 import com.jdluu.leafline.theme.FormPanel
 import com.jdluu.leafline.theme.IconSize
@@ -78,7 +79,11 @@ internal fun SyncSection() {
         SettingsSectionHeading(stringResource(R.string.reader_utility_progress_sync))
         SettingsRow(
             title = stringResource(R.string.sync_settings_koreader_compatible_server),
-            summary = koreaderSyncSummary(stored),
+            summary = when (val summary = koreaderSyncSummary(stored)) {
+                KoreaderSyncSummary.NotSetUp -> stringResource(R.string.sync_summary_not_set_up)
+                is KoreaderSyncSummary.On -> stringResource(R.string.sync_summary_on, summary.server)
+                is KoreaderSyncSummary.Off -> stringResource(R.string.sync_summary_off, summary.server)
+            },
             onClick = { expanded = !expanded },
             trailing = {
                 Icon(
@@ -144,12 +149,12 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 val authorized = context.appContainer.koreaderSyncApi
                     .auth(serverUrl.trim(), syncUsername.trim(), syncPassword)
                 if (authorized) {
-                    SyncStatus("Connection OK", success = true)
+                    SyncStatus(stringRes.getString(R.string.sync_connection_ok), success = true)
                 } else {
-                    SyncStatus("Authentication failed", success = false)
+                    SyncStatus(stringRes.getString(R.string.sync_auth_failed), success = false)
                 }
             } catch (e: Exception) {
-                SyncStatus("Could not reach the server: ${e.message}", success = false)
+                SyncStatus(stringRes.getString(R.string.sync_unreachable, e.message.orEmpty()), success = false)
             }
             testing = false
         }

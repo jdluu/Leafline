@@ -1,5 +1,6 @@
 package com.jdluu.leafline.settings
 
+import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -46,32 +47,35 @@ private val FIXED_THEME_MODES = listOf(
     ThemeMode.E_INK
 )
 
-private val ThemeMode.label: String
+@get:StringRes
+private val ThemeMode.labelRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "System"
-        ThemeMode.LIGHT -> "Light"
-        ThemeMode.DARK -> "Dark"
-        ThemeMode.OLED -> "OLED"
-        ThemeMode.E_INK -> "E-ink"
+        ThemeMode.SYSTEM -> R.string.theme_mode_system
+        ThemeMode.LIGHT -> R.string.theme_mode_light
+        ThemeMode.DARK -> R.string.theme_mode_dark
+        ThemeMode.OLED -> R.string.theme_mode_oled
+        ThemeMode.E_INK -> R.string.theme_mode_e_ink
     }
 
-private val ThemeMode.description: String
+@get:StringRes
+private val ThemeMode.descriptionRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "Follows the system light or dark setting using the Leafline palette."
-        ThemeMode.LIGHT -> "Always uses the Leafline light scheme."
-        ThemeMode.DARK -> "Always uses the Leafline dark scheme."
-        ThemeMode.OLED -> "Uses the pure-black dark scheme for OLED displays."
-        ThemeMode.E_INK -> "Uses the high-contrast monochrome scheme for e-ink displays."
+        ThemeMode.SYSTEM -> R.string.theme_mode_description_system
+        ThemeMode.LIGHT -> R.string.theme_mode_description_light
+        ThemeMode.DARK -> R.string.theme_mode_description_dark
+        ThemeMode.OLED -> R.string.theme_mode_description_oled
+        ThemeMode.E_INK -> R.string.theme_mode_description_e_ink
     }
 
 /** The one-line subtitle a fixed tile carries under its name. */
-private val ThemeMode.shortSummary: String
+@get:StringRes
+private val ThemeMode.shortSummaryRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "Follows your device setting"
-        ThemeMode.LIGHT -> "Leafline light"
-        ThemeMode.DARK -> "Leafline dark"
-        ThemeMode.OLED -> "True black surfaces"
-        ThemeMode.E_INK -> "Monochrome, high contrast"
+        ThemeMode.SYSTEM -> R.string.theme_mode_summary_system
+        ThemeMode.LIGHT -> R.string.theme_mode_summary_light
+        ThemeMode.DARK -> R.string.theme_mode_summary_dark
+        ThemeMode.OLED -> R.string.theme_mode_summary_oled
+        ThemeMode.E_INK -> R.string.theme_mode_summary_e_ink
     }
 
 /**
@@ -117,7 +121,7 @@ internal fun AppearanceSection(
             }
         }
         Text(
-            text = stringResource(R.string.appearance_settings_active, appearance.label.toString(), appearance.description.toString()),
+            text = stringResource(R.string.appearance_settings_active, stringResource(appearance.labelRes), stringResource(appearance.descriptionRes)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.sm)
@@ -158,7 +162,7 @@ private fun ThemePreviewTile(
             Column(modifier = Modifier.weight(1f)) {
                 ThemeTileName(mode = mode, selected = selected)
                 Text(
-                    text = mode.shortSummary,
+                    text = stringResource(mode.shortSummaryRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -182,7 +186,7 @@ private fun ThemePreviewTile(
 private fun ThemeTileName(mode: ThemeMode, selected: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = mode.label,
+            text = stringResource(mode.labelRes),
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

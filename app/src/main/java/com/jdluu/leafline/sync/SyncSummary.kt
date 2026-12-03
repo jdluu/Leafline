@@ -10,12 +10,19 @@ import java.net.URI
  * the server, and it is the server the reader recognises. A value that is not a
  * parseable URL falls back to itself rather than disappearing.
  */
-internal fun koreaderSyncSummary(config: KoreaderSyncConfig?): String {
-    if (config == null || config.serverUrl.isBlank()) return "Not set up"
+internal fun koreaderSyncSummary(config: KoreaderSyncConfig?): KoreaderSyncSummary {
+    if (config == null || config.serverUrl.isBlank()) return KoreaderSyncSummary.NotSetUp
     val url = config.serverUrl.trim()
     val host = runCatching { URI(url) }.getOrNull()?.host
     val where = (host ?: url).removePrefix("www.")
-    return if (config.enabled) "On \u00B7 $where" else "Off \u00B7 $where saved"
+    return if (config.enabled) KoreaderSyncSummary.On(where) else KoreaderSyncSummary.Off(where)
+}
+
+/** What the sync settings row says; the settings screen puts it into words. */
+internal sealed interface KoreaderSyncSummary {
+    data object NotSetUp : KoreaderSyncSummary
+    data class On(val server: String) : KoreaderSyncSummary
+    data class Off(val server: String) : KoreaderSyncSummary
 }
 
 /**

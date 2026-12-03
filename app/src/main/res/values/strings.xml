@@ -92,6 +92,8 @@
     <string name="bookmark_added">Bookmark added</string>
     <string name="bookmark_annotation_choose_highlight_color">Choose highlight color</string>
     <string name="bookmark_removed">Bookmark removed</string>
+    <string name="hardcover_connected">Connected to Hardcover. Turn on progress sync to start sending.</string>
+    <string name="hardcover_connected_as">Connected to Hardcover as user %1$s. Turn on progress sync to start sending.</string>
     <string name="hardcover_settings_api_token">API token</string>
     <string name="hardcover_settings_ask_each_book">Ask each book</string>
     <string name="hardcover_settings_checking_u2026">Checking\u2026</string>
@@ -129,6 +131,7 @@
     <string name="hardcover_settings_track_books">Track books</string>
     <string name="hardcover_settings_use_an_api_token_instead">Use an API token instead</string>
     <string name="hardcover_settings_you_are_asked_once_for_each">You are asked once for each book, and the answer is remembered. Change a book\'s answer in its details.</string>
+    <string name="hardcover_sign_in_failed">Hardcover sign-in failed: %1$s</string>
     <string name="highlight_added">Highlight added</string>
     <string name="highlight_amber">Amber</string>
     <string name="highlight_blue">Blue</string>
@@ -177,6 +180,7 @@
     <string name="library_filter_bar_filter_by">Filter by %1$s, %2$s %3$s</string>
     <string name="library_filter_bar_in_selected_tap_to_clear">%1$s %2$s in %3$s, selected. Tap to clear</string>
     <string name="library_filter_bar_search_title_or_author">Search title or author</string>
+    <string name="library_folder_added">Library folder added</string>
     <string name="library_folder_s_unreachable">%1$s folder(s) unreachable</string>
     <string name="library_folder_unreachable">Folder unreachable</string>
     <string name="library_import_an_epub_to_start_reading">Import an EPUB to start reading. Folder scanning lives in the menu.</string>
@@ -566,6 +570,8 @@
     <string name="sleep_timer_end_of_chapter_short">End ch.</string>
     <string name="sleep_timer_idle">Timer</string>
     <string name="sleep_timer_minutes_short">%1$dm</string>
+    <string name="sync_auth_failed">Authentication failed</string>
+    <string name="sync_connection_ok">Connection OK</string>
     <string name="sync_no_remote_position">The other device did not send a position to jump to</string>
     <string name="sync_position_not_found">Could not find that position in this book</string>
     <string name="sync_progress_failed">Progress sync failed: %1$s</string>
@@ -580,6 +586,10 @@
     <string name="sync_settings_sync_in_the_background">Sync in the background</string>
     <string name="sync_settings_test_connection">Test connection</string>
     <string name="sync_settings_testing_u2026">Testing\u2026</string>
+    <string name="sync_summary_not_set_up">Not set up</string>
+    <string name="sync_summary_off">Off · %1$s saved</string>
+    <string name="sync_summary_on">On · %1$s</string>
+    <string name="sync_unreachable">Could not reach the server: %1$s</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_library">Library</string>
     <string name="tap_zones_left_handed">Left-handed</string>
@@ -592,6 +602,21 @@
     <string name="tap_zones_symmetric_description">Equal thirds (33% / 34% / 33%)</string>
     <string name="tap_zones_wide_edges">Wide edges</string>
     <string name="tap_zones_wide_edges_description">Wide edges (40% / 20% / 40%)</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_description_dark">Always uses the Leafline dark scheme.</string>
+    <string name="theme_mode_description_e_ink">Uses the high-contrast monochrome scheme for e-ink displays.</string>
+    <string name="theme_mode_description_light">Always uses the Leafline light scheme.</string>
+    <string name="theme_mode_description_oled">Uses the pure-black dark scheme for OLED displays.</string>
+    <string name="theme_mode_description_system">Follows the system light or dark setting using the Leafline palette.</string>
+    <string name="theme_mode_e_ink">E-ink</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_oled">OLED</string>
+    <string name="theme_mode_summary_dark">Leafline dark</string>
+    <string name="theme_mode_summary_e_ink">Monochrome, high contrast</string>
+    <string name="theme_mode_summary_light">Leafline light</string>
+    <string name="theme_mode_summary_oled">True black surfaces</string>
+    <string name="theme_mode_summary_system">Follows your device setting</string>
+    <string name="theme_mode_system">System</string>
     <string name="tts_channel_description">Playback controls while Leafline reads a book aloud</string>
     <string name="tts_channel_name">Read aloud</string>
     <string name="tts_next">Next</string>
@@ -599,4 +624,5 @@
     <string name="tts_play">Play</string>
     <string name="tts_previous">Previous</string>
     <string name="tts_stop">Stop</string>
+    <string name="unknown_error">unknown error</string>
 </resources>
