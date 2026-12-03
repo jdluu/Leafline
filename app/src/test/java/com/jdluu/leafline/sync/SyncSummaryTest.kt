@@ -24,23 +24,23 @@ class SyncSummaryTest {
 
     @Test
     fun noConfigReadsAsNotSetUp() {
-        assertEquals("Not set up", koreaderSyncSummary(null))
+        assertEquals(KoreaderSyncSummary.NotSetUp, koreaderSyncSummary(null))
     }
 
     @Test
     fun blankUrlReadsAsNotSetUpEvenWhenEnabled() {
-        assertEquals("Not set up", koreaderSyncSummary(config(serverUrl = "   ", enabled = true)))
+        assertEquals(KoreaderSyncSummary.NotSetUp, koreaderSyncSummary(config(serverUrl = "   ", enabled = true)))
     }
 
     @Test
     fun enabledConfigShowsTheHost() {
-        assertEquals("On \u00B7 server", koreaderSyncSummary(config()))
+        assertEquals(KoreaderSyncSummary.On("server"), koreaderSyncSummary(config()))
     }
 
     @Test
     fun disabledConfigSaysTheSettingIsSaved() {
         assertEquals(
-            "Off \u00B7 server saved",
+            KoreaderSyncSummary.Off("server"),
             koreaderSyncSummary(config(enabled = false))
         )
     }
@@ -48,7 +48,7 @@ class SyncSummaryTest {
     @Test
     fun wwwPrefixIsDropped() {
         assertEquals(
-            "On \u00B7 calibre.example.org",
+            KoreaderSyncSummary.On("calibre.example.org"),
             koreaderSyncSummary(config(serverUrl = "https://www.calibre.example.org/api/koreader"))
         )
     }
@@ -56,7 +56,7 @@ class SyncSummaryTest {
     @Test
     fun urlWithoutSchemeFallsBackToTheTypedValue() {
         assertEquals(
-            "On \u00B7 server.local:6061",
+            KoreaderSyncSummary.On("server.local:6061"),
             koreaderSyncSummary(config(serverUrl = "server.local:6061"))
         )
     }
@@ -64,7 +64,7 @@ class SyncSummaryTest {
     @Test
     fun surroundingWhitespaceIsIgnored() {
         assertEquals(
-            "On \u00B7 server",
+            KoreaderSyncSummary.On("server"),
             koreaderSyncSummary(config(serverUrl = "  http://server:6061/api/koreader "))
         )
     }

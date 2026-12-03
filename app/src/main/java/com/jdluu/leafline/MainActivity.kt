@@ -151,15 +151,15 @@ class MainActivity : ComponentActivity() {
                 val config = coordinator.completeAuthorization(data.toString())
                 showMessage(
                     if (config.userId != null) {
-                        "Connected to Hardcover as user ${config.userId}. Turn on progress sync to start sending."
+                        getString(R.string.hardcover_connected_as, config.userId.toString())
                     } else {
-                        "Connected to Hardcover. Turn on progress sync to start sending."
+                        getString(R.string.hardcover_connected)
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage("Hardcover sign-in failed: ${e.message}")
+                showMessage(getString(R.string.hardcover_sign_in_failed, e.message.orEmpty()))
             } catch (e: Exception) {
-                showMessage("Hardcover sign-in failed: ${e.message ?: "unknown error"}")
+                showMessage(getString(R.string.hardcover_sign_in_failed, e.message ?: getString(R.string.unknown_error)))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
             Log.w(TAG, "Folder permission could not be persisted", e)
         }
         LibraryFolderStore.fromContext(context).add(uri.toString())
-        showMessage("Library folder added")
+        showMessage(getString(R.string.library_folder_added))
     }
 }
 
