@@ -292,9 +292,13 @@
     <string name="opds_auth_token">Token</string>
     <string name="opds_authentication">Authentication</string>
     <string name="opds_by">By %1$s</string>
+    <string name="opds_connect_failed">Failed to connect to OPDS catalog</string>
     <string name="opds_custom_catalog">Custom Catalog</string>
     <string name="opds_download_add_to_library">Download &amp; Add to Library</string>
     <string name="opds_download_error">Download error: %1$s</string>
+    <string name="opds_download_failed_generic">Download failed</string>
+    <string name="opds_download_no_link">No download URL available</string>
+    <string name="opds_download_not_epub">Could not parse downloaded EPUB file</string>
     <string name="opds_downloading">Downloading… %1$s%%</string>
     <string name="opds_failed_to_load_catalog">Failed to load catalog</string>
     <string name="opds_feed_books">Books (%1$s)</string>
@@ -313,6 +317,7 @@
     <string name="opds_importing_into_your_leafline_library">Importing into your Leafline library…</string>
     <string name="opds_keep">Keep</string>
     <string name="opds_keeps_its_place_in_the_list">%1$s keeps its place in the list. The next time it loads, Leafline asks the catalog for access without the saved account.</string>
+    <string name="opds_load_more_failed">Failed to load more books</string>
     <string name="opds_loading_catalog">Loading catalog…</string>
     <string name="opds_my_calibre_library">My Calibre Library</string>
     <string name="opds_no_catalogs_yet">No catalogs yet</string>
@@ -323,6 +328,8 @@
     <string name="opds_remove_credentials">Remove credentials</string>
     <string name="opds_remove_saved_credentials">Remove saved credentials?</string>
     <string name="opds_retry">Retry</string>
+    <string name="opds_search_failed">Search failed</string>
+    <string name="opds_searching">Searching…</string>
     <string name="opds_show_password">Show password</string>
     <string name="opds_this_catalog_does_not_offer_an">This catalog does not offer an EPUB of this book.</string>
     <string name="opds_top_bar_add_custom_feed">Add custom feed</string>
