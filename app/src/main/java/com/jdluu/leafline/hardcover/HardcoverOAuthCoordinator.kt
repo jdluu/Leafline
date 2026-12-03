@@ -1,6 +1,8 @@
 package com.jdluu.leafline.hardcover
 
+import java.security.SecureRandom
 import kotlin.random.Random
+import kotlin.random.asKotlinRandom
 
 /**
  * Drives the browser half of Hardcover's OAuth flow: start, finish, disconnect.
@@ -15,7 +17,7 @@ class HardcoverOAuthCoordinator(
     private val oauth: HardcoverOAuthClient?,
     private val api: HardcoverApi,
     private val clientId: String,
-    private val random: Random? = null,
+    internal val random: Random = SecureRandom().asKotlinRandom(),
     private val clock: () -> Long = System::currentTimeMillis
 ) {
 
@@ -33,9 +35,8 @@ class HardcoverOAuthCoordinator(
     fun startAuthorization(): String? {
         if (!isConfigured) return null
 
-        val source = random ?: randomSource()
-        val verifier = HardcoverOAuth.createCodeVerifier(source)
-        val state = HardcoverOAuth.createState(source)
+        val verifier = HardcoverOAuth.createCodeVerifier(random)
+        val state = HardcoverOAuth.createState(random)
         store.savePendingAuth(HardcoverPendingAuth(verifier = verifier, state = state))
         return HardcoverOAuth.authorizationUrl(clientId = clientId, verifier = verifier, state = state)
     }
@@ -106,6 +107,4 @@ class HardcoverOAuthCoordinator(
         store.clear()
         HardcoverConfigStore.config = null
     }
-
-    private fun randomSource(): Random = kotlin.random.Random(System.nanoTime())
 }
