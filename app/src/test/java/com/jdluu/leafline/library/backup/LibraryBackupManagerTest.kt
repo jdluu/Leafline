@@ -141,6 +141,10 @@ class LibraryBackupManagerTest {
             title = "Public Catalog",
             url = "https://public.example.org/opds"
         )
+        srcOpds.addCustomFeed(
+            title = "Kavita",
+            url = "https://kavita.example.org/api/opds/3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+        )
 
         val sourceManager = LibraryBackupManager(
             bookDao = sourceDb.bookDao(),
@@ -165,6 +169,7 @@ class LibraryBackupManagerTest {
         assertFalse("OPDS password must never be exported", json.contains("super-secret-password"))
         assertFalse("OPDS token must never be exported", json.contains("super-secret-token"))
         assertFalse("OPDS username must never be exported", json.contains("secret-user"))
+        assertFalse("A key in a catalog address must never be exported", json.contains("3f2504e0"))
 
         // Target has the same book missing series and koreaderHash, plus one pre-existing authenticated catalog
         targetDb.bookDao().insert(

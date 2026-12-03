@@ -228,7 +228,7 @@ fun BackupRestoreSheet(
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        text = "Save collections, tags, series, ratings, reading stats, bookmarks, notes, and app/reader settings (without passwords or tokens) to a portable JSON file.",
+                        text = "Save collections, tags, series, ratings, reading stats, bookmarks, notes, and app/reader settings (without passwords or tokens) to a portable JSON file. Catalogs with a key in their address are left out.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

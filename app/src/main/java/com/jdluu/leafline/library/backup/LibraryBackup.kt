@@ -61,7 +61,8 @@ data class AnnotationBackup(
 
 /**
  * Non-secret OPDS catalog metadata carried in a backup.
- * Credentials (`username`, `password`, `authToken`) are deliberately excluded.
+ * Credentials (`username`, `password`, `authToken`) are deliberately excluded, and so are
+ * catalogs whose address holds a key. A sign-in written into the address is removed.
  */
 data class OpdsFeedBackup(
     val id: String,

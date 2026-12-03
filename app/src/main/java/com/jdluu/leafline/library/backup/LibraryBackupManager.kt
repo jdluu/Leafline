@@ -18,6 +18,7 @@ import com.jdluu.leafline.library.data.local.CollectionDao
 import com.jdluu.leafline.library.data.local.CollectionEntity
 import com.jdluu.leafline.library.data.local.ReadingSessionDao
 import com.jdluu.leafline.library.data.local.ReadingSessionEntity
+import com.jdluu.leafline.opds.OpdsFeedAddress
 import com.jdluu.leafline.opds.OpdsFeedStore
 import com.jdluu.leafline.reader.MinimalHudMode
 import com.jdluu.leafline.reader.PageTurnAnimation
@@ -200,12 +201,14 @@ class LibraryBackupManager(
             )
         }
 
-        // Only carry non-secret catalog metadata; credentials are never backed up.
-        val opdsFeeds = opdsFeedStore?.loadFeeds()?.map { source ->
+        // Only carry non-secret catalog metadata; credentials are never backed up, and a
+        // catalog whose address holds a key is left out.
+        val opdsFeeds = opdsFeedStore?.loadFeeds()?.mapNotNull { source ->
+            val url = OpdsFeedAddress.withoutSecrets(source.url) ?: return@mapNotNull null
             OpdsFeedBackup(
                 id = source.id,
                 title = source.title,
-                url = source.url,
+                url = url,
                 description = source.description
             )
         }.orEmpty()
@@ -499,7 +502,10 @@ class LibraryBackupManager(
         }
 
         if (opdsFeedStore != null && prefs.opdsFeeds.isNotEmpty()) {
-            val existingUrls = opdsFeedStore.loadFeeds().map { it.url.trim() }.toMutableSet()
+            // A backup holds the address without its sign-in, so match on that form too.
+            val existingUrls = opdsFeedStore.loadFeeds()
+                .flatMap { listOfNotNull(it.url.trim(), OpdsFeedAddress.withoutSecrets(it.url)) }
+                .toMutableSet()
             prefs.opdsFeeds.forEach { feed ->
                 val url = feed.url.trim()
                 if (url.isNotBlank() && existingUrls.add(url)) {
