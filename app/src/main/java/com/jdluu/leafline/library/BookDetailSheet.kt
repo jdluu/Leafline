@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -158,12 +160,12 @@ internal fun BookDetailSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Send to Hardcover", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.book_detail_send_to_hardcover), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             if (sendToHardcover) {
-                                "Progress is synced for this book."
+                                stringResource(R.string.book_detail_progress_is_synced_for_this_book)
                             } else {
-                                "Not synced. Turn on to start sending it."
+                                stringResource(R.string.book_detail_not_synced_turn_on_to_start)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -255,7 +257,7 @@ internal fun BookDetailSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Progress",
+                                text = stringResource(R.string.book_detail_progress),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -278,7 +280,7 @@ internal fun BookDetailSheet(
                         )
                     }
                     Spacer(Modifier.height(Spacing.xs))
-                    Button(onClick = onOpen) { Text("Open book") }
+                    Button(onClick = onOpen) { Text(stringResource(R.string.book_detail_open_book)) }
                 }
             }
 
@@ -300,7 +302,7 @@ internal fun BookDetailSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Next in series",
+                                text = stringResource(R.string.book_detail_next_in_series),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -326,7 +328,7 @@ internal fun BookDetailSheet(
                                 onClick = { onOpenNextInSeries(nextInSeries) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text("Read")
+                                Text(stringResource(R.string.book_detail_read))
                             }
                         }
                     }
@@ -338,7 +340,7 @@ internal fun BookDetailSheet(
                 Spacer(Modifier.height(Spacing.sm))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(Spacing.sm))
-                Text("Description", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.book_detail_description), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(Spacing.xs))
                 Text(
                     text = descriptionText,
@@ -352,7 +354,7 @@ internal fun BookDetailSheet(
                         onClick = { descriptionExpanded = !descriptionExpanded },
                         modifier = Modifier.padding(top = 2.dp)
                     ) {
-                        Text(if (descriptionExpanded) "Show less" else "Read more")
+                        Text(if (descriptionExpanded) stringResource(R.string.book_detail_show_less) else stringResource(R.string.book_detail_read_more))
                     }
                 }
             }
@@ -367,7 +369,7 @@ internal fun BookDetailSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Metadata", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.book_detail_metadata), style = MaterialTheme.typography.titleSmall)
                 if (onUpdateMetadata != null) {
                     TextButton(onClick = { showEditMetadataDialog = true }) {
                         Icon(
@@ -376,22 +378,22 @@ internal fun BookDetailSheet(
                             modifier = Modifier.size(16.dp) // touch-target-ok: button decorative icon
                         )
                         Spacer(Modifier.width(Spacing.xs))
-                        Text("Edit")
+                        Text(stringResource(R.string.book_detail_edit))
                     }
                 }
             }
             Spacer(Modifier.height(Spacing.xs))
-            optimisticPublisher?.let { MetadataRow("Publisher", it) }
-            book.pageCount?.let { MetadataRow("Pages", it.toString()) }
-            book.language?.let { MetadataRow("Language", displayLanguage(it)) }
+            optimisticPublisher?.let { MetadataRow(stringResource(R.string.book_detail_publisher), it) }
+            book.pageCount?.let { MetadataRow(stringResource(R.string.book_detail_pages), it.toString()) }
+            book.language?.let { MetadataRow(stringResource(R.string.book_detail_language), displayLanguage(it)) }
             book.publishedAtEpochMillis?.let { millis ->
-                MetadataRow("Published", formatEpochMillis(millis))
+                MetadataRow(stringResource(R.string.book_detail_published), formatEpochMillis(millis))
             }
             book.addedAtEpochMillis?.let { millis ->
-                MetadataRow("Added", formatEpochMillis(millis))
+                MetadataRow(stringResource(R.string.book_detail_added), formatEpochMillis(millis))
             }
             book.lastReadAtEpochMillis?.let { millis ->
-                MetadataRow("Last read", formatEpochMillis(millis))
+                MetadataRow(stringResource(R.string.book_detail_last_read), formatEpochMillis(millis))
             }
 
             var readingStats by remember(book.stableId) { mutableStateOf<ReadingAggregate?>(null) }
@@ -405,18 +407,18 @@ internal fun BookDetailSheet(
                     Spacer(Modifier.height(Spacing.sm))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(Modifier.height(Spacing.sm))
-                    Text("Reading activity", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.book_detail_reading_activity), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(Spacing.xs))
-                    MetadataRow("Time read", formatReadingDuration(stats.activeDurationMillis))
+                    MetadataRow(stringResource(R.string.book_detail_time_read), formatReadingDuration(stats.activeDurationMillis))
                     val estimatedRemaining = readingPace.remainingLabel(
                         ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
                     )
                     if (estimatedRemaining != null) {
-                        MetadataRow("Time left", estimatedRemaining)
+                        MetadataRow(stringResource(R.string.book_detail_time_left), estimatedRemaining)
                     }
-                    MetadataRow("Sessions", "${stats.sessionCount}")
+                    MetadataRow(stringResource(R.string.book_detail_sessions), "${stats.sessionCount}")
                     val avgMillis = stats.activeDurationMillis / stats.sessionCount
-                    MetadataRow("Average session", formatReadingDuration(avgMillis))
+                    MetadataRow(stringResource(R.string.book_detail_average_session), formatReadingDuration(avgMillis))
                 }
             }
 
@@ -433,11 +435,11 @@ internal fun BookDetailSheet(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clickable(
-                        onClickLabel = if (showTechnical) "Hide technical details" else "Show technical details"
+                        onClickLabel = if (showTechnical) stringResource(R.string.book_detail_hide_technical_details) else stringResource(R.string.book_detail_show_technical_details)
                     ) { showTechnical = !showTechnical }
             ) {
                 Text(
-                    "Technical details",
+                    stringResource(R.string.book_detail_technical_details),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
@@ -447,9 +449,9 @@ internal fun BookDetailSheet(
                 )
             }
             if (showTechnical) {
-                MetadataRow("File", java.io.File(book.filePath).name)
-                MetadataRow("Hash", book.fileHash.take(12) + "…")
-                book.koreaderHash?.let { MetadataRow("KOReader hash", it.take(12) + "…") }
+                MetadataRow(stringResource(R.string.book_detail_file), java.io.File(book.filePath).name)
+                MetadataRow(stringResource(R.string.book_detail_hash), book.fileHash.take(12) + "…")
+                book.koreaderHash?.let { MetadataRow(stringResource(R.string.book_detail_koreader_hash), it.take(12) + "…") }
             }
 
             Spacer(Modifier.height(Spacing.sm))
@@ -459,7 +461,7 @@ internal fun BookDetailSheet(
             // Actions section
 
             // Reading status buttons
-            Text("Status", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.book_detail_status), style = MaterialTheme.typography.titleSmall)
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -484,7 +486,7 @@ internal fun BookDetailSheet(
             Spacer(Modifier.height(Spacing.sm))
 
             // Rating
-            Text("Rating", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.book_detail_rating), style = MaterialTheme.typography.titleSmall)
             Row(
                 modifier = Modifier.padding(top = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
@@ -501,14 +503,14 @@ internal fun BookDetailSheet(
                     ) {
                         Icon(
                             imageVector = if (isFilled) Icons.Default.Star else Icons.Default.StarBorder,
-                            contentDescription = "$star of 5 stars",
+                            contentDescription = stringResource(R.string.book_detail_of_5_stars, star.toString()),
                             tint = if (isFilled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                         )
                     }
                 }
                 Spacer(Modifier.width(Spacing.xs))
                 Text(
-                    text = optimisticRating?.takeIf { it > 0 }?.let { "$it/5" } ?: "Unrated",
+                    text = optimisticRating?.takeIf { it > 0 }?.let { "$it/5" } ?: stringResource(R.string.book_detail_unrated),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -520,7 +522,7 @@ internal fun BookDetailSheet(
                             onSetRating(null)
                         }
                     ) {
-                        Text("Clear")
+                        Text(stringResource(R.string.book_detail_clear))
                     }
                 }
             }
@@ -528,7 +530,7 @@ internal fun BookDetailSheet(
             Spacer(Modifier.height(Spacing.sm))
 
             // Tags
-            Text("Tags", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.book_detail_tags), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(Spacing.xs))
 
             if (optimisticTags.isNotEmpty()) {
@@ -548,7 +550,7 @@ internal fun BookDetailSheet(
                             trailingIcon = {
                                 Icon(
                                     Icons.Default.Close,
-                                    contentDescription = "Remove tag $tag",
+                                    contentDescription = stringResource(R.string.book_detail_remove_tag, tag.toString()),
                                     modifier = Modifier.size(16.dp) // touch-target-ok: decorative chip icon
                                 )
                             }
@@ -566,7 +568,7 @@ internal fun BookDetailSheet(
                 LeaflineTextField(
                     value = newTagInput,
                     onValueChange = { newTagInput = it },
-                    placeholder = "Add a tag…",
+                    placeholder = stringResource(R.string.book_detail_add_a_tag),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
@@ -583,7 +585,7 @@ internal fun BookDetailSheet(
                     enabled = newTagInput.isNotBlank(),
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add tag")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.book_detail_add_tag))
                 }
             }
 
@@ -593,7 +595,7 @@ internal fun BookDetailSheet(
             if (unassignedLibraryTags.isNotEmpty()) {
                 Spacer(Modifier.height(Spacing.xs))
                 Text(
-                    "Suggested:",
+                    stringResource(R.string.book_detail_suggested),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -620,7 +622,7 @@ internal fun BookDetailSheet(
 
             // Collection management
             if (collections.isNotEmpty()) {
-                Text("Collections:", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.book_detail_collections), style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(4.dp))
                 collections.forEach { collection ->
                     val isMember = collection.id in optimisticCollectionIds
@@ -655,7 +657,7 @@ internal fun BookDetailSheet(
                         modifier = Modifier.size(18.dp) // touch-target-ok: button decorative icon
                     )
                     Spacer(Modifier.width(Spacing.xs))
-                    Text("Export notes & highlights")
+                    Text(stringResource(R.string.book_detail_export_notes_highlights))
                 }
             }
 
@@ -668,7 +670,7 @@ internal fun BookDetailSheet(
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.width(Spacing.xs))
-                Text("Delete from library", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.book_detail_delete_from_library), color = MaterialTheme.colorScheme.error)
             }
 
             Spacer(Modifier.height(Spacing.sm))
@@ -728,7 +730,7 @@ private fun EditBookMetadataDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit metadata", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.book_detail_edit_metadata), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
@@ -742,7 +744,7 @@ private fun EditBookMetadataDialog(
                 // because three of them plus the label overflow a narrow dialog
                 // and the last status would otherwise be unreachable.
                 Text(
-                    "Status",
+                    stringResource(R.string.book_detail_status),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -764,13 +766,13 @@ private fun EditBookMetadataDialog(
                 LeaflineTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = "Title *",
+                    label = stringResource(R.string.book_detail_title),
                     isError = title.isBlank()
                 )
                 LeaflineTextField(
                     value = authors,
                     onValueChange = { authors = it },
-                    label = "Authors (comma-separated)"
+                    label = stringResource(R.string.book_detail_authors_comma_separated)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -779,25 +781,25 @@ private fun EditBookMetadataDialog(
                     LeaflineTextField(
                         value = series,
                         onValueChange = { series = it },
-                        label = "Series (optional)",
+                        label = stringResource(R.string.book_detail_series_optional),
                         modifier = Modifier.weight(1f)
                     )
                     LeaflineTextField(
                         value = seriesIndex,
                         onValueChange = { seriesIndex = it },
-                        label = "Volume #",
+                        label = stringResource(R.string.book_detail_volume),
                         modifier = Modifier.weight(0.45f)
                     )
                 }
                 LeaflineTextField(
                     value = publisher,
                     onValueChange = { publisher = it },
-                    label = "Publisher (optional)"
+                    label = stringResource(R.string.book_detail_publisher_optional)
                 )
                 LeaflineTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = "Description (optional)",
+                    label = stringResource(R.string.book_detail_description_optional),
                     singleLine = false,
                     minLines = 3,
                     maxLines = 6
@@ -824,12 +826,12 @@ private fun EditBookMetadataDialog(
                 },
                 enabled = title.isNotBlank()
             ) {
-                Text("Save")
+                Text(stringResource(R.string.notes_export_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.book_detail_cancel))
             }
         }
     )

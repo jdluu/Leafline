@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -86,6 +89,7 @@ internal fun ReaderSettingsSheet(
     onImportFont: () -> Unit = {},
     onDeleteFont: (CustomFont) -> Unit = {}
 ) {
+    val stringRes = LocalResources.current
     val preferences = settings.epub
     var showFontManagerDialog by remember { mutableStateOf(false) }
     // Typography knobs imply custom styles: touching them while publisher
@@ -113,7 +117,7 @@ internal fun ReaderSettingsSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
-                "Reader settings",
+                stringResource(R.string.reader_reader_settings),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = Spacing.xs)
             )
@@ -141,17 +145,17 @@ internal fun ReaderSettingsSheet(
             ) {
             if (tab == ReaderSettingsTab.TEXT) {
 
-            Text("Theme", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_theme), style = MaterialTheme.typography.labelLarge)
             FlowRow(
                 modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)
             ) {
                 // Auto (no stored theme) follows the app's light, dark, or e-ink mode.
                 listOf(
-                    null to "Auto",
-                    ReaderTheme.LIGHT to "Light",
-                    ReaderTheme.SEPIA to "Sepia",
-                    ReaderTheme.DARK to "Dark",
-                    ReaderTheme.EINK to "E-Ink"
+                    null to stringResource(R.string.reader_settings_auto),
+                    ReaderTheme.LIGHT to stringResource(R.string.reader_settings_light),
+                    ReaderTheme.SEPIA to stringResource(R.string.reader_sepia),
+                    ReaderTheme.DARK to stringResource(R.string.reader_settings_dark),
+                    ReaderTheme.EINK to stringResource(R.string.reader_settings_e_ink)
                 ).forEach { (theme, label) ->
                     FilterChip(
                         selected = settings.theme == theme,
@@ -164,7 +168,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text("Presets", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,7 +190,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text("Font", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_font), style = MaterialTheme.typography.labelLarge)
             FlowRow(modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
                 READER_FONT_FAMILIES.forEach { (family, label) ->
                     FilterChip(
@@ -211,7 +215,7 @@ internal fun ReaderSettingsSheet(
                 }
                 AssistChip(
                     onClick = onImportFont,
-                    label = { Text("Import font…") },
+                    label = { Text(stringResource(R.string.reader_settings_import_font)) },
                     leadingIcon = {
                         Icon(
                             Icons.Default.Add,
@@ -234,14 +238,14 @@ internal fun ReaderSettingsSheet(
                         modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon inside text button
                     )
                     Spacer(Modifier.width(Spacing.xs))
-                    Text("Manage imported fonts (${customFonts.size})")
+                    Text(stringResource(R.string.reader_settings_manage_imported_fonts, customFonts.size.toString()))
                 }
             }
 
             if (showFontManagerDialog) {
                 AlertDialog(
                     onDismissRequest = { showFontManagerDialog = false },
-                    title = { Text("Imported Fonts") },
+                    title = { Text(stringResource(R.string.reader_settings_imported_fonts)) },
                     text = {
                         Column(
                             modifier = Modifier
@@ -265,7 +269,7 @@ internal fun ReaderSettingsSheet(
                                             onDeleteFont(font)
                                         }
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete ${font.name}")
+                                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.library_delete_2, font.name.toString()))
                                     }
                                 }
                             }
@@ -273,13 +277,13 @@ internal fun ReaderSettingsSheet(
                     },
                     confirmButton = {
                         TextButton(onClick = { showFontManagerDialog = false }) {
-                            Text("Done")
+                            Text(stringResource(R.string.library_done))
                         }
                     }
                 )
             }
 
-            Text("Text size", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_text_size), style = MaterialTheme.typography.labelLarge)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -294,7 +298,7 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Remove, contentDescription = "Decrease text size")
+                    Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.reader_settings_decrease_text_size))
                 }
                 val fontSizeValue = preferences.fontSize ?: FONT_SIZE_DEFAULT
                 Text(
@@ -302,7 +306,7 @@ internal fun ReaderSettingsSheet(
                     modifier = Modifier
                         .padding(horizontal = Padding.compact)
                         .semantics {
-                            contentDescription = "Text size: ${(fontSizeValue * 100).toInt()} percent"
+                            contentDescription = stringRes.getString(R.string.reader_settings_text_size_percent, ((fontSizeValue * 100).toInt()).toString())
                         }
                 )
                 IconButton(onClick = {
@@ -315,11 +319,11 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Add, contentDescription = "Increase text size")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.reader_settings_increase_text_size))
                 }
             }
 
-            Text("Page margins", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_page_margins), style = MaterialTheme.typography.labelLarge)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -336,7 +340,7 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Remove, contentDescription = "Decrease page margins")
+                    Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.reader_settings_decrease_page_margins))
                 }
                 Text(
                     text = "%.2f".format(preferences.pageMargins ?: PAGE_MARGINS_DEFAULT),
@@ -358,11 +362,11 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Add, contentDescription = "Increase page margins")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.reader_settings_increase_page_margins))
                 }
             }
 
-            Text("Line height", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_line_height), style = MaterialTheme.typography.labelLarge)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -377,7 +381,7 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Remove, contentDescription = "Decrease line height")
+                    Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.reader_settings_decrease_line_height))
                 }
                 Text(
                     text = "%.1f".format(preferences.lineHeight ?: 1.2),
@@ -397,14 +401,14 @@ internal fun ReaderSettingsSheet(
                         }
                     }
                 }) {
-                    Icon(Icons.Default.Add, contentDescription = "Increase line height")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.reader_settings_increase_line_height))
                 }
             }
 
             }
 
             if (tab == ReaderSettingsTab.LAYOUT) {
-            Text("Columns", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_columns), style = MaterialTheme.typography.labelLarge)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -413,9 +417,9 @@ internal fun ReaderSettingsSheet(
             ) {
                 val currentColumnCount = preferences.columnCount ?: ColumnCount.AUTO
                 listOf(
-                    ColumnCount.AUTO to "Auto",
-                    ColumnCount.ONE to "1 Column",
-                    ColumnCount.TWO to "2 Columns"
+                    ColumnCount.AUTO to stringResource(R.string.reader_settings_auto),
+                    ColumnCount.ONE to stringResource(R.string.reader_settings_1_column),
+                    ColumnCount.TWO to stringResource(R.string.reader_settings_2_columns)
                 ).forEach { (count, label) ->
                     FilterChip(
                         selected = currentColumnCount == count,
@@ -428,9 +432,9 @@ internal fun ReaderSettingsSheet(
             }
             Text(
                 text = when (preferences.columnCount ?: ColumnCount.AUTO) {
-                    ColumnCount.AUTO -> "Single column in portrait, dual columns on wide screens or landscape."
-                    ColumnCount.ONE -> "Single column layout across all orientations."
-                    ColumnCount.TWO -> "Two-column side-by-side spread."
+                    ColumnCount.AUTO -> stringResource(R.string.reader_settings_single_column_in_portrait_dual_columns)
+                    ColumnCount.ONE -> stringResource(R.string.reader_settings_single_column_layout_across_all_orientations)
+                    ColumnCount.TWO -> stringResource(R.string.reader_settings_two_column_side_by_side_spread)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -451,7 +455,7 @@ internal fun ReaderSettingsSheet(
                     )
             ) {
                 Text(
-                    "Hyphenation",
+                    stringResource(R.string.reader_settings_hyphenation),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -462,20 +466,20 @@ internal fun ReaderSettingsSheet(
             }
             Text(
                 text = if (preferences.hyphens != false) {
-                    "Words are hyphenated across line breaks to balance text justification."
+                    stringResource(R.string.reader_settings_words_are_hyphenated_across_line_breaks)
                 } else {
-                    "Words are kept intact at line ends without hyphen breaks."
+                    stringResource(R.string.reader_settings_words_are_kept_intact_at_line)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
             )
 
-            Text("Styles", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_styles), style = MaterialTheme.typography.labelLarge)
             Row(modifier = Modifier.padding(top = 8.dp)) {
                 listOf(
-                    StyleMode.PUBLISHER to "Publisher",
-                    StyleMode.CUSTOM to "Custom"
+                    StyleMode.PUBLISHER to stringResource(R.string.book_detail_publisher),
+                    StyleMode.CUSTOM to stringResource(R.string.reader_settings_custom)
                 ).forEach { (mode, label) ->
                     FilterChip(
                         selected = styleModeFor(preferences.publisherStyles) == mode,
@@ -491,8 +495,8 @@ internal fun ReaderSettingsSheet(
             }
             Text(
                 text = when (styleModeFor(preferences.publisherStyles)) {
-                    StyleMode.PUBLISHER -> "The publication's own typography is used."
-                    StyleMode.CUSTOM -> "Your font, line height, and margins are applied."
+                    StyleMode.PUBLISHER -> stringResource(R.string.reader_settings_the_publication_s_own_typography_is)
+                    StyleMode.CUSTOM -> stringResource(R.string.reader_settings_your_font_line_height_and_margins)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -512,7 +516,7 @@ internal fun ReaderSettingsSheet(
                     )
             ) {
                 Text(
-                    "Scroll mode",
+                    stringResource(R.string.reader_settings_scroll_mode),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -523,9 +527,9 @@ internal fun ReaderSettingsSheet(
             }
             Text(
                 text = if (preferences.scroll == true) {
-                    "Content scrolls continuously. Swipe up or down to turn; page-turn taps are inactive."
+                    stringResource(R.string.reader_settings_content_scrolls_continuously_swipe_up_or)
                 } else {
-                    "Content is paginated and tap zones can turn pages."
+                    stringResource(R.string.reader_settings_content_is_paginated_and_tap_zones)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -534,9 +538,9 @@ internal fun ReaderSettingsSheet(
             }
 
             if (tab == ReaderSettingsTab.CONTROLS) {
-            Text("Tap zones", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_tap_zones), style = MaterialTheme.typography.labelLarge)
             Text(
-                "Zone layout",
+                stringResource(R.string.reader_settings_zone_layout),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp)
             )
@@ -554,7 +558,7 @@ internal fun ReaderSettingsSheet(
                         label = { Text(layout.label) },
                         modifier = Modifier
                             .padding(end = Spacing.xs)
-                            .semantics { contentDescription = "Zone layout: ${layout.description}" }
+                            .semantics { contentDescription = stringRes.getString(R.string.reader_settings_zone_layout_2, layout.description.toString()) }
                     )
                 }
             }
@@ -566,7 +570,7 @@ internal fun ReaderSettingsSheet(
             )
 
             TapZoneActionRow(
-                label = "Left zone",
+                label = stringResource(R.string.reader_settings_left_zone),
                 selected = settings.tapZoneConfig.leftZone,
                 onSelect = { action ->
                     onSettingsChange(
@@ -577,7 +581,7 @@ internal fun ReaderSettingsSheet(
                 }
             )
             TapZoneActionRow(
-                label = "Center zone",
+                label = stringResource(R.string.reader_settings_center_zone),
                 selected = settings.tapZoneConfig.centerZone,
                 onSelect = { action ->
                     onSettingsChange(
@@ -588,7 +592,7 @@ internal fun ReaderSettingsSheet(
                 }
             )
             TapZoneActionRow(
-                label = "Right zone",
+                label = stringResource(R.string.reader_settings_right_zone),
                 selected = settings.tapZoneConfig.rightZone,
                 onSelect = { action ->
                     onSettingsChange(
@@ -600,12 +604,12 @@ internal fun ReaderSettingsSheet(
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
 
-            Text("Screen orientation", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_screen_orientation), style = MaterialTheme.typography.labelLarge)
             Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
-                    ReaderOrientation.AUTO to "Auto",
-                    ReaderOrientation.PORTRAIT to "Portrait",
-                    ReaderOrientation.LANDSCAPE to "Landscape"
+                    ReaderOrientation.AUTO to stringResource(R.string.reader_settings_auto),
+                    ReaderOrientation.PORTRAIT to stringResource(R.string.reader_settings_portrait),
+                    ReaderOrientation.LANDSCAPE to stringResource(R.string.reader_settings_landscape)
                 ).forEach { (orient, label) ->
                     FilterChip(
                         selected = settings.orientation == orient,
@@ -617,11 +621,11 @@ internal fun ReaderSettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(Spacing.xs))
-            Text("Page turn animation", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_page_turn_animation), style = MaterialTheme.typography.labelLarge)
             Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
-                    PageTurnAnimation.SLIDE to "Slide",
-                    PageTurnAnimation.NONE to "None"
+                    PageTurnAnimation.SLIDE to stringResource(R.string.reader_settings_slide),
+                    PageTurnAnimation.NONE to stringResource(R.string.opds_none)
                 ).forEach { (animation, label) ->
                     FilterChip(
                         selected = settings.pageTurnAnimation == animation,
@@ -648,7 +652,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Reduce motion",
+                    stringResource(R.string.reader_settings_reduce_motion),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -657,7 +661,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Disable page-turn animations and sheet transitions",
+                stringResource(R.string.reader_settings_disable_page_turn_animations_and_sheet),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -678,7 +682,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Preview footnotes & notes",
+                    stringResource(R.string.reader_settings_preview_footnotes_notes),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -687,7 +691,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Display a popup preview when tapping footnotes instead of jumping to the end of the chapter",
+                stringResource(R.string.reader_settings_display_a_popup_preview_when_tapping),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -708,7 +712,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Full screen",
+                    stringResource(R.string.reader_settings_full_screen),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -717,7 +721,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Hide the status and navigation bars while reading. They return with the reader's controls.",
+                stringResource(R.string.reader_settings_hide_the_status_and_navigation_bars),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -738,7 +742,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Keep screen on",
+                    stringResource(R.string.reader_settings_keep_screen_on),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -747,7 +751,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Prevent screen from timing out while reading",
+                stringResource(R.string.reader_settings_prevent_screen_from_timing_out_while),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -768,7 +772,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Minimal reading HUD",
+                    stringResource(R.string.reader_settings_minimal_reading_hud),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -777,7 +781,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Show chapter and progress subtly when menus are hidden",
+                stringResource(R.string.reader_settings_show_chapter_and_progress_subtly_when),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -798,7 +802,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Haptic feedback",
+                    stringResource(R.string.reader_settings_haptic_feedback),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -807,7 +811,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Subtle vibration when turning pages via edge taps or volume keys",
+                stringResource(R.string.reader_settings_subtle_vibration_when_turning_pages_via),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -828,7 +832,7 @@ internal fun ReaderSettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Volume key navigation",
+                    stringResource(R.string.reader_settings_volume_key_navigation),
                     style = MaterialTheme.typography.labelLarge
                 )
                 Switch(
@@ -837,7 +841,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
             Text(
-                "Turn pages using physical volume buttons when not scrolling",
+                stringResource(R.string.reader_settings_turn_pages_using_physical_volume_buttons),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -859,7 +863,7 @@ internal fun ReaderSettingsSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Invert volume buttons",
+                        stringResource(R.string.reader_settings_invert_volume_buttons),
                         style = MaterialTheme.typography.labelLarge
                     )
                     Switch(
@@ -868,7 +872,7 @@ internal fun ReaderSettingsSheet(
                     )
                 }
                 Text(
-                    "Volume Up turns forward, Volume Down turns back",
+                    stringResource(R.string.reader_settings_volume_up_turns_forward_volume_down),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,6 +65,7 @@ fun BackupRestoreSheet(
     onBackupRestored: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -80,10 +84,10 @@ fun BackupRestoreSheet(
                     val stream = context.contentResolver.openOutputStream(uri, "wt")
                         ?: error("The chosen location could not be opened")
                     stream.use { backupManager.exportBackup(it) }
-                    statusMessage = "Library backup saved successfully."
+                    statusMessage = stringRes.getString(R.string.backup_restore_library_backup_saved_successfully)
                     restoreSummary = null
                 } catch (e: Exception) {
-                    statusMessage = "Export failed: ${e.localizedMessage ?: "Unknown error"}"
+                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, (e.localizedMessage ?: "Unknown error").toString())
                 } finally {
                     isProcessing = false
                 }
@@ -103,9 +107,9 @@ fun BackupRestoreSheet(
                     val summary = stream.use { backupManager.importBackup(it) }
                     restoreSummary = summary
                     onBackupRestored()
-                    statusMessage = "Backup restored successfully."
+                    statusMessage = stringRes.getString(R.string.backup_restore_backup_restored_successfully)
                 } catch (e: Exception) {
-                    statusMessage = "Restore failed: ${e.localizedMessage ?: "Unknown error"}"
+                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, (e.localizedMessage ?: "Unknown error").toString())
                 } finally {
                     isProcessing = false
                 }
@@ -129,7 +133,7 @@ fun BackupRestoreSheet(
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Library Backup & Restore",
+                text = stringResource(R.string.backup_restore_library_backup_restore),
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(Modifier.height(Spacing.xs))
@@ -144,7 +148,7 @@ fun BackupRestoreSheet(
                     modifier = Modifier.size(16.dp) // touch-target-ok: decorative icon
                 )
                 Text(
-                    text = "100% on-device and private. No network needed.",
+                    text = stringResource(R.string.backup_restore_100_on_device_and_private_no),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -184,21 +188,21 @@ fun BackupRestoreSheet(
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         text = buildString {
-                                            append("${summary.booksMatched} ${plural(summary.booksMatched, "book")} matched • ")
-                                            append("${summary.collectionsRestored} ${plural(summary.collectionsRestored, "collection")} restored • ")
+                                            append(stringResource(R.string.backup_restore_matched, summary.booksMatched.toString(), (plural(summary.booksMatched, "book")).toString()))
+                                            append(stringResource(R.string.backup_restore_restored, summary.collectionsRestored.toString(), (plural(summary.collectionsRestored, "collection")).toString()))
                                             append("${summary.bookmarksRestored} ${plural(summary.bookmarksRestored, "bookmark")} • ")
                                             append("${summary.annotationsRestored} ${plural(summary.annotationsRestored, "highlight")}")
 
                                             // Only mention sessions/preferences when the file
                                             // actually carried them, so older backups stay quiet.
                                             if (summary.readingSessionsRestored > 0) {
-                                                append(" • ${summary.readingSessionsRestored} ${plural(summary.readingSessionsRestored, "reading session")} restored")
+                                                append(stringResource(R.string.backup_restore_restored_2, summary.readingSessionsRestored.toString(), (plural(summary.readingSessionsRestored, "reading session")).toString()))
                                             }
                                             if (summary.opdsFeedsRestored > 0) {
-                                                append(" • ${summary.opdsFeedsRestored} ${plural(summary.opdsFeedsRestored, "catalog")} added")
+                                                append(stringResource(R.string.backup_restore_added, summary.opdsFeedsRestored.toString(), (plural(summary.opdsFeedsRestored, "catalog")).toString()))
                                             }
                                             if (summary.preferencesRestored) {
-                                                append(" • settings restored")
+                                                append(stringResource(R.string.backup_restore_settings_restored))
                                             }
                                         },
                                         style = MaterialTheme.typography.bodySmall,
@@ -224,12 +228,12 @@ fun BackupRestoreSheet(
             ) {
                 Column(modifier = Modifier.padding(Spacing.md)) {
                     Text(
-                        text = "Export Backup",
+                        text = stringResource(R.string.backup_restore_export_backup),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        text = "Save collections, tags, series, ratings, reading stats, bookmarks, notes, and app/reader settings (without passwords or tokens) to a portable JSON file. Catalogs with a key in their address are left out.",
+                        text = stringResource(R.string.backup_restore_save_collections_tags_series_ratings_reading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -248,7 +252,7 @@ fun BackupRestoreSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative button icon
                         )
                         Spacer(Modifier.size(Spacing.xs)) // touch-target-ok: layout spacing
-                        Text("Export to file")
+                        Text(stringResource(R.string.backup_restore_export_to_file))
                     }
                 }
             }
@@ -264,12 +268,12 @@ fun BackupRestoreSheet(
             ) {
                 Column(modifier = Modifier.padding(Spacing.md)) {
                     Text(
-                        text = "Restore from Backup",
+                        text = stringResource(R.string.backup_restore_restore_from_backup),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        text = "Merge your tags, shelves, bookmarks, and highlights from a previously exported Leafline JSON backup file.",
+                        text = stringResource(R.string.backup_restore_merge_your_tags_shelves_bookmarks_and),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -289,7 +293,7 @@ fun BackupRestoreSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative button icon
                         )
                         Spacer(Modifier.size(Spacing.xs)) // touch-target-ok: layout spacing
-                        Text("Restore from file")
+                        Text(stringResource(R.string.backup_restore_restore_from_file))
                     }
                 }
             }
@@ -305,7 +309,7 @@ fun BackupRestoreSheet(
                         modifier = Modifier.size(24.dp) // touch-target-ok: progress spinner
                     )
                     Spacer(Modifier.size(Spacing.sm)) // touch-target-ok: layout spacing
-                    Text("Processing backup...", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.backup_restore_processing_backup), style = MaterialTheme.typography.bodyMedium)
                 }
             }
 

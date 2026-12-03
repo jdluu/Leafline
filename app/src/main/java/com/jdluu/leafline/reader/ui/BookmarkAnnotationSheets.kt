@@ -1,5 +1,7 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +100,7 @@ internal fun HighlightTintPickerSheet(
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
             Text(
-                "Choose highlight color",
+                stringResource(R.string.bookmark_annotation_choose_highlight_color),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 12.dp)
             )

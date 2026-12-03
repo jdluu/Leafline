@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +89,7 @@ internal fun BookSearchSheet(
     onRemoveRecentSearch: (String) -> Unit = {},
     onClearRecentSearches: () -> Unit = {}
 ) {
+    val stringRes = LocalResources.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.sheetBelowStatusBar(),
@@ -109,18 +113,18 @@ internal fun BookSearchSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "Search in book",
+                    stringResource(R.string.book_search_search_in_book),
                     style = MaterialTheme.typography.titleMedium
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Close search")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.library_filter_bar_close_search))
                 }
             }
 
             LeaflineTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "Find in this book",
+                placeholder = stringResource(R.string.book_search_find_in_this_book),
                 imeAction = ImeAction.Search,
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -141,7 +145,7 @@ internal fun BookSearchSheet(
                             lastSubmittedQuery = null
                             onClearSearch()
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search query")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.book_search_clear_search_query))
                         }
                     }
                 },
@@ -150,7 +154,7 @@ internal fun BookSearchSheet(
                     .fillMaxWidth()
                     .padding(top = Spacing.xs)
                     .focusRequester(focusRequester)
-                    .semantics { contentDescription = "Search in book" }
+                    .semantics { contentDescription = stringRes.getString(R.string.book_search_search_in_book) }
             )
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -165,7 +169,7 @@ internal fun BookSearchSheet(
                 FilterChip(
                     selected = options.caseSensitive,
                     onClick = { options = options.copy(caseSensitive = !options.caseSensitive) },
-                    label = { Text("Match case") },
+                    label = { Text(stringResource(R.string.book_search_match_case)) },
                     leadingIcon = if (options.caseSensitive) {
                         { Icon(Icons.Default.Check, contentDescription = null) }
                     } else null
@@ -173,7 +177,7 @@ internal fun BookSearchSheet(
                 FilterChip(
                     selected = options.wholeWord,
                     onClick = { options = options.copy(wholeWord = !options.wholeWord) },
-                    label = { Text("Whole word") },
+                    label = { Text(stringResource(R.string.book_search_whole_word)) },
                     leadingIcon = if (options.wholeWord) {
                         { Icon(Icons.Default.Check, contentDescription = null) }
                     } else null
@@ -181,7 +185,7 @@ internal fun BookSearchSheet(
                 FilterChip(
                     selected = options.regex,
                     onClick = { options = options.copy(regex = !options.regex) },
-                    label = { Text("Regex") },
+                    label = { Text(stringResource(R.string.book_search_regex)) },
                     leadingIcon = if (options.regex) {
                         { Icon(Icons.Default.Check, contentDescription = null) }
                     } else null
@@ -198,9 +202,9 @@ internal fun BookSearchSheet(
                         label = {
                             Text(
                                 if (isChapterScoped) {
-                                    "Chapter: ${currentChapterTitle ?: "Current"}"
+                                    stringResource(R.string.book_search_chapter, (currentChapterTitle ?: "Current").toString())
                                 } else {
-                                    "All chapters"
+                                    stringResource(R.string.book_search_all_chapters)
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -261,7 +265,7 @@ internal fun BookSearchSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Search across chapters, footnotes, and text",
+                        stringResource(R.string.book_search_search_across_chapters_footnotes_and_text),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -286,13 +290,13 @@ internal fun BookSearchSheet(
                         modifier = Modifier.size(48.dp) // touch-target-ok: decorative icon
                     )
                     Text(
-                        text = "No matches found for \"$query\"",
+                        text = stringResource(R.string.book_search_no_matches_found_for, query.toString()),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Check spelling or adjust search filters",
+                        text = stringResource(R.string.book_search_check_spelling_or_adjust_search_filters),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -317,6 +321,7 @@ internal fun BookSearchSheet(
 
 @Composable
 internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modifier) {
+    val stringRes = LocalResources.current
     when (val status = state.status) {
         is BookSearchStatus.Idle -> Unit
         is BookSearchStatus.Searching -> Row(
@@ -327,11 +332,11 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 2.dp)
-                    .semantics { contentDescription = "Searching" }
+                    .semantics { contentDescription = stringRes.getString(R.string.book_search_searching) }
             )
         }
         is BookSearchStatus.Completed -> Text(
-            text = if (status.resultCount == 0) "No matches found" else matchCountLabel(status.resultCount),
+            text = if (status.resultCount == 0) stringResource(R.string.book_search_no_matches_found) else matchCountLabel(status.resultCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -359,7 +364,7 @@ internal fun SearchResultRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(onClickLabel = "Open search result", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.book_search_open_search_result), onClick = onClick)
             .semantics(mergeDescendants = true) {}
     ) {
         Column(

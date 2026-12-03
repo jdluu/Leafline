@@ -1,5 +1,7 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +74,7 @@ internal fun SyncConflictSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
-            Text("Progress sync", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.reader_utility_progress_sync), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(Spacing.sm))
 
             Row(
@@ -80,14 +82,14 @@ internal fun SyncConflictSheet(
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Local", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.reader_utility_local), style = MaterialTheme.typography.labelMedium)
                     Text(
                         text = conflict.localPercentage?.let { "%.0f%%".format(it) } ?: "—",
                         style = MaterialTheme.typography.headlineMedium
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Remote", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.reader_utility_remote), style = MaterialTheme.typography.labelMedium)
                     Text(
                         text = conflict.remotePercentage?.let { "%.0f%%".format(it) } ?: "—",
                         style = MaterialTheme.typography.headlineMedium,
@@ -99,10 +101,10 @@ internal fun SyncConflictSheet(
             Spacer(Modifier.height(Padding.compact))
 
             if (conflict.remoteDevice != null) {
-                MetadataRow("Device", conflict.remoteDevice)
+                MetadataRow(stringResource(R.string.reader_utility_device), conflict.remoteDevice)
             }
             conflict.remoteTimestamp?.let { ts ->
-                MetadataRow("Last synced", formatEpochMillis(ts))
+                MetadataRow(stringResource(R.string.reader_utility_last_synced), formatEpochMillis(ts))
             }
 
             Spacer(Modifier.height(20.dp))
@@ -114,11 +116,11 @@ internal fun SyncConflictSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
-                ) { Text("Stay") }
+                ) { Text(stringResource(R.string.reader_utility_stay)) }
                 Button(
                     onClick = onJump,
                     modifier = Modifier.weight(1f)
-                ) { Text("Jump to remote") }
+                ) { Text(stringResource(R.string.reader_utility_jump_to_remote)) }
             }
 
             Spacer(Modifier.height(Spacing.sm))
@@ -180,16 +182,16 @@ internal fun TtsSleepTimerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Sleep timer",
+                    text = stringResource(R.string.reader_utility_sleep_timer),
                     style = MaterialTheme.typography.titleMedium
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Close sleep timer")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.reader_utility_close_sleep_timer))
                 }
             }
 
             Text(
-                text = "Automatically pause reading aloud",
+                text = stringResource(R.string.reader_utility_automatically_pause_reading_aloud),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -214,10 +216,10 @@ internal fun TtsSleepTimerSheet(
                         Text(
                             text = when {
                                 currentState.option == TtsSleepOption.END_OF_CHAPTER -> {
-                                    "Pausing at the end of the chapter"
+                                    stringResource(R.string.reader_utility_pausing_at_the_end_of_the)
                                 }
                                 else -> {
-                                    "Time remaining: ${formatSleepTimerLabel(currentState)}"
+                                    stringResource(R.string.reader_utility_time_remaining, (formatSleepTimerLabel(currentState)).toString())
                                 }
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -230,14 +232,14 @@ internal fun TtsSleepTimerSheet(
             Spacer(modifier = Modifier.height(Spacing.xs))
 
             val options = listOf(
-                TtsSleepOption.OFF to ("Off" to "Do not pause automatically"),
-                TtsSleepOption.MINUTES_5 to ("5 minutes" to "Pause after 5 minutes of reading"),
-                TtsSleepOption.MINUTES_10 to ("10 minutes" to "Pause after 10 minutes of reading"),
-                TtsSleepOption.MINUTES_15 to ("15 minutes" to "Pause after 15 minutes of reading"),
-                TtsSleepOption.MINUTES_30 to ("30 minutes" to "Pause after 30 minutes of reading"),
-                TtsSleepOption.MINUTES_45 to ("45 minutes" to "Pause after 45 minutes of reading"),
-                TtsSleepOption.MINUTES_60 to ("60 minutes" to "Pause after 60 minutes of reading"),
-                TtsSleepOption.END_OF_CHAPTER to ("End of chapter" to "Pause when current chapter ends")
+                TtsSleepOption.OFF to (stringResource(R.string.reader_utility_off) to stringResource(R.string.reader_utility_do_not_pause_automatically)),
+                TtsSleepOption.MINUTES_5 to (stringResource(R.string.reader_utility_5_minutes) to stringResource(R.string.reader_utility_pause_after_5_minutes_of_reading)),
+                TtsSleepOption.MINUTES_10 to (stringResource(R.string.reader_utility_10_minutes) to stringResource(R.string.reader_utility_pause_after_10_minutes_of_reading)),
+                TtsSleepOption.MINUTES_15 to (stringResource(R.string.reader_utility_15_minutes) to stringResource(R.string.reader_utility_pause_after_15_minutes_of_reading)),
+                TtsSleepOption.MINUTES_30 to (stringResource(R.string.reader_utility_30_minutes) to stringResource(R.string.reader_utility_pause_after_30_minutes_of_reading)),
+                TtsSleepOption.MINUTES_45 to (stringResource(R.string.reader_utility_45_minutes) to stringResource(R.string.reader_utility_pause_after_45_minutes_of_reading)),
+                TtsSleepOption.MINUTES_60 to (stringResource(R.string.reader_utility_60_minutes) to stringResource(R.string.reader_utility_pause_after_60_minutes_of_reading)),
+                TtsSleepOption.END_OF_CHAPTER to (stringResource(R.string.reader_utility_end_of_chapter) to stringResource(R.string.reader_utility_pause_when_current_chapter_ends))
             )
 
             options.forEach { (option, labels) ->
@@ -326,7 +328,7 @@ internal fun FootnotePreviewSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Dismiss footnote preview"
+                        contentDescription = stringResource(R.string.reader_utility_dismiss_footnote_preview)
                     )
                 }
             }
@@ -358,7 +360,7 @@ internal fun FootnotePreviewSheet(
                         .defaultMinSize(minHeight = 48.dp)
                         .padding(end = Spacing.xs)
                 ) {
-                    Text("Close")
+                    Text(stringResource(R.string.notes_export_close))
                 }
                 if (footnote.targetLocatorJson != null) {
                     FilledTonalButton(
@@ -376,7 +378,7 @@ internal fun FootnotePreviewSheet(
                                 .size(18.dp) // touch-target-ok: non-interactive icon inside button
                                 .padding(end = 4.dp)
                         )
-                        Text("Jump to note")
+                        Text(stringResource(R.string.reader_utility_jump_to_note))
                     }
                 }
             }

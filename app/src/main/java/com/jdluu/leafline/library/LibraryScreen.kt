@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +70,7 @@ fun LibraryScreen(
     onBackupRestored: () -> Unit = {},
     onOpenBook: (LibraryBook) -> Unit
 ) {
+    val stringRes = LocalResources.current
     val books by viewModel.sortedBooks.collectAsStateWithLifecycle()
     // Unfiltered count: filters over an empty library are noise, and the empty state
     // already carries the import action.
@@ -198,9 +202,9 @@ fun LibraryScreen(
 
             val sectionTitle = when {
                 selectedCollection != null ->
-                    collections.firstOrNull { it.id == selectedCollection }?.name ?: "Collection"
+                    collections.firstOrNull { it.id == selectedCollection }?.name ?: stringResource(R.string.library_collection)
                 readingStatusFilter != null -> readingStatusFilter!!.displayName
-                else -> "All books"
+                else -> stringResource(R.string.library_all_books)
             }
 
             if (!libraryIsEmpty) {
@@ -251,51 +255,51 @@ fun LibraryScreen(
                     // gone the filter bar hides, so without an action here the reader is left
                     // staring at a reason with no way out of it.
                     activeFilterCount > 1 -> LeaflineEmptyState(
-                        title = "No books match these filters",
-                        body = "Try clearing filters to see your library",
-                        actionLabel = "Clear all filters",
+                        title = stringResource(R.string.library_no_books_match_these_filters),
+                        body = stringResource(R.string.library_try_clearing_filters_to_see_your),
+                        actionLabel = stringResource(R.string.library_clear_all_filters),
                         onAction = {
                             viewModel.clearAllFilters()
                             setSearchActive(false)
                         }
                     )
                     query.isNotBlank() -> LeaflineEmptyState(
-                        title = "No books match",
-                        body = "Try a different search term",
-                        actionLabel = "Clear search",
+                        title = stringResource(R.string.library_no_books_match),
+                        body = stringResource(R.string.library_try_a_different_search_term),
+                        actionLabel = stringResource(R.string.library_clear_search),
                         onAction = {
                             viewModel.setQuery("")
                             setSearchActive(false)
                         }
                     )
                     selectedCollection != null -> LeaflineEmptyState(
-                        title = "Collection is empty",
-                        body = "Books added to this collection will appear here",
-                        actionLabel = "Show all books",
+                        title = stringResource(R.string.library_collection_is_empty),
+                        body = stringResource(R.string.library_books_added_to_this_collection_will),
+                        actionLabel = stringResource(R.string.library_show_all_books),
                         onAction = { viewModel.selectCollection(null) }
                     )
                     readingStatusFilter != null -> LeaflineEmptyState(
-                        title = "No books with this status",
-                        body = "Status filter: ${readingStatusFilter!!.displayName}",
-                        actionLabel = "Clear filter",
+                        title = stringResource(R.string.library_no_books_with_this_status),
+                        body = stringResource(R.string.library_status_filter, (readingStatusFilter!!.displayName).toString()),
+                        actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setReadingStatusFilter(null) }
                     )
                     progressFilter != ProgressFilter.ALL -> LeaflineEmptyState(
-                        title = "No books in this range",
-                        body = "Progress filter: ${progressFilter.displayName}",
-                        actionLabel = "Clear filter",
+                        title = stringResource(R.string.library_no_books_in_this_range),
+                        body = stringResource(R.string.library_progress_filter, progressFilter.displayName.toString()),
+                        actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setProgressFilter(ProgressFilter.ALL) }
                     )
                     selectedTag != null -> LeaflineEmptyState(
-                        title = "No books with this tag",
-                        body = "Tag filter: $selectedTag",
-                        actionLabel = "Clear filter",
+                        title = stringResource(R.string.library_no_books_with_this_tag),
+                        body = stringRes.getString(R.string.library_tag_filter, selectedTag.toString()),
+                        actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.selectTag(null) }
                     )
                     else -> LeaflineEmptyState(
-                        title = "Your library awaits",
-                        body = "Import an EPUB to start reading. Folder scanning lives in the menu.",
-                        actionLabel = "Import EPUB",
+                        title = stringResource(R.string.library_your_library_awaits),
+                        body = stringResource(R.string.library_import_an_epub_to_start_reading),
+                        actionLabel = stringResource(R.string.library_import_epub),
                         onAction = onImportEpub
                     )
                 }
@@ -429,7 +433,7 @@ fun LibraryScreen(
                     .align(Alignment.BottomEnd)
                     .padding(Padding.screen)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Import EPUB")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.library_import_epub))
             }
         }
     }
@@ -638,7 +642,7 @@ private fun ContinueReadingSection(
 ) {
     Column(modifier = Modifier.padding(top = Spacing.xs)) {
         Text(
-            "Continue reading",
+            stringResource(R.string.library_book_cards_continue_reading),
             style = MaterialTheme.typography.titleMedium
         )
         LazyRow(

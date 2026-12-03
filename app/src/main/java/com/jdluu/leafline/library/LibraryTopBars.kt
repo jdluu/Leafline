@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -70,17 +72,17 @@ internal fun LibrarySelectionTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onExitSelection) {
-                Icon(Icons.Default.Close, contentDescription = "Exit selection")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.library_top_exit_selection))
             }
         },
         actions = {
             IconButton(onClick = onToggleSelectAll) {
-                Icon(Icons.Default.SelectAll, contentDescription = "Select or deselect all")
+                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.library_top_select_or_deselect_all))
             }
             if (selectedCount > 0) {
                 Box {
                     IconButton(onClick = { showBatchStatusMenu = true }) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = "Set reading status")
+                        Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.library_top_set_reading_status))
                     }
                     DropdownMenu(
                         expanded = showBatchStatusMenu,
@@ -99,19 +101,19 @@ internal fun LibrarySelectionTopBar(
                 }
                 if (hasCollections) {
                     IconButton(onClick = onOpenBatchCollection) {
-                        Icon(Icons.Default.CollectionsBookmark, contentDescription = "Add selected to collection")
+                        Icon(Icons.Default.CollectionsBookmark, contentDescription = stringResource(R.string.library_top_add_selected_to_collection))
                     }
                 }
                 Box {
                     IconButton(onClick = { showSelectionOverflow = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More bulk actions")
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.library_top_more_bulk_actions))
                     }
                     DropdownMenu(
                         expanded = showSelectionOverflow,
                         onDismissRequest = { showSelectionOverflow = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Edit tags") },
+                            text = { Text(stringResource(R.string.library_top_edit_tags)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null) },
                             onClick = {
                                 showSelectionOverflow = false
@@ -120,7 +122,7 @@ internal fun LibrarySelectionTopBar(
                         )
                         if (hasExporter) {
                             DropdownMenuItem(
-                                text = { Text("Export notes") },
+                                text = { Text(stringResource(R.string.library_top_export_notes)) },
                                 leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
                                 onClick = {
                                     showSelectionOverflow = false
@@ -129,7 +131,7 @@ internal fun LibrarySelectionTopBar(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Delete books") },
+                            text = { Text(stringResource(R.string.library_top_delete_books)) },
                             leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                             onClick = {
                                 showSelectionOverflow = false
@@ -170,7 +172,7 @@ internal fun LibraryMainTopBar(
                         .padding(end = 4.dp)
                 )
                 Text(
-                    "Leafline",
+                    stringResource(R.string.library_top_leafline),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -178,7 +180,7 @@ internal fun LibraryMainTopBar(
         },
         actions = {
             IconButton(onClick = onToggleSearch) {
-                Icon(Icons.Default.Search, contentDescription = "Search library")
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.library_top_search_library))
             }
             // A progress filter hides books, and the sheet is the only place it is
             // shown, so the button itself has to say when one is on: the accent tint
@@ -188,9 +190,9 @@ internal fun LibraryMainTopBar(
                 Icon(
                     Icons.AutoMirrored.Filled.Sort,
                     contentDescription = if (progressFilterActive) {
-                        "Sort and filter library. Progress filter: ${progressFilter.displayName}"
+                        stringResource(R.string.library_top_sort_and_filter_library_progress_filter, progressFilter.displayName.toString())
                     } else {
-                        "Sort and filter library"
+                        stringResource(R.string.library_top_sort_and_filter_library)
                     },
                     tint = if (progressFilterActive) {
                         MaterialTheme.colorScheme.primary
@@ -202,20 +204,20 @@ internal fun LibraryMainTopBar(
             IconButton(onClick = onToggleLayout) {
                 Icon(
                     imageVector = if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = if (layout == LibraryLayout.GRID) "Switch to list view" else "Switch to grid view"
+                    contentDescription = if (layout == LibraryLayout.GRID) stringResource(R.string.library_top_switch_to_list_view) else stringResource(R.string.library_top_switch_to_grid_view)
                 )
             }
             Box {
                 var overflowMenuExpanded by remember { mutableStateOf(false) }
                 IconButton(onClick = { overflowMenuExpanded = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.library_top_more_options))
                 }
                 DropdownMenu(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Select books") },
+                        text = { Text(stringResource(R.string.library_top_select_books)) },
                         leadingIcon = { Icon(Icons.Default.Checklist, contentDescription = null) },
                         onClick = {
                             overflowMenuExpanded = false
@@ -223,7 +225,7 @@ internal fun LibraryMainTopBar(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Reading insights") },
+                        text = { Text(stringResource(R.string.library_top_reading_insights)) },
                         leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
                         onClick = {
                             overflowMenuExpanded = false
@@ -231,7 +233,7 @@ internal fun LibraryMainTopBar(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Collections") },
+                        text = { Text(stringResource(R.string.library_collections)) },
                         leadingIcon = { Icon(Icons.Default.CollectionsBookmark, contentDescription = null) },
                         onClick = {
                             overflowMenuExpanded = false
@@ -240,7 +242,7 @@ internal fun LibraryMainTopBar(
                     )
                     if (hasBackupManager) {
                         DropdownMenuItem(
-                            text = { Text("Backup & restore") },
+                            text = { Text(stringResource(R.string.library_top_backup_restore)) },
                             leadingIcon = { Icon(Icons.Default.SaveAlt, contentDescription = null) },
                             onClick = {
                                 overflowMenuExpanded = false
@@ -249,7 +251,7 @@ internal fun LibraryMainTopBar(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Manage folders") },
+                        text = { Text(stringResource(R.string.library_top_manage_folders)) },
                         leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
                         onClick = {
                             overflowMenuExpanded = false

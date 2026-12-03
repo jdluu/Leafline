@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -66,6 +69,7 @@ fun BookListRow(
     onRemoveFromCollection: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     val reduceMotion = rememberReduceMotion()
     var showCollectionPicker by remember { mutableStateOf(false) }
     val percent = remember(book.lastLocatorJson) {
@@ -77,9 +81,9 @@ fun BookListRow(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClickLabel = if (selectionMode) "Toggle selection" else "Open book",
+                onClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_detail_open_book),
                 onClick = onClick,
-                onLongClickLabel = if (selectionMode) "Toggle selection" else "Book details",
+                onLongClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_list_row_book_details),
                 onLongClick = onLongClick
             )
     ) {
@@ -210,7 +214,7 @@ fun BookListRow(
                 IconButton(
                     onClick = onClick,
                     modifier = Modifier.semantics {
-                        contentDescription = if (isSelected) "Selected" else "Not selected"
+                        contentDescription = if (isSelected) stringRes.getString(R.string.book_list_row_selected) else stringRes.getString(R.string.book_list_row_not_selected)
                     }
                 ) {
                     Icon(
@@ -223,7 +227,7 @@ fun BookListRow(
                 IconButton(
                     onClick = { showCollectionPicker = true },
                     modifier = Modifier.semantics {
-                        contentDescription = "Manage collections for ${book.title}"
+                        contentDescription = stringRes.getString(R.string.book_list_row_manage_collections_for, book.title.toString())
                     }
                 ) {
                     Icon(

@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -87,6 +90,7 @@ internal fun ReadingInsightsSheet(
     viewModel: LibraryViewModel,
     onDismiss: () -> Unit
 ) {
+    val stringRes = LocalResources.current
     val readingGoals by viewModel.readingGoals.collectAsState()
     val allBooks by viewModel.books.collectAsState()
     val finishedBooksCount = remember(allBooks) { allBooks.count { it.readingStatus == ReadingStatus.FINISHED } }
@@ -115,12 +119,12 @@ internal fun ReadingInsightsSheet(
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Reading Insights",
+                text = stringResource(R.string.reading_insights_reading_insights),
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = "100% private and on-device. No analytics or tracking.",
+                text = stringResource(R.string.reading_insights_100_private_and_on_device_no),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -135,7 +139,7 @@ internal fun ReadingInsightsSheet(
             ) {
                 Column(modifier = Modifier.padding(Spacing.md)) {
                     Text(
-                        text = "Today",
+                        text = stringResource(R.string.reading_insights_today),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(Modifier.height(Spacing.xs))
@@ -146,12 +150,12 @@ internal fun ReadingInsightsSheet(
                         ) {
                             InsightMetric(
                                 value = formatReadingDuration(todayStats.activeDurationMillis),
-                                label = "Time read",
+                                label = stringResource(R.string.book_detail_time_read),
                                 modifier = Modifier.weight(1f)
                             )
                             InsightMetric(
                                 value = "${todayStats.sessionCount}",
-                                label = "Sessions",
+                                label = stringResource(R.string.book_detail_sessions),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -161,7 +165,7 @@ internal fun ReadingInsightsSheet(
                         ) {
                             InsightMetric(
                                 value = "${todayStats.booksOpened}",
-                                label = "Books opened",
+                                label = stringResource(R.string.reading_insights_books_opened),
                                 modifier = Modifier.weight(1f)
                             )
                             InsightMetric(
@@ -172,7 +176,7 @@ internal fun ReadingInsightsSheet(
                                         0L
                                     }
                                 ),
-                                label = "Avg session",
+                                label = stringResource(R.string.reading_insights_avg_session),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -204,14 +208,14 @@ internal fun ReadingInsightsSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Reading Goals",
+                            text = stringResource(R.string.reading_insights_reading_goals),
                             style = MaterialTheme.typography.titleMedium
                         )
                         TextButton(
                             onClick = { showEditGoalsDialog = true },
                             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
-                            Text("Edit")
+                            Text(stringResource(R.string.book_detail_edit))
                         }
                     }
 
@@ -224,12 +228,12 @@ internal fun ReadingInsightsSheet(
                     ) {
                         Column {
                             Text(
-                                text = "Daily reading target",
+                                text = stringResource(R.string.reading_insights_daily_reading_target),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "$todayMinutes / $dailyTarget min",
+                                text = stringResource(R.string.reading_insights_min, todayMinutes.toString(), dailyTarget.toString()),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -241,7 +245,7 @@ internal fun ReadingInsightsSheet(
                                 modifier = Modifier.padding(vertical = Spacing.xs)
                             ) {
                                 Text(
-                                    text = "Goal met! 🎉",
+                                    text = stringResource(R.string.reading_insights_goal_met),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp)
@@ -275,12 +279,12 @@ internal fun ReadingInsightsSheet(
                     ) {
                         Column {
                             Text(
-                                text = "Books finished target",
+                                text = stringResource(R.string.reading_insights_books_finished_target),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "$finishedBooksCount / $booksTarget books",
+                                text = stringResource(R.string.reading_insights_books, finishedBooksCount.toString(), booksTarget.toString()),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -292,7 +296,7 @@ internal fun ReadingInsightsSheet(
                                 modifier = Modifier.padding(vertical = Spacing.xs)
                             ) {
                                 Text(
-                                    text = "Goal met! 🏆",
+                                    text = stringResource(R.string.reading_insights_goal_met_2),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp)
@@ -322,12 +326,12 @@ internal fun ReadingInsightsSheet(
             Spacer(Modifier.height(Spacing.md))
 
             Text(
-                text = "Past 7 Days",
+                text = stringResource(R.string.reading_insights_past_7_days),
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = "Total: ${formatReadingDuration(pastSevenDaysStats.activeDurationMillis)} across ${pastSevenDaysStats.sessionCount} sessions",
+                text = stringResource(R.string.reading_insights_total_across_sessions, (formatReadingDuration(pastSevenDaysStats.activeDurationMillis)).toString(), pastSevenDaysStats.sessionCount.toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -366,7 +370,7 @@ internal fun ReadingInsightsSheet(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "${formatReadingDuration(selectedAgg.activeDurationMillis)} • ${selectedAgg.sessionCount} session${if (selectedAgg.sessionCount == 1) "" else "s"}",
+                                    text = stringResource(R.string.reading_insights_session, (formatReadingDuration(selectedAgg.activeDurationMillis)).toString(), selectedAgg.sessionCount.toString(), (if (selectedAgg.sessionCount == 1) "" else "s").toString()),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -407,7 +411,7 @@ internal fun ReadingInsightsSheet(
                             }
                             .padding(vertical = 4.dp)
                             .semantics {
-                                contentDescription = "$dayLabel: ${agg.activeMinutes} minutes, ${agg.sessionCount} sessions"
+                                contentDescription = stringRes.getString(R.string.reading_insights_minutes_sessions, dayLabel.toString(), agg.activeMinutes.toString(), agg.sessionCount.toString())
                             }
                     ) {
                         Text(
@@ -450,7 +454,7 @@ internal fun ReadingInsightsSheet(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Close")
+                Text(stringResource(R.string.notes_export_close))
             }
         }
 
@@ -486,7 +490,7 @@ private fun EditReadingGoalsDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Edit Reading Goals",
+                text = stringResource(R.string.reading_insights_edit_reading_goals),
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -498,7 +502,7 @@ private fun EditReadingGoalsDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Text(
-                    text = "Set your personal reading targets. All goals and stats remain entirely private on your device.",
+                    text = stringResource(R.string.reading_insights_set_your_personal_reading_targets_all),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -506,7 +510,7 @@ private fun EditReadingGoalsDialog(
                 LeaflineTextField(
                     value = dailyMinutesText,
                     onValueChange = { dailyMinutesText = it.filter { ch -> ch.isDigit() } },
-                    label = "Daily target (minutes)",
+                    label = stringResource(R.string.reading_insights_daily_target_minutes),
                     keyboardType = KeyboardType.Number,
                     isError = parsedDailyMinutes == null || parsedDailyMinutes <= 0
                 )
@@ -531,7 +535,7 @@ private fun EditReadingGoalsDialog(
                 LeaflineTextField(
                     value = booksTargetText,
                     onValueChange = { booksTargetText = it.filter { ch -> ch.isDigit() } },
-                    label = "Books target",
+                    label = stringResource(R.string.reading_insights_books_target),
                     keyboardType = KeyboardType.Number,
                     isError = parsedBooksTarget == null || parsedBooksTarget <= 0
                 )
@@ -563,7 +567,7 @@ private fun EditReadingGoalsDialog(
                 enabled = isValid,
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             ) {
-                Text("Save")
+                Text(stringResource(R.string.notes_export_save))
             }
         },
         dismissButton = {
@@ -571,7 +575,7 @@ private fun EditReadingGoalsDialog(
                 onClick = onDismiss,
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             ) {
-                Text("Cancel")
+                Text(stringResource(R.string.book_detail_cancel))
             }
         }
     )
