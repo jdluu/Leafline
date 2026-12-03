@@ -45,6 +45,7 @@ import com.jdluu.leafline.reader.tts.TtsSleepState
 import com.jdluu.leafline.reader.tts.formatSleepTimerLabel
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,6 +68,7 @@ internal fun SyncConflictSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
@@ -163,6 +165,7 @@ internal fun TtsSleepTimerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
@@ -291,6 +294,7 @@ internal fun FootnotePreviewSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(

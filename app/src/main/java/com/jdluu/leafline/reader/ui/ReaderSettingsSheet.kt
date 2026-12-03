@@ -70,6 +70,7 @@ import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.reader.withStyleMode
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.ColumnCount
 import org.readium.r2.navigator.preferences.FontFamily
@@ -100,6 +101,7 @@ internal fun ReaderSettingsSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         // Opens at half height so the page stays visible above the sheet and every
         // change shows on the text as it is made; drag up for the whole sheet.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)

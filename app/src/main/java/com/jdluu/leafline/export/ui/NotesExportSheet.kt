@@ -63,6 +63,7 @@ import com.jdluu.leafline.export.NotesExporter
 import com.jdluu.leafline.export.SingleExportResult
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.launch
 
 /**
@@ -153,6 +154,7 @@ fun NotesExportSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = sheetState,
         dragHandle = null
     ) {

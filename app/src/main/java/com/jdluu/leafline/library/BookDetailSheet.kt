@@ -79,6 +79,7 @@ import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.text.DateFormat
 import java.util.Date
 
@@ -138,6 +139,7 @@ internal fun BookDetailSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(

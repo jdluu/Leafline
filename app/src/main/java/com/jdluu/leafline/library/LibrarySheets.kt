@@ -67,6 +67,7 @@ import com.jdluu.leafline.library.rescan.RescanSummary
 import com.jdluu.leafline.theme.IconSize
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 
 /**
  * Loading surface shown until the library store has produced its first book
@@ -97,6 +98,7 @@ internal fun CollectionManagementSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
@@ -193,6 +195,7 @@ internal fun LibraryFoldersSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
@@ -426,6 +429,7 @@ internal fun BookCollectionPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
@@ -487,6 +491,7 @@ internal fun LibrarySortSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = sheetState,
         dragHandle = null
     ) {

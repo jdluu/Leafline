@@ -403,6 +403,33 @@ class AccessibilitySemanticsTest {
     }
 
     @Test
+    fun readerSettings_tabsRespondAfterDraggingTheSheetOpen() {
+        launchReader(showToolbar = true)
+        checkNotNull(
+            uiDevice.wait(Until.findObject(By.desc("Reader settings")), 10000L)
+        ) { "Reader settings button should be visible in toolbar" }.click()
+        val handle = checkNotNull(
+            uiDevice.wait(Until.findObject(By.desc("Drag handle")), 5000L)
+        ) { "Reader settings sheet should show its drag handle" }
+        uiDevice.waitForIdle()
+
+        // A finger drag, not the expand action: only a drag left the sheet swallowing taps.
+        val start = handle.visibleCenter
+        uiDevice.swipe(start.x, start.y, start.x, uiDevice.displayHeight / 10, 40)
+        uiDevice.waitForIdle()
+        assertTrue(
+            "The drag should have moved the sheet up from y=${start.y}",
+            checkNotNull(uiDevice.findObject(By.desc("Drag handle"))).visibleCenter.y < start.y / 2
+        )
+
+        uiDevice.findObject(By.text("Controls")).click()
+        assertTrue(
+            "Controls tab should open after dragging the sheet. Dump:\n${dumpActiveWindow()}",
+            uiDevice.wait(Until.hasObject(By.text("Tap zones")), 5000L)
+        )
+    }
+
+    @Test
     fun readerSearch_hasContentDescription() {
         launchReader(showToolbar = true)
 

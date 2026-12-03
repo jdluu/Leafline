@@ -55,6 +55,7 @@ import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.time.LocalDate
 
 @Composable
@@ -104,6 +105,7 @@ internal fun ReadingInsightsSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(

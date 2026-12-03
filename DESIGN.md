@@ -236,6 +236,7 @@ These are non-negotiable, same as the quality bar for the app:
   the exception: it opens at half height so the page stays visible behind a
   change, holds no action row, and pins its Text, Layout, and Controls tabs
   above the scrolling content.
+  Every sheet stops below the status bar through `sheetBelowStatusBar()`.
 - Library grid. Covers sit on the page without a card frame, 1dp
   `outlineVariant` edge, 2dp primary when selected. Columns follow width:
   two under 360dp, then three, four, or five, one fewer above font scale 1.15.

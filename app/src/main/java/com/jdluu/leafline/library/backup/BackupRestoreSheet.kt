@@ -48,6 +48,7 @@ import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.rememberReduceMotion
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -116,7 +117,7 @@ fun BackupRestoreSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = modifier
+        modifier = modifier.sheetBelowStatusBar()
     ) {
         Column(
             modifier = Modifier
