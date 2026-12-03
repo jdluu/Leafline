@@ -65,8 +65,11 @@ class ReaderChapterControlsTest {
     }
 
     private fun inReader(block: () -> Unit) {
-        ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use {
-            assertTrue(uiDevice.wait(Until.hasObject(By.textContains("The cover page")), 20000L))
+        ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
+            val opened = ReaderTestHelper.waitUntil(20000L) {
+                ReaderTestHelper.askPage(reader, "document.body.textContent").orEmpty().contains("The cover page")
+            }
+            assertTrue("The book should open on its cover page", opened)
             block()
         }
     }
