@@ -59,8 +59,18 @@ class ReaderViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 currentLocation = locator,
-                currentLocatorJson = locatorJson
+                currentLocatorJson = locatorJson,
+                // Another file has its own anchors.
+                activeTocFragment = it.activeTocFragment
+                    .takeIf { _ -> locator?.href == it.currentLocation?.href }
             )
+        }
+    }
+
+    /** [fragment] is the answer for [href]; it is dropped if the reader has moved on. */
+    fun setActiveTocFragment(href: String, fragment: String) {
+        _uiState.update {
+            if (it.currentChapterHref == href) it.copy(activeTocFragment = fragment) else it
         }
     }
 

@@ -72,7 +72,6 @@ import com.jdluu.leafline.reader.BRIGHTNESS_MAX
 import com.jdluu.leafline.reader.BRIGHTNESS_MIN
 import com.jdluu.leafline.reader.MinimalHudMode
 import com.jdluu.leafline.reader.clampBrightness
-import com.jdluu.leafline.reader.navigation.ReaderScrubberHelper
 import com.jdluu.leafline.reader.tts.ReaderTtsState
 import com.jdluu.leafline.reader.tts.TtsSleepState
 import com.jdluu.leafline.reader.tts.formatSleepTimerLabel
@@ -521,19 +520,23 @@ internal fun matchesChapter(linkHref: String, currentHref: String?): Boolean {
  *
  * Many EPUBs (every Project Gutenberg book, for one) keep several chapters in one
  * file and address them by fragment. Matching on the file alone marked every chapter
- * in that file as current. Among entries for the current file, prefer the one whose
- * title matches the locator's title, which Readium derives from the contents, and
- * otherwise the first.
+ * in that file as current. Among entries for the current file, prefer the one at
+ * [activeFragment], the anchor the visible page has reached, then the one whose title
+ * matches the locator's title, and otherwise the first.
  *
  * @param entries each contents entry's href and title, in reading order.
  */
 internal fun resolveActiveTocIndex(
     entries: List<Pair<String, String?>>,
     currentHref: String?,
-    currentTitle: String?
+    currentTitle: String?,
+    activeFragment: String? = null
 ): Int {
     val candidates = entries.indices.filter { matchesChapter(entries[it].first, currentHref) }
     if (candidates.size <= 1) return candidates.firstOrNull() ?: -1
+    if (!activeFragment.isNullOrEmpty()) {
+        candidates.firstOrNull { entries[it].first.substringAfter('#', "") == activeFragment }?.let { return it }
+    }
     val title = currentTitle?.trim()?.takeIf { it.isNotEmpty() }
     return candidates.firstOrNull { entries[it].second?.trim() == title } ?: candidates.first()
 }
@@ -614,7 +617,6 @@ internal fun ReaderBottomBar(
     currentLocatorJson: String?,
     readingPace: ReadingPace = ReadingPace.NONE,
     currentChapterTitle: String? = null,
-    chapterTitles: List<String> = emptyList(),
     canSkipPreviousChapter: Boolean = false,
     canSkipNextChapter: Boolean = false,
     onPreviousChapter: () -> Unit = {},
@@ -665,7 +667,7 @@ internal fun ReaderBottomBar(
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
                         Text(
-                            text = ReaderScrubberHelper.resolveScrubberPreview(activePercent, chapterTitles),
+                            text = "${activePercent.roundToInt()}%",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,

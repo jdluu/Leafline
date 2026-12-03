@@ -62,7 +62,7 @@ import com.jdluu.leafline.reader.footnotes.FootnoteResolver
 import com.jdluu.leafline.reader.navigation.HardwareKeyNavigator
 import com.jdluu.leafline.reader.navigation.NavigationHistoryManager
 import com.jdluu.leafline.reader.navigation.PageNavigationDirection
-import com.jdluu.leafline.reader.navigation.ReaderScrubberHelper
+import com.jdluu.leafline.reader.navigation.ActiveTocFragment
 import com.jdluu.leafline.reader.navigation.TapZoneHandler
 import com.jdluu.leafline.reader.search.BookSearchResult
 import com.jdluu.leafline.reader.search.BookSearchStatus
@@ -156,6 +156,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private val TTS_UTTERANCE_TINT = 0x55E65100.toInt()
 
         const val EXTRA_SHOW_TOOLBAR = "extra_show_toolbar"
+        private const val TOC_FRAGMENT_ATTEMPTS = 10
+        private const val TOC_FRAGMENT_RETRY_MILLIS = 200L
 
         /** Where the reader is offered to mark the book finished. */
         private const val FINISH_OFFER_PROGRESSION = 0.98
@@ -199,9 +201,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
     private var ttsMediaSessionManager: TtsMediaSessionManager? = null
 
-    /** Description handed to [onJumpToLocator] by the next programmatic navigation. */
-    private var pendingJumpDescription: String? = null
-
     /** Href of a TTS-driven follow; jumps to it are not recorded in history. */
     private var suppressedJumpHref: String? = null
 
@@ -228,10 +227,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             navigationHistory.recordJump(
                 from = from,
                 to = locator,
-                description = "Bookmark / Highlight"
+                description = viewModel.uiState.value.resolveCurrentChapterTitle()
             )
         }
-        pendingJumpDescription = "Bookmark / Highlight"
         navigator?.go(locator, false)
     }
 
@@ -607,6 +605,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 navigator?.let { activeNavigator ->
                     var lastFontInjectedHref: String? = null
                     var saveLocatorJob: Job? = null
+                    var tocFragmentJob: Job? = null
                     launch {
                         activeNavigator.currentLocator.collect { locator ->
                             val href = locator.href.toString()
@@ -617,6 +616,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             tapZoneHandler.onReadingPositionChanged(locator)
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
+                            tocFragmentJob?.cancel()
+                            tocFragmentJob = launch { findActiveTocFragment(activeNavigator, href) }
                             maybeOfferFinish(locator)
                             if (stableId != null) {
                                 val progression = locator.locations.totalProgression
@@ -721,14 +722,30 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    /** Asks the page which contents anchor it has reached, waiting for it to load first. */
+    private suspend fun findActiveTocFragment(activeNavigator: EpubNavigatorFragment, href: String) {
+        val fragments = ActiveTocFragment.candidates(
+            viewModel.uiState.value.tocLinks.map { (link, _) -> link.href.toString() },
+            href
+        )
+        if (fragments.isEmpty()) return
+        val script = ActiveTocFragment.script(fragments)
+        repeat(TOC_FRAGMENT_ATTEMPTS) {
+            ActiveTocFragment.parse(activeNavigator.evaluateJavascript(script))?.let { fragment ->
+                viewModel.setActiveTocFragment(href, fragment)
+                return
+            }
+            delay(TOC_FRAGMENT_RETRY_MILLIS)
+        }
+    }
+
     private fun navigateToTocLink(link: Link) {
         viewModel.uiState.value.currentLocation?.let { from ->
             navigationHistory.recordJump(
                 from = from,
-                description = link.title ?: "Chapter"
+                description = viewModel.uiState.value.resolveCurrentChapterTitle()
             )
         }
-        pendingJumpDescription = link.title ?: "Chapter"
         navigator?.go(link, false)
         viewModel.setToolbarVisible(false)
     }
@@ -959,13 +976,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             navigationHistory.recordJump(
                 from = from,
                 to = locator,
-                description = "Search result"
+                description = viewModel.uiState.value.resolveCurrentChapterTitle()
             )
         }
         bookSearcher.state.value.query?.let { searchHistoryStore.recordQuery(it) }
         activeSearchResultId = result.id
         applySearchDecorations()
-        pendingJumpDescription = "Search result"
         navigator?.go(locator, false)
         viewModel.onSearchResultNavigated()
     }
@@ -1138,7 +1154,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             val canNavigateHistoryBack by navigationHistory.canGoBack.collectAsState()
                             val canNavigateHistoryForward by navigationHistory.canGoForward.collectAsState()
                             val jumpNotice by navigationHistory.jumpNotice.collectAsState()
-                            val chapterNav = remember(uiState.tocLinks, uiState.readingOrder, currentChapterHref) {
+                            val chapterNav = remember(
+                                uiState.tocLinks,
+                                uiState.readingOrder,
+                                uiState.currentLocation,
+                                uiState.activeTocFragment
+                            ) {
                                 uiState.resolveChapterNavigation()
                             }
                             ReaderOverlay(
@@ -1251,29 +1272,24 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 bookReadingPace = historicalPace + (if (::sessionRecorder.isInitialized) sessionRecorder.currentPace() else ReadingPace.NONE),
                                 activeFootnote = uiState.activeFootnote,
                                 onDismissFootnote = { viewModel.setActiveFootnote(null) },
-                                chapterTitles = remember(chapterNav) { chapterNav.chapterTitles },
                                 canSkipPreviousChapter = chapterNav.canSkipPrevious,
                                 canSkipNextChapter = chapterNav.canSkipNext,
                                 onPreviousChapter = {
-                                    ReaderScrubberHelper.resolvePreviousChapterIndex(chapterNav.currentChapterIndex)?.let {
+                                    chapterNav.previousChapterIndex?.let {
                                         navigateToTocLink(chapterNav.chapterItems[it])
                                     }
                                 },
                                 onNextChapter = {
-                                    ReaderScrubberHelper.resolveNextChapterIndex(
-                                        chapterNav.currentChapterIndex,
-                                        chapterNav.chapterItems.size
-                                    )?.let {
+                                    chapterNav.nextChapterIndex?.let {
                                         navigateToTocLink(chapterNav.chapterItems[it])
                                     }
                                 },
                                 onSeekToPercentage = { percent ->
-                                    val targetIndex = ReaderScrubberHelper.findChapterTarget(
-                                        percent,
-                                        chapterNav.chapterItems.size
-                                    )
-                                    if (targetIndex != null && targetIndex in chapterNav.chapterItems.indices) {
-                                        navigateToTocLink(chapterNav.chapterItems[targetIndex])
+                                    lifecycleScope.launch {
+                                        locatorForProgression(percent / 100.0)?.let { target ->
+                                            goToLocator(target)
+                                            viewModel.setToolbarVisible(false)
+                                        }
                                     }
                                 },
                                 onCycleMinimalHudMode = { settingsController.cycleMinimalHudMode() },
@@ -1365,14 +1381,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             return
         }
         val current = viewModel.uiState.value.currentLocation ?: return
-        // Programmatic jumps (contents, search, bookmarks) set this before calling
-        // navigator.go, otherwise the notice mislabels every jump as a footnote.
-        val description = pendingJumpDescription ?: "Footnote / Link"
-        pendingJumpDescription = null
         navigationHistory.recordJump(
             from = current,
             to = locator,
-            description = description
+            description = viewModel.uiState.value.resolveCurrentChapterTitle()
         )
     }
 
