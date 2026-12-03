@@ -93,13 +93,13 @@ internal fun ReadingInsightsSheet(
     var showEditGoalsDialog by remember { mutableStateOf(false) }
 
     var todayStats by remember { mutableStateOf(ReadingAggregate.EMPTY) }
-    var weeklyStats by remember { mutableStateOf(ReadingAggregate.EMPTY) }
+    var pastSevenDaysStats by remember { mutableStateOf(ReadingAggregate.EMPTY) }
     var recentDailyStats by remember { mutableStateOf<List<Pair<LocalDate, ReadingAggregate>>>(emptyList()) }
     var selectedDayIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
         todayStats = viewModel.getTodayAggregate()
-        weeklyStats = viewModel.getWeeklyAggregate()
+        pastSevenDaysStats = viewModel.getPastSevenDaysAggregate()
         recentDailyStats = viewModel.getRecentDailyAggregates(7)
     }
 
@@ -327,7 +327,7 @@ internal fun ReadingInsightsSheet(
             )
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = "Total: ${formatReadingDuration(weeklyStats.activeDurationMillis)} across ${weeklyStats.sessionCount} sessions",
+                text = "Total: ${formatReadingDuration(pastSevenDaysStats.activeDurationMillis)} across ${pastSevenDaysStats.sessionCount} sessions",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

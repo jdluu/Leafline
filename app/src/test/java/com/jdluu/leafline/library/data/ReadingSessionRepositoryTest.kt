@@ -266,21 +266,23 @@ class ReadingSessionRepositoryTest {
     }
 
     @Test
-    fun `getWeeklyAggregate bounds queries to Monday through Sunday of week`() = runTest {
+    fun `getPastSevenDaysAggregate covers the given day and the six before it`() = runTest {
         val zone = ZoneId.of("UTC")
-        // 2026-03-18 is Wednesday
-        val wednesday = LocalDate.of(2026, 3, 18)
-        val startOfWeek = LocalDate.of(2026, 3, 16).atStartOfDay(zone).toInstant().toEpochMilli() // Monday
-        val insideWeek = startOfWeek + TimeUnit.DAYS.toMillis(2)
-        val previousWeek = startOfWeek - TimeUnit.DAYS.toMillis(1)
+        // A Wednesday, so a Monday-based week would miss most of these days.
+        val today = LocalDate.of(2026, 3, 18)
+        val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
 
         val (repository, _) = newRepository()
-        repository.recordSession(sampleSession(startTime = insideWeek, activeDuration = 30_000L))
-        repository.recordSession(sampleSession(startTime = previousWeek, activeDuration = 30_000L))
+        for (daysAgo in 0L..7L) {
+            repository.recordSession(
+                sampleSession(startTime = todayStart - TimeUnit.DAYS.toMillis(daysAgo), activeDuration = 30_000L)
+            )
+        }
 
-        val weekly = repository.getWeeklyAggregate(wednesday, zone)
-        assertEquals(1, weekly.sessionCount)
-        assertEquals(30_000L, weekly.activeDurationMillis)
+        val total = repository.getPastSevenDaysAggregate(today, zone)
+        val charted = repository.getDailyAggregates(today.minusDays(6), 7, zone)
+        assertEquals(7, total.sessionCount)
+        assertEquals(charted.sumOf { it.second.activeDurationMillis }, total.activeDurationMillis)
     }
 
     @Test

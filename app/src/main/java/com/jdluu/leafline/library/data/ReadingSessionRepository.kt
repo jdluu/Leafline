@@ -48,7 +48,8 @@ interface ReadingSessionRepository {
         }
     }
 
-    suspend fun getWeeklyAggregate(
+    /** Totals for [date] and the six days before it, the days the insights chart shows. */
+    suspend fun getPastSevenDaysAggregate(
         date: LocalDate,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): ReadingAggregate
