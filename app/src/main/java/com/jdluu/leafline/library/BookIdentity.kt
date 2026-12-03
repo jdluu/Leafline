@@ -31,6 +31,9 @@ object BookIdentity {
      * carried none. Two ids sharing a non-null value are the same publication
      * stored as different files.
      */
+    /** The start every stable id of the publication [identifier] shares. */
+    fun publicationPrefix(identifier: String): String = "$IDENTIFIER_PREFIX$identifier$HASH_MARKER"
+
     fun publicationOf(stableId: String): String? {
         if (!stableId.startsWith(IDENTIFIER_PREFIX)) return null
         val end = stableId.lastIndexOf(HASH_MARKER)

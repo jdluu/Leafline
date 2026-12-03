@@ -5,6 +5,8 @@ import com.jdluu.leafline.library.ReadingStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import com.jdluu.leafline.library.BookIdentity
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -16,6 +18,10 @@ interface LibraryRepository {
     suspend fun getBookByStableId(stableId: String): LibraryBook?
     suspend fun getBookByFileHash(fileHash: String): LibraryBook?
     suspend fun getBookByFilePath(filePath: String): LibraryBook?
+
+    /** The newest book stored for the publication [publicationId], in any file. */
+    suspend fun getBookByPublication(publicationId: String): LibraryBook? =
+        getAllBooks().first().firstOrNull { BookIdentity.publicationOf(it.stableId) == publicationId }
     suspend fun saveLastLocator(stableId: String, locatorJson: String?, readAtEpochMillis: Long?)
     suspend fun setKoreaderHash(stableId: String, koreaderHash: String?)
     suspend fun setCoverPath(stableId: String, coverPath: String?)

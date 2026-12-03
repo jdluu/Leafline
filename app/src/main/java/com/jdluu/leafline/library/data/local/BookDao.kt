@@ -39,6 +39,10 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE fileHash = :fileHash LIMIT 1")
     suspend fun getBookByFileHash(fileHash: String): BookEntity?
 
+    /** [pattern] is a LIKE pattern that escapes with a backslash. Newest first. */
+    @Query("SELECT * FROM books WHERE stableId LIKE :pattern ESCAPE '\\' ORDER BY addedAtEpochMillis DESC")
+    suspend fun getBooksWithStableIdLike(pattern: String): List<BookEntity>
+
     @Query("SELECT * FROM books WHERE filePath = :filePath LIMIT 1")
     suspend fun getBookByFilePath(filePath: String): BookEntity?
 
