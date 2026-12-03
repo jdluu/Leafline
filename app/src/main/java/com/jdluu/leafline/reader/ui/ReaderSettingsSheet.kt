@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.ui
 
+import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -133,7 +134,7 @@ internal fun ReaderSettingsSheet(
                     Tab(
                         selected = tab == entry,
                         onClick = { tab = entry },
-                        text = { Text(entry.label) }
+                        text = { Text(stringResource(entry.label)) }
                     )
                 }
             }
@@ -186,7 +187,7 @@ internal fun ReaderSettingsSheet(
                                 preset.applyTo(current)
                             }
                         },
-                        label = { Text(preset.label) }
+                        label = { Text(stringResource(preset.labelRes)) }
                     )
                 }
             }
@@ -556,15 +557,15 @@ internal fun ReaderSettingsSheet(
                                 )
                             )
                         },
-                        label = { Text(layout.label) },
+                        label = { Text(stringResource(layout.labelRes)) },
                         modifier = Modifier
                             .padding(end = Spacing.xs)
-                            .semantics { contentDescription = stringRes.getString(R.string.reader_settings_zone_layout_2, layout.description.toString()) }
+                            .semantics { contentDescription = stringRes.getString(R.string.reader_settings_zone_layout_2, stringRes.getString(layout.descriptionRes)) }
                     )
                 }
             }
             Text(
-                settings.tapZoneConfig.layout.description,
+                stringResource(settings.tapZoneConfig.layout.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = Spacing.xs)
@@ -888,10 +889,10 @@ internal fun ReaderSettingsSheet(
 }
 
 /** The reader settings sheet's sections, by what they change. */
-internal enum class ReaderSettingsTab(val label: String) {
-    TEXT("Text"),
-    LAYOUT("Layout"),
-    CONTROLS("Controls")
+internal enum class ReaderSettingsTab(@StringRes val label: Int) {
+    TEXT(R.string.reader_settings_tab_text),
+    LAYOUT(R.string.reader_settings_tab_layout),
+    CONTROLS(R.string.reader_settings_tab_controls)
 }
 
 /** Offered actions for a configurable tap zone in the settings sheet. */

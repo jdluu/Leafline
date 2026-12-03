@@ -1,5 +1,7 @@
 package com.jdluu.leafline.reader.navigation
 
+import com.jdluu.leafline.reader.ui.labelRes
+import com.jdluu.leafline.reader.ui.titleRes
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -129,7 +131,7 @@ fun ReaderNavigationDrawerContent(
                         // Counts live inside each pane; appending them to the title only
                         // widened the labels.
                         Text(
-                            text = tab.title,
+                            text = stringResource(tab.titleRes),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -537,7 +539,7 @@ private fun HighlightTabContent(
                         FilterChip(
                             selected = selectedTint == tint,
                             onClick = { selectedTint = if (selectedTint == tint) null else tint },
-                            label = { Text("${tint.label} ($count)") },
+                            label = { Text(stringResource(R.string.reader_tint_with_count, stringResource(tint.labelRes), count.toString())) },
                             leadingIcon = {
                                 Box(
                                     modifier = Modifier

@@ -477,7 +477,7 @@ internal fun BookDetailSheet(
                             onSetReadingStatus(status)
                         },
                         label = {
-                            Text(status.displayName)
+                            Text(stringResource(status.labelRes))
                         }
                     )
                 }
@@ -759,7 +759,7 @@ private fun EditBookMetadataDialog(
                         FilterChip(
                             selected = readingStatus == status,
                             onClick = { readingStatus = status },
-                            label = { Text(status.displayName) }
+                            label = { Text(stringResource(status.labelRes)) }
                         )
                     }
                 }

@@ -1,7 +1,6 @@
 package com.jdluu.leafline.reader
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -10,13 +9,11 @@ import org.readium.r2.navigator.preferences.FontFamily
 class ReaderStylePresetTest {
 
     @Test
-    fun `preset entries have valid configurations and labels`() {
+    fun `preset entries have valid configurations`() {
         val presets = ReaderStylePreset.entries
         assertEquals(5, presets.size)
 
         for (preset in presets) {
-            assertNotNull(preset.label)
-            assertNotNull(preset.description)
             assert(preset.fontSize in 0.8..2.0)
             assert(preset.lineHeight in 1.0..2.5)
             assert(preset.pageMargins in PAGE_MARGINS_MIN..PAGE_MARGINS_MAX)

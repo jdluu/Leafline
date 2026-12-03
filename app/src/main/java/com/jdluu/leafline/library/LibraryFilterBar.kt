@@ -163,7 +163,7 @@ fun LibraryFilterBar(
                         selected = readingStatusFilter == status,
                         onClick = { onSelectReadingStatus(status) },
                         label = {
-                            Text(status.displayName)
+                            Text(stringResource(status.labelRes))
                         }
                     )
                 }

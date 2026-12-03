@@ -5,17 +5,14 @@ import com.jdluu.leafline.sync.ReadingProgressMath
 /**
  * Sort orders available in the library screen.
  */
-enum class LibrarySort(
-    val label: String,
-    val defaultAscending: Boolean = false
-) {
-    RECENT("Date Added", defaultAscending = false),
-    RECENTLY_READ("Recently Read", defaultAscending = false),
-    TITLE("Title", defaultAscending = true),
-    AUTHOR("Author", defaultAscending = true),
-    PROGRESS("Progress", defaultAscending = false),
-    RATING("Rating", defaultAscending = false),
-    SERIES("Series", defaultAscending = true);
+enum class LibrarySort(val defaultAscending: Boolean = false) {
+    RECENT(defaultAscending = false),
+    RECENTLY_READ(defaultAscending = false),
+    TITLE(defaultAscending = true),
+    AUTHOR(defaultAscending = true),
+    PROGRESS(defaultAscending = false),
+    RATING(defaultAscending = false),
+    SERIES(defaultAscending = true);
 
     fun sorted(books: List<LibraryBook>, ascending: Boolean = defaultAscending): List<LibraryBook> {
         return when (this) {

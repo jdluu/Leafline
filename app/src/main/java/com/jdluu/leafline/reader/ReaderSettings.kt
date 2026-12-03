@@ -117,17 +117,17 @@ fun EpubPreferences.withStyleMode(mode: StyleMode): EpubPreferences {
  * Tap zone layout geometry defining the horizontal distribution of the left,
  * center, and right zones across the reader screen.
  */
-enum class TapZoneLayout(val label: String, val description: String) {
+enum class TapZoneLayout {
     /** Classic equal thirds: 33% left, 34% center, 33% right. */
-    SYMMETRIC("Symmetric", "Equal thirds (33% / 34% / 33%)"),
+    SYMMETRIC,
     /** Slim edge zones (20% / 60% / 20%) to avoid accidental page turns. */
-    NARROW_EDGES("Narrow edges", "Narrow edges (20% / 60% / 20%)"),
+    NARROW_EDGES,
     /** Wide edge zones (40% / 20% / 40%) for easy page turning. */
-    WIDE_EDGES("Wide edges", "Wide edges (40% / 20% / 40%)"),
+    WIDE_EDGES,
     /** Dominant right turn zone (15% left, 15% center, 70% right) for one-handed right reading. */
-    RIGHT_HANDED("Right-handed", "Right-handed (15% / 15% / 70%)"),
+    RIGHT_HANDED,
     /** Dominant left turn zone (70% left, 15% center, 15% right) for one-handed left reading. */
-    LEFT_HANDED("Left-handed", "Left-handed (70% / 15% / 15%)")
+    LEFT_HANDED
 }
 
 /**

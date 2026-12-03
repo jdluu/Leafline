@@ -522,7 +522,7 @@ internal fun LibrarySortSheet(
                 Column(modifier = Modifier.selectableGroup()) {
                     LibrarySort.entries.forEach { option ->
                         SheetOptionRow(
-                            label = option.label,
+                            label = stringResource(option.labelRes),
                             selected = option == selected,
                             onClick = { onSelectSort(option) }
                         )
@@ -569,7 +569,7 @@ internal fun LibrarySortSheet(
                 Column(modifier = Modifier.selectableGroup()) {
                     ProgressFilter.entries.forEach { filter ->
                         SheetOptionRow(
-                            label = filter.displayName,
+                            label = stringResource(filter.labelRes),
                             selected = filter == progressFilter,
                             onClick = { onSelectProgress(filter) }
                         )

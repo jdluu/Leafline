@@ -77,7 +77,6 @@ import com.jdluu.leafline.reader.MinimalHudMode
 import com.jdluu.leafline.reader.clampBrightness
 import com.jdluu.leafline.reader.tts.ReaderTtsState
 import com.jdluu.leafline.reader.tts.TtsSleepState
-import com.jdluu.leafline.reader.tts.formatSleepTimerLabel
 import com.jdluu.leafline.sync.ReadingProgressMath
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
@@ -245,7 +244,7 @@ internal fun QuickControls(
                             contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
                         }
                     )
-                    val timerLabel = formatSleepTimerLabel(ttsSleepState)
+                    val timerLabel = sleepTimerChipLabel(ttsSleepState)
                     FilterChip(
                         selected = ttsSleepState.isActive,
                         onClick = onOpenSleepTimer,
@@ -326,7 +325,7 @@ internal fun QuickControls(
                             contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
                         }
                     )
-                    val timerLabel = formatSleepTimerLabel(ttsSleepState)
+                    val timerLabel = sleepTimerChipLabel(ttsSleepState)
                     FilterChip(
                         selected = ttsSleepState.isActive,
                         onClick = onOpenSleepTimer,

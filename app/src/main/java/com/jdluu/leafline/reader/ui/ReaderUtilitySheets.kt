@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.reader.footnotes.FootnoteContent
 import com.jdluu.leafline.reader.tts.TtsSleepOption
 import com.jdluu.leafline.reader.tts.TtsSleepState
-import com.jdluu.leafline.reader.tts.formatSleepTimerLabel
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
@@ -219,7 +218,7 @@ internal fun TtsSleepTimerSheet(
                                     stringResource(R.string.reader_utility_pausing_at_the_end_of_the)
                                 }
                                 else -> {
-                                    stringResource(R.string.reader_utility_time_remaining, (formatSleepTimerLabel(currentState)).toString())
+                                    stringResource(R.string.reader_utility_time_remaining, sleepTimerChipLabel(currentState))
                                 }
                             },
                             style = MaterialTheme.typography.bodyMedium,
