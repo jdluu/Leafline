@@ -16,9 +16,13 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 
 /**
- * Downloads and caches remote book covers from OPDS feeds.
+ * Downloads and caches remote book covers from OPDS feeds. The files on disk are kept
+ * under [MAX_CACHE_BYTES], dropping the covers looked at least recently first.
  */
 object OpdsCoverLoader {
+
+    internal const val CACHE_PREFIX = "opds_cover_"
+    internal const val MAX_CACHE_BYTES = 40L * 1024 * 1024
 
     private val defaultHttpClient by lazy {
         OkHttpClient.Builder().build()
@@ -45,11 +49,12 @@ object OpdsCoverLoader {
         if (memoryCached != null) return@withContext memoryCached
 
         val hash = sha256(coverUrl)
-        val cachedDiskFile = File(cacheDir, "opds_cover_$hash.jpg")
+        val cachedDiskFile = File(cacheDir, "$CACHE_PREFIX$hash.jpg")
 
         if (cachedDiskFile.exists() && cachedDiskFile.length() > 0) {
             val bitmap = decodeSampled(cachedDiskFile.absolutePath)
             if (bitmap != null) {
+                cachedDiskFile.setLastModified(System.currentTimeMillis())
                 BitmapMemoryCache.put(coverUrl, bitmap)
                 return@withContext bitmap
             }
@@ -66,6 +71,7 @@ object OpdsCoverLoader {
 
                 cacheDir.mkdirs()
                 FileOutputStream(cachedDiskFile).use { it.write(bytes) }
+                trimCache(cacheDir, keep = cachedDiskFile)
 
                 val bitmap = decodeSampled(cachedDiskFile.absolutePath)
                 if (bitmap != null) {
@@ -77,6 +83,19 @@ object OpdsCoverLoader {
             throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /** Deletes the least recently used covers until the rest fit in [maxBytes]. [keep] stays. */
+    internal fun trimCache(cacheDir: File, keep: File? = null, maxBytes: Long = MAX_CACHE_BYTES) {
+        val covers = cacheDir.listFiles { file -> file.isFile && file.name.startsWith(CACHE_PREFIX) }
+            ?.map { Triple(it, it.lastModified(), it.length()) }
+            ?: return
+        var total = covers.sumOf { it.third }
+        for ((file, _, size) in covers.sortedBy { it.second }) {
+            if (total <= maxBytes) break
+            if (file == keep) continue
+            if (file.delete()) total -= size
         }
     }
 

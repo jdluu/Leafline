@@ -292,22 +292,6 @@ class OpdsViewModel(
         selectSource(newSource)
     }
 
-    fun updateCustomFeed(
-        id: String,
-        title: String,
-        url: String,
-        username: String? = null,
-        password: String? = null,
-        authToken: String? = null
-    ) {
-        val updated = feedStore.updateCustomFeed(id, title, url, username, password, authToken)
-        _feedSources.value = feedStore.loadFeeds()
-        if (updated != null && _selectedSource.value?.id == id) {
-            _selectedSource.value = updated
-            refresh()
-        }
-    }
-
     fun clearCredentials(id: String) {
         if (!feedStore.clearCredentials(id)) return
         _feedSources.value = feedStore.loadFeeds()

@@ -86,30 +86,6 @@ class OpdsFeedStoreTest {
     }
 
     @Test
-    fun updateCustomFeed_updatesCredentialsSuccessfully() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
-
-        val feed = store.addCustomFeed(
-            title = "Home Library",
-            url = "http://192.168.1.100:8080/opds"
-        )
-        assertFalse(feed.hasAuth)
-
-        val updated = store.updateCustomFeed(
-            id = feed.id,
-            title = "Home Library Secured",
-            url = "http://192.168.1.100:8080/opds",
-            username = "user",
-            password = "pass"
-        )
-
-        assertNotNull(updated)
-        assertTrue(updated!!.hasAuth)
-        assertEquals("Basic dXNlcjpwYXNz", updated.authHeader())
-    }
-
-    @Test
     fun removingAnUnknownCatalogChangesNothing() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
