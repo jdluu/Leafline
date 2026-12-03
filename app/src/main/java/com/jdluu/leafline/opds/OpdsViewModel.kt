@@ -98,6 +98,8 @@ class OpdsViewModel(
     }
 
     private fun loadRootFeed(source: OpdsFeedSource) {
+        // Another catalog's template would send this catalog's searches to that server.
+        activeSearchTemplate = null
         _breadcrumbs.value = listOf(BreadcrumbItem(title = source.title, url = source.url))
         loadFeedUrl(source.url)
     }

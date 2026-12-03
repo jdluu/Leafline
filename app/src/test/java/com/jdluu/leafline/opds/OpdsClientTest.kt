@@ -89,6 +89,33 @@ class OpdsClientTest {
     }
 
     @Test
+    fun searchFeed_keepsCredentialsFromAnotherServerNamedBySearchDescription() = runBlocking {
+        val other = MockWebServer()
+        other.start()
+        try {
+            server.enqueue(
+                MockResponse().setBody(
+                    """<OpenSearchDescription><Url template="${other.url("/find")}?q={searchTerms}"/></OpenSearchDescription>"""
+                )
+            )
+            other.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "application/atom+xml")
+                    .setBody("""<feed xmlns="http://www.w3.org/2005/Atom"><id>r</id><title>Results</title></feed>""")
+            )
+
+            client.searchFeed(server.url("/opensearch.xml").toString(), "Dracula", authHeader = "Basic dXNlcjpwYXNz")
+
+            assertEquals("Basic dXNlcjpwYXNz", server.takeRequest().getHeader("Authorization"))
+            val search = other.takeRequest()
+            assertEquals("/find?q=Dracula", search.path)
+            assertEquals(null, search.getHeader("Authorization"))
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
     fun searchFeed_resolvesOpenSearchDescriptionXml() = runBlocking {
         val openSearchXml = """
             <?xml version="1.0" encoding="UTF-8"?>

@@ -1,6 +1,6 @@
 package com.jdluu.leafline.opds
 
-import java.net.URI
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Decides whether a catalog's credentials may accompany a request.
@@ -9,6 +9,9 @@ import java.net.URI
  * the catalog's Basic or Bearer credentials there hands them to a server the reader
  * never trusted, so the header goes only to the catalog's own origin: same scheme,
  * host, and port.
+ *
+ * Addresses are read by the parser that sends the request, so the origin checked here is
+ * the one the request goes to. It also accepts a search template's `{searchTerms}`.
  */
 object OpdsAuthScope {
 
@@ -23,16 +26,6 @@ object OpdsAuthScope {
 
     private data class Origin(val scheme: String, val host: String, val port: Int)
 
-    private fun origin(url: String): Origin? = runCatching {
-        val uri = URI(url.trim())
-        val scheme = uri.scheme?.lowercase() ?: return null
-        val host = uri.host?.lowercase() ?: return null
-        val port = when {
-            uri.port != -1 -> uri.port
-            scheme == "https" -> 443
-            scheme == "http" -> 80
-            else -> return null
-        }
-        Origin(scheme, host, port)
-    }.getOrNull()
+    private fun origin(url: String): Origin? =
+        url.toHttpUrlOrNull()?.let { Origin(it.scheme, it.host, it.port) }
 }

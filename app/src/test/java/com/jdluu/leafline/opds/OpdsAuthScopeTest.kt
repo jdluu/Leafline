@@ -52,6 +52,29 @@ class OpdsAuthScopeTest {
     }
 
     @Test
+    fun searchTemplateOnTheCatalogOriginGetsTheHeader() {
+        assertEquals(
+            header,
+            OpdsAuthScope.headerFor("https://books.example.org/search?q={searchTerms}", catalog, header)
+        )
+        assertEquals(
+            header,
+            OpdsAuthScope.headerFor("https://books.example.org/search/{searchTerms}", catalog, header)
+        )
+    }
+
+    @Test
+    fun searchTemplateOnAnotherHostGetsNothing() {
+        assertNull(OpdsAuthScope.headerFor("https://example.net/search?q={searchTerms}", catalog, header))
+    }
+
+    @Test
+    fun hostNamedOnlyInTheUserInfoGetsNothing() {
+        assertNull(OpdsAuthScope.headerFor("https://books.example.org@example.net/x", catalog, header))
+        assertNull(OpdsAuthScope.headerFor("https://example.net\\@books.example.org/x", catalog, header))
+    }
+
+    @Test
     fun noCredentialsMeansNoHeader() {
         assertNull(OpdsAuthScope.headerFor("https://books.example.org/x", catalog, null))
     }

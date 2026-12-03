@@ -142,6 +142,9 @@ open class OpdsClient(
     /**
      * Searches a catalog feed using its OpenSearch URL template.
      * Replaces `{searchTerms}` with URL-encoded query.
+     *
+     * [authHeader] belongs to the origin of [searchTemplateUrl]. A search description can name
+     * a results address on any host, so the header is dropped when the search leaves that origin.
      */
     open suspend fun searchFeed(
         searchTemplateUrl: String,
@@ -166,7 +169,7 @@ open class OpdsClient(
         } else {
             "$resolvedTemplate?q=$encodedQuery"
         }
-        return fetchFeed(targetUrl, authHeader)
+        return fetchFeed(targetUrl, OpdsAuthScope.headerFor(targetUrl, searchTemplateUrl, authHeader))
     }
 
     /**

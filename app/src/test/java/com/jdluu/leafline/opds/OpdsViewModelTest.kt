@@ -71,6 +71,7 @@ class OpdsViewModelTest {
         var lastSearchTemplate: String? = null
         var lastSearchQuery: String? = null
         var lastAuthHeader: String? = null
+        var feedSearchTemplate: String? = "https://example.com/search?q={searchTerms}"
 
         override suspend fun fetchFeed(url: String, authHeader: String?): Result<OpdsFeedResult> {
             lastFetchedUrl = url
@@ -94,7 +95,7 @@ class OpdsViewModelTest {
                             href = "https://example.com/adventure"
                         )
                     ),
-                    searchTemplateUrl = "https://example.com/search?q={searchTerms}"
+                    searchTemplateUrl = feedSearchTemplate
                 )
             )
         }
@@ -237,6 +238,39 @@ class OpdsViewModelTest {
         assertEquals("whale", opdsClient.lastSearchQuery)
         val state = viewModel.uiState.value as OpdsUiState.Success
         assertEquals("Result: whale", state.feed.books[0].title)
+    }
+
+    @Test
+    fun search_afterSwitchingCatalogNeverGoesToThePreviousOne() = runTest(testDispatcher) {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
+        feedStore.addCustomFeed("First", "https://first.test/opds")
+        val second = feedStore.addCustomFeed("Second", "https://second.test/opds")
+        val opdsClient = FakeOpdsClient()
+        val repo = FakeLibraryRepository()
+        val viewModel = OpdsViewModel(
+            feedStore = feedStore,
+            opdsClient = opdsClient,
+            downloadManager = OpdsDownloadManager(
+                context = context,
+                opdsClient = opdsClient,
+                importer = com.jdluu.leafline.ReadiumEpubImporter(context),
+                importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
+                scope = this
+            ),
+            libraryRepository = repo
+        )
+        testScheduler.advanceUntilIdle()
+
+        // The second catalog offers no search.
+        opdsClient.feedSearchTemplate = null
+        viewModel.selectSource(second)
+        testScheduler.advanceUntilIdle()
+        viewModel.search("whale")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(null, opdsClient.lastSearchQuery)
+        assertEquals("https://second.test/opds", opdsClient.lastFetchedUrl)
     }
 
     @Test
