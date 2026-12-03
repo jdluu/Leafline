@@ -23,6 +23,7 @@ import com.jdluu.leafline.theme.HIGHLIGHT_TINTS
 import com.jdluu.leafline.theme.HighlightTint
 import com.jdluu.leafline.theme.LeaflinePillShape
 import com.jdluu.leafline.theme.Padding
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -92,6 +93,7 @@ internal fun HighlightTintPickerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {

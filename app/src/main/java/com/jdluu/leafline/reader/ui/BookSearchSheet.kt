@@ -69,6 +69,7 @@ import com.jdluu.leafline.reader.search.SearchOptions
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.delay
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
@@ -89,6 +90,7 @@ internal fun BookSearchSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         var query by remember { mutableStateOf(state.query.orEmpty()) }
