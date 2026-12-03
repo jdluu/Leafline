@@ -105,36 +105,6 @@ class OpdsFeedStore internal constructor(
     }
 
     /**
-     * Updates an existing custom OPDS feed. Returns the updated [OpdsFeedSource], or null if not found.
-     *
-     * A blank credential field means "unchanged", exactly as in [addCustomFeed]; removing a
-     * stored account is [clearCredentials], the single explicit gesture for it.
-     */
-    fun updateCustomFeed(
-        id: String,
-        title: String,
-        url: String,
-        username: String? = null,
-        password: String? = null,
-        authToken: String? = null
-    ): OpdsFeedSource? {
-        val currentCustom = loadCustomFeedsOnly().toMutableList()
-        val index = currentCustom.indexOfFirst { it.id == id }
-        if (index < 0) return null
-        val existing = currentCustom[index]
-        val updated = existing.copy(
-            title = title.trim().ifEmpty { existing.title },
-            url = url.trim().ifEmpty { existing.url },
-            username = username?.trim()?.ifBlank { null } ?: existing.username,
-            password = password?.ifBlank { null } ?: existing.password,
-            authToken = authToken?.trim()?.ifBlank { null } ?: existing.authToken
-        )
-        currentCustom[index] = updated
-        saveCustomFeeds(currentCustom)
-        return updated
-    }
-
-    /**
      * Removes the stored credentials from a custom feed, keeping the row, its id, title,
      * URL and selection. Returns false when no custom feed has that id. A second call on
      * an already-cleared row succeeds without writing.
