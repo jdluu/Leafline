@@ -55,8 +55,8 @@ class ReaderSettingsTest {
     }
 
     @Test
-    fun `unset publisher styles behave as custom`() {
-        assertEquals(StyleMode.CUSTOM, styleModeFor(null))
+    fun `unset publisher styles count as publisher`() {
+        assertEquals(StyleMode.PUBLISHER, styleModeFor(null))
         assertEquals(StyleMode.CUSTOM, styleModeFor(false))
         assertEquals(StyleMode.PUBLISHER, styleModeFor(true))
     }
