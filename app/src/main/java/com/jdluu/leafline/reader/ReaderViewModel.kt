@@ -62,9 +62,17 @@ class ReaderViewModel : ViewModel() {
                 currentLocatorJson = locatorJson,
                 // Another file has its own anchors.
                 activeTocFragment = it.activeTocFragment
-                    .takeIf { _ -> locator?.href == it.currentLocation?.href }
+                    .takeIf { _ -> locator?.href == it.currentLocation?.href },
+                chosenTocHref = it.chosenTocHref.takeIf { chosen ->
+                    chosen?.substringBefore('#') == locator?.href?.toString()?.substringBefore('#')
+                }
             )
         }
+    }
+
+    /** Remembers [href] so a page shared with the next chapter still counts as this one. */
+    fun chooseTocEntry(href: String) {
+        _uiState.update { it.copy(chosenTocHref = href) }
     }
 
     /** [fragment] is the answer for [href]; it is dropped if the reader has moved on. */

@@ -1,6 +1,7 @@
 package com.jdluu.leafline.library.data.local
 
 import androidx.room.withTransaction
+import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.BookDataSource
@@ -35,6 +36,15 @@ class RoomBookDataSource(
 
     override suspend fun getBookByFileHash(fileHash: String): LibraryBook? {
         return database.bookDao().getBookByFileHash(fileHash)?.let { BookEntity.toLibraryBook(it) }
+    }
+
+    override suspend fun getBookByPublication(publicationId: String): LibraryBook? {
+        val prefix = BookIdentity.publicationPrefix(publicationId)
+        val pattern = BookSearchPattern.escapeLike(prefix) + "%"
+        // LIKE ignores ASCII case, so the exact identifier is checked here.
+        return database.bookDao().getBooksWithStableIdLike(pattern)
+            .firstOrNull { BookIdentity.publicationOf(it.stableId) == publicationId }
+            ?.let { BookEntity.toLibraryBook(it) }
     }
 
     override suspend fun getBookByFilePath(filePath: String): LibraryBook? {

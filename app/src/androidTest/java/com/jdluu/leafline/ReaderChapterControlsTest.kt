@@ -22,7 +22,8 @@ import java.util.zip.ZipOutputStream
 
 /**
  * The chapter buttons and the progress slider in a book like those from Project Gutenberg:
- * a cover that is not in the contents, then one file that holds every chapter.
+ * a cover that is not in the contents, then one file that holds every chapter. The second
+ * chapter is a single paragraph, so it starts on the same page as the third.
  */
 @RunWith(AndroidJUnit4::class)
 class ReaderChapterControlsTest {
@@ -49,6 +50,10 @@ class ReaderChapterControlsTest {
         press("Previous chapter")
         assertShown(NAMES[2])
         assertTrue("The way back should name the chapter left", uiDevice.hasObject(By.text("Back to ${NAMES[3]}")))
+        press("Previous chapter")
+        assertShown(NAMES[1])
+        press("Previous chapter")
+        assertShown(NAMES[0])
     }
 
     @Test
@@ -74,7 +79,7 @@ class ReaderChapterControlsTest {
             title = "Chapter Controls",
             filePath = book.absolutePath,
             fileHash = "chapter-controls-test",
-            lastLocatorJson = """{"href":"all.xhtml","type":"application/xhtml+xml","locations":{"progression":0.6}}"""
+            lastLocatorJson = """{"href":"all.xhtml","type":"application/xhtml+xml","locations":{"progression":0.5}}"""
         )
         val library = context.appContainer.libraryRepository
         runBlocking { library.addBook(saved) }
@@ -114,13 +119,15 @@ class ReaderChapterControlsTest {
     /** The reader's own chapter name, which comes from where the page is. */
     private fun assertShown(chapter: String) {
         val label = By.descStartsWith("Reading status: $chapter")
-        assertTrue("Expected to be in $chapter", uiDevice.wait(Until.hasObject(label), 8000L))
+        val found = uiDevice.wait(Until.hasObject(label), 8000L)
+        val shown = uiDevice.findObject(By.descStartsWith("Reading status:"))?.contentDescription
+        assertTrue("Expected to be in $chapter, the reader shows: $shown", found)
     }
 
     private fun writeBook() {
         val paragraph = "<p>The lamp was lit and the long road lay ahead of them all that night.</p>"
         val chapters = NAMES.mapIndexed { index, name ->
-            "<h2 id=\"c$index\">$name</h2>" + paragraph.repeat(60)
+            "<h2 id=\"c$index\">$name</h2>" + paragraph.repeat(if (index == 1) 1 else 60)
         }.joinToString("")
         val contents = NAMES.mapIndexed { index, name ->
             "<li><a href=\"all.xhtml#c$index\">$name</a></li>"

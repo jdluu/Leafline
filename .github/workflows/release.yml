@@ -191,4 +191,5 @@ jobs:
             --title "Leafline $TAG" \
             --generate-notes \
             ${previous:+--notes-start-tag "$previous"} \
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk \
+            "app/build/outputs/mapping/release/mapping.txt#R8 mapping, for reading crash traces"
