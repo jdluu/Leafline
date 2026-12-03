@@ -85,14 +85,12 @@ class SyncWorker(
     ): Pair<Int, Int> {
         if (books.isEmpty()) return 0 to 0
 
-        val chapters = ClosedBookChapters(applicationContext)
         val syncer = ProgressSyncer(
             api = applicationContext.appContainer.koreaderSyncApi,
             configSource = { KoreaderSyncConfigStore.config },
             repository = repository,
             deviceName = android.os.Build.MODEL ?: "Leafline",
-            deviceId = SyncDeviceId.get(applicationContext),
-            chapterIndexOf = { book, locatorJson -> chapters.chapterIndexOf(book.filePath, locatorJson) }
+            deviceId = SyncDeviceId.get(applicationContext)
         )
         var pushed = 0
         var failed = 0
