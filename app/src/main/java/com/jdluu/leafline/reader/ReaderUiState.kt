@@ -69,6 +69,10 @@ data class ReaderUiState(
             syncConflict != null ||
             isDrawerOpen
 
+    /** System bars go away only while the page has the screen to itself. */
+    fun hidesSystemBars(fullScreen: Boolean): Boolean =
+        fullScreen && !isOverlayInteractive && activeFootnote == null
+
     val currentChapterHref: String?
         get() = currentLocation?.href?.toString()
 

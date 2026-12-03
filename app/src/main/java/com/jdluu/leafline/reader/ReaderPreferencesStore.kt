@@ -54,7 +54,8 @@ class ReaderPreferencesStore(
             minimalHudMode = enumFromName(KEY_MINIMAL_HUD_MODE, MinimalHudMode.CHAPTER_AND_PERCENT),
             hapticFeedback = preferences.getBoolean(KEY_HAPTIC_FEEDBACK, false),
             volumeKeyNavigation = preferences.getBoolean(KEY_VOLUME_KEY_NAVIGATION, true),
-            invertVolumeKeys = preferences.getBoolean(KEY_INVERT_VOLUME_KEYS, false)
+            invertVolumeKeys = preferences.getBoolean(KEY_INVERT_VOLUME_KEYS, false),
+            fullScreen = preferences.getBoolean(KEY_FULL_SCREEN, false)
         )
     }
 
@@ -87,6 +88,7 @@ class ReaderPreferencesStore(
             .putBoolean(KEY_HAPTIC_FEEDBACK, settings.hapticFeedback)
             .putBoolean(KEY_VOLUME_KEY_NAVIGATION, settings.volumeKeyNavigation)
             .putBoolean(KEY_INVERT_VOLUME_KEYS, settings.invertVolumeKeys)
+            .putBoolean(KEY_FULL_SCREEN, settings.fullScreen)
             .apply()
     }
 
@@ -265,6 +267,7 @@ class ReaderPreferencesStore(
         private const val KEY_HAPTIC_FEEDBACK = "reader_haptic_feedback"
         private const val KEY_VOLUME_KEY_NAVIGATION = "reader_volume_key_navigation"
         private const val KEY_INVERT_VOLUME_KEYS = "reader_invert_volume_keys"
+        private const val KEY_FULL_SCREEN = "reader_full_screen"
         internal const val PREFS_NAME = "leafline_reader_prefs"
 
         fun fromContext(context: Context): ReaderPreferencesStore {

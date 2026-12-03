@@ -698,6 +698,36 @@ internal fun ReaderSettingsSheet(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
+                        value = settings.fullScreen,
+                        role = Role.Switch,
+                        onValueChange = { full ->
+                            onSettingsChange(settings.copy(fullScreen = full))
+                        }
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Full screen",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Switch(
+                    checked = settings.fullScreen,
+                    onCheckedChange = null
+                )
+            }
+            Text(
+                "Hide the status and navigation bars while reading. They return with the reader's controls.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .toggleable(
                         value = settings.keepScreenOn,
                         role = Role.Switch,
                         onValueChange = { keepOn ->

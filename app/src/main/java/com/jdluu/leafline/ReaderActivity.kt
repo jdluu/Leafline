@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
@@ -344,6 +345,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
         applyBrightnessToWindow(savedSettings.brightness)
         applyKeepScreenOn(savedSettings.keepScreenOn)
+        if (savedSettings.fullScreen) applyFullScreenLayout(true)
         applyOrientation(savedSettings.orientation)
         applyThemeBackground(savedSettings.theme, animate = false)
 
@@ -791,6 +793,32 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    /**
+     * Lays the page out behind the system bars and the camera cutout, so the bars can come
+     * and go over the page without moving its text. Android 15 and newer always do this.
+     */
+    private fun applyFullScreenLayout(fullScreen: Boolean) {
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !fullScreen)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (fullScreen) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                }
+            }
+        }
+    }
+
+    private fun applySystemBars(hidden: Boolean) {
+        val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (hidden) hide(bars) else show(bars)
+        }
+    }
+
     private var themeBgAnimator: android.animation.ValueAnimator? = null
     private var currentThemeBgColor: Int? = null
 
@@ -1100,6 +1128,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             LaunchedEffect(currentSettings.showMinimalHud) {
                                 applyReadingFooterInset(currentSettings.showMinimalHud)
                             }
+                            LaunchedEffect(currentSettings.fullScreen) {
+                                applyFullScreenLayout(currentSettings.fullScreen)
+                            }
+                            val barsHidden = uiState.hidesSystemBars(currentSettings.fullScreen)
+                            LaunchedEffect(barsHidden) { applySystemBars(barsHidden) }
                             val ttsState by ttsController.state.collectAsState()
                             val ttsSleepState by ttsController.sleepState.collectAsStateWithLifecycle()
                             val canNavigateHistoryBack by navigationHistory.canGoBack.collectAsState()

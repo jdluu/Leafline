@@ -57,6 +57,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(false, loaded.hapticFeedback)
         assertEquals(true, loaded.volumeKeyNavigation)
         assertEquals(false, loaded.invertVolumeKeys)
+        assertEquals(false, loaded.fullScreen)
         assertEquals(TapZoneLayout.SYMMETRIC, loaded.tapZoneConfig.layout)
     }
 
@@ -92,7 +93,8 @@ class ReaderPreferencesStoreTest {
                 minimalHudMode = MinimalHudMode.TIME_REMAINING,
                 hapticFeedback = true,
                 volumeKeyNavigation = false,
-                invertVolumeKeys = true
+                invertVolumeKeys = true,
+                fullScreen = true
             )
         )
 
@@ -121,6 +123,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(TapZoneLayout.NARROW_EDGES, loaded.tapZoneConfig.layout)
         assertEquals(false, loaded.volumeKeyNavigation)
         assertEquals(true, loaded.invertVolumeKeys)
+        assertEquals(true, loaded.fullScreen)
     }
 
     @Test

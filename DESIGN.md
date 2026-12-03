@@ -251,7 +251,9 @@ These are non-negotiable, same as the quality bar for the app:
   text, and system bar icons are light on a dark page and dark on a light one.
   The book title takes up to two `titleMedium` lines. Brightness is one row, and
   its slider is muted while the system sets the level. A control that needs read
-  aloud, such as the sleep timer, shows only while read aloud is in use.
+  aloud, such as the sleep timer, shows only while read aloud is in use. Full
+  screen is off by default. With it on, the system bars hide only while the page
+  has the screen to itself, and showing them never moves the text.
 - Empty states. A first-run library, an empty collection, and a search with
   no results are designed moments, not afterthoughts. Each uses the leaf
   mark on the container tone with a short heading, a one-line explanation,
