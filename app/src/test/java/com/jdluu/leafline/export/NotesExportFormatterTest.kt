@@ -177,6 +177,18 @@ class NotesExportFormatterTest {
     }
 
     @Test
+    fun buildVaultZipKeepsABookTitledIndexApartFromTheIndexNote() {
+        val index = bookExportData.copy(book = sampleBook.copy(title = "Index", authors = emptyList()))
+
+        val names = mutableListOf<String>()
+        ZipInputStream(ByteArrayInputStream(NotesExportFormatter.buildVaultZip(listOf(index)))).use { zis ->
+            generateSequence { zis.nextEntry }.forEach { names += it.name }
+        }
+
+        assertEquals(listOf("Index (2).md", "Index.md"), names)
+    }
+
+    @Test
     fun buildVaultZipGeneratesValidArchiveWithObsidianWikiLinks() {
         val zipBytes = NotesExportFormatter.buildVaultZip(listOf(bookExportData))
         assertTrue(zipBytes.isNotEmpty())

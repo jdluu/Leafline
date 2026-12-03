@@ -456,7 +456,8 @@ object NotesExportFormatter {
     fun buildVaultZip(booksData: List<BookExportData>): ByteArray {
         val byteOut = ByteArrayOutputStream()
         ZipOutputStream(byteOut).use { zip ->
-            val usedFilenames = mutableSetOf<String>()
+            // Taken by the index note below; a book titled "Index" must not claim it.
+            val usedFilenames = mutableSetOf("index.md")
 
             // 1. Write individual book notes
             val bookEntries = mutableListOf<Pair<String, BookExportData>>()
