@@ -337,11 +337,6 @@ class LibraryBackupManager(
                 if (restoredSeries != localBook.series || restoredSeriesIndex != localBook.seriesIndex) {
                     bookDao.setSeries(localBook.stableId, restoredSeries, restoredSeriesIndex)
                 }
-
-                // Restore KOReader hash if missing locally
-                if (localBook.koreaderHash.isNullOrBlank() && !backupBook.koreaderHash.isNullOrBlank()) {
-                    bookDao.setKoreaderHash(localBook.stableId, backupBook.koreaderHash)
-                }
             }
         }
 

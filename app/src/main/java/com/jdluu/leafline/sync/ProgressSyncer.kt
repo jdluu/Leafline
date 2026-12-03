@@ -4,6 +4,7 @@ import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.data.LibraryRepository
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,10 +65,17 @@ class ProgressSyncer(
     private val clock: () -> Long = System::currentTimeMillis,
     private val deviceName: String,
     private val deviceId: String,
+    /** The chapter of a locator in the book's reading order, or null when it is unknown. */
+    private val chapterIndexOf: suspend (book: BookRef, locatorJson: String) -> Int?,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 
-    suspend fun push(book: BookRef, locatorJson: String?): PushOutcome {
+    /** [readAtEpochMillis] is when the page was read, for a push that happens later. */
+    suspend fun push(
+        book: BookRef,
+        locatorJson: String?,
+        readAtEpochMillis: Long = clock()
+    ): PushOutcome {
         val config = configSource() ?: return PushOutcome.Disabled
         if (!config.enabled) return PushOutcome.Disabled
         if (locatorJson.isNullOrBlank()) return PushOutcome.Skipped
@@ -75,6 +83,9 @@ class ProgressSyncer(
             ?: return PushOutcome.Skipped
         val hash = resolveKoreaderHash(book) ?: return PushOutcome.Skipped
         return try {
+            // Without a chapter there is nothing KOReader could open at, and a made-up
+            // position would send it to the wrong place.
+            val chapter = chapterIndexOf(book, locatorJson) ?: return PushOutcome.Skipped
             api.putProgress(
                 config.serverUrl,
                 config.username,
@@ -82,13 +93,15 @@ class ProgressSyncer(
                 KoreaderPushProgress(
                     document = hash,
                     percentage = percentage,
-                    progress = locatorJson,
+                    progress = KoreaderPosition.chapterStart(chapter),
                     device = deviceName,
                     deviceId = deviceId,
-                    timestamp = clock()
+                    timestamp = readAtEpochMillis
                 )
             )
             PushOutcome.Pushed
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             PushOutcome.Failure(e.message ?: "Pushing progress failed")
         }
@@ -103,12 +116,11 @@ class ProgressSyncer(
         } catch (e: Exception) {
             return PullOutcome.Failure(e.message ?: "Fetching progress failed")
         } ?: return PullOutcome.NoRemoteProgress
-        if (!isRemoteNewer(
-                remote,
-                book.lastReadAtEpochMillis,
-                ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
-            )
-        ) {
+        // The server stamps progress when it arrives, which is after the page was read, so
+        // this device's own last push always looks newer than what is stored here.
+        if (remote.deviceId == deviceId) return PullOutcome.UpToDate
+        val localPercentage = ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
+        if (!isRemoteNewer(remote, book.lastReadAtEpochMillis, localPercentage)) {
             return PullOutcome.UpToDate
         }
         return PullOutcome.RemoteAhead(
@@ -117,18 +129,22 @@ class ProgressSyncer(
         )
     }
 
-    private suspend fun resolveKoreaderHash(book: BookRef): String? {
-        book.koreaderHash?.let { return it }
-        return withContext(ioDispatcher) {
-            val file = File(book.filePath)
-            if (!file.exists()) return@withContext null
-            try {
-                val computed = FileHashUtil.koreaderHash(file)
-                repository.setKoreaderHash(book.stableId, computed)
-                computed
-            } catch (e: Exception) {
-                null
-            }
+    /**
+     * Always computed from the file, which takes a few small reads. Versions up to 0.5.3
+     * stored a hash KOReader does not share, and backups can bring one back, so the
+     * stored value is corrected here instead of trusted.
+     */
+    private suspend fun resolveKoreaderHash(book: BookRef): String? = withContext(ioDispatcher) {
+        val file = File(book.filePath)
+        if (!file.exists()) return@withContext null
+        try {
+            val computed = FileHashUtil.koreaderHash(file)
+            if (computed != book.koreaderHash) repository.setKoreaderHash(book.stableId, computed)
+            computed
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
         }
     }
 

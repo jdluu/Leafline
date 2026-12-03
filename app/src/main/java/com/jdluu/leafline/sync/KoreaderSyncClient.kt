@@ -91,9 +91,10 @@ class KoreaderSyncClient(
         progress: KoreaderPushProgress
     ) {
         val payload = JsonObject().apply {
-            addProperty("timestamp", progress.timestamp)
+            addProperty("timestamp", progress.timestamp / MILLIS_PER_SECOND)
             addProperty("document", progress.document)
-            addProperty("percentage", progress.percentage)
+            // KOReader rounds to four decimals too.
+            addProperty("percentage", Math.round(progress.percentage * 100) / 10_000.0)
             addProperty("progress", progress.progress)
             addProperty("device", progress.device)
             addProperty("device_id", progress.deviceId)
@@ -138,6 +139,8 @@ class KoreaderSyncClient(
             .joinToString("") { "%02x".format(it) }
         return Request.Builder()
             .url(url)
+            // The official server refuses requests that do not name an API version.
+            .header("Accept", "application/vnd.koreader.v1+json")
             .header("X-Auth-User", username)
             .header("X-Auth-Key", md5Key)
             .apply {
@@ -164,7 +167,7 @@ class KoreaderSyncClient(
         }
         return KoreaderRemoteProgress(
             document = obj.stringOrNull("document"),
-            percentage = obj.doubleOrNull("percentage"),
+            percentage = obj.doubleOrNull("percentage")?.times(100),
             progress = obj.stringOrNull("progress"),
             device = obj.stringOrNull("device"),
             deviceId = obj.stringOrNull("device_id"),
@@ -195,6 +198,7 @@ class KoreaderSyncClient(
         private const val AUTH = "auth"
         private const val SYNCS = "syncs"
         private const val PROGRESS = "progress"
+        private const val MILLIS_PER_SECOND = 1000L
         private const val HTTP_OK = 200
         private const val HTTP_UNAUTHORIZED = 401
         private const val HTTP_NOT_FOUND = 404

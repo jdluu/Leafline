@@ -79,7 +79,7 @@ class KoreaderSyncClientTest {
     @Test
     fun `getProgress parses response fields`() = runBlocking {
         val body = """
-            {"document": "abc123", "percentage": 42.5, "progress": "/body/ch2.xhtml",
+            {"document": "abc123", "percentage": 0.425, "progress": "/body/DocFragment[3]/body/p[2]/text().0",
              "device": "Pixel 7", "device_id": "uuid-1", "timestamp": 1724390400000}
         """.trimIndent()
         server.enqueue(MockResponse().setResponseCode(200).setBody(body))
@@ -88,7 +88,7 @@ class KoreaderSyncClientTest {
 
         assertEquals("abc123", progress?.document)
         assertEquals(42.5, progress?.percentage!!, 0.0001)
-        assertEquals("/body/ch2.xhtml", progress?.progress)
+        assertEquals("/body/DocFragment[3]/body/p[2]/text().0", progress?.progress)
         assertEquals("Pixel 7", progress?.device)
         assertEquals("uuid-1", progress?.deviceId)
         assertEquals(1724390400000L, progress?.timestamp)
@@ -109,8 +109,8 @@ class KoreaderSyncClientTest {
         server.enqueue(MockResponse().setResponseCode(200))
         val push = KoreaderPushProgress(
             document = "hash-1",
-            percentage = 33.25,
-            progress = "{\"href\":\"/text/part1.xhtml\"}",
+            percentage = 33.256789,
+            progress = "/body/DocFragment[2].0",
             device = "Leafline",
             deviceId = "device-uuid",
             timestamp = 1724390400123L
@@ -124,10 +124,11 @@ class KoreaderSyncClientTest {
         assertEquals("application/json; charset=utf-8", request.getHeader("Content-Type"))
         val sentBody = request.body.readUtf8()
         val parsed = com.google.gson.JsonParser.parseString(sentBody).asJsonObject
-        assertEquals(1724390400123L, parsed.get("timestamp").asLong)
+        assertEquals(1724390400L, parsed.get("timestamp").asLong)
         assertEquals("hash-1", parsed.get("document").asString)
-        assertEquals(33.25, parsed.get("percentage").asDouble, 0.0001)
-        assertEquals("{\"href\":\"/text/part1.xhtml\"}", parsed.get("progress").asString)
+        assertEquals("0.3326", parsed.get("percentage").asString)
+        assertEquals("/body/DocFragment[2].0", parsed.get("progress").asString)
+        assertEquals("application/vnd.koreader.v1+json", request.getHeader("Accept"))
         assertEquals("Leafline", parsed.get("device").asString)
         assertEquals("device-uuid", parsed.get("device_id").asString)
     }
@@ -164,7 +165,7 @@ class KoreaderSyncClientTest {
     fun `parseRemoteProgress tolerates missing fields`() {
         val parser = KoreaderSyncClient()
 
-        val progress = parser.parseRemoteProgress("""{"percentage": 7}""")
+        val progress = parser.parseRemoteProgress("""{"percentage": 0.07}""")
 
         assertNull(progress.document)
         assertEquals(7.0, progress.percentage!!, 0.0001)

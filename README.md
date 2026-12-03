@@ -43,7 +43,7 @@ All of this is off until you set it up.
 
 - Browse and download from OPDS 1.x and 2.0 catalogs that you add, such as Calibre-Web or Kavita. None are built in.
 - Send reading progress to Hardcover, using sign-in or an API token. Books are matched by ISBN. Once connected, it sends every matched book unless you choose "Ask each book".
-- Sync your position between Leafline installs through a KOReader-compatible server.
+- Sync your position with KOReader and other Leafline installs through a KOReader sync server. KOReader opens at the start of the chapter, and Leafline goes by percentage.
 
 ## Known problems
 

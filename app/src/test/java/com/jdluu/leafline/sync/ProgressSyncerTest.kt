@@ -150,11 +150,14 @@ class ProgressSyncerTest {
     private lateinit var bookFile: File
     private var config: KoreaderSyncConfig? = null
     private var nowMillis: Long = 10_000L
+    private var chapterIndex: Int? = 2
+    private lateinit var fileHash: String
 
     @Before
     fun setup() {
         bookFile = tempFolder.newFile("book.epub")
         bookFile.writeBytes(ByteArray(2048) { (it % 251).toByte() })
+        fileHash = FileHashUtil.koreaderHash(bookFile)
         repository = LibraryRepositoryImpl(InMemoryBookDataSource())
         api = FakeApi()
         config = enabledConfig()
@@ -175,12 +178,13 @@ class ProgressSyncerTest {
             repository = repository,
             clock = { nowMillis },
             deviceName = "Test Device",
-            deviceId = "device-uuid"
+            deviceId = "device-uuid",
+            chapterIndexOf = { _, _ -> chapterIndex }
         )
     }
 
     private fun bookRef(
-        koreaderHash: String? = "computed-hash",
+        koreaderHash: String? = fileHash,
         lastReadAt: Long? = 1_724_390_400_123L
     ): BookRef {
         return BookRef(
@@ -214,7 +218,7 @@ class ProgressSyncerTest {
         timestamp: Long?,
         progress: String = "{}"
     ) = KoreaderRemoteProgress(
-        document = "computed-hash",
+        document = fileHash,
         percentage = percentage,
         progress = progress,
         device = "KOReader",
@@ -224,13 +228,14 @@ class ProgressSyncerTest {
 
     @Test
     fun `push sends locator percentage and document hash`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
+        repository.addBook(libraryBook(koreaderHash = fileHash))
 
         val outcome = syncer().push(bookRef(), """{"locations":{"totalProgression":0.42}}""")
 
         assertTrue(outcome is PushOutcome.Pushed)
         val sent = api.stored!!
-        assertEquals("computed-hash", sent.document)
+        assertEquals(fileHash, sent.document)
+        assertEquals("/body/DocFragment[3].0", sent.progress)
         assertEquals(42.0, sent.percentage, 0.0001)
         assertEquals("Test Device", sent.device)
         assertEquals("device-uuid", sent.deviceId)
@@ -251,7 +256,7 @@ class ProgressSyncerTest {
 
     @Test
     fun `push skips when disabled or percentage unknown`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
+        repository.addBook(libraryBook(koreaderHash = fileHash))
         config = enabledConfig().copy(enabled = false)
 
         assertEquals(
@@ -266,7 +271,7 @@ class ProgressSyncerTest {
 
     @Test
     fun `push reports failure from client`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
+        repository.addBook(libraryBook(koreaderHash = fileHash))
         api.failWith = RuntimeException("offline")
 
         val outcome = syncer().push(bookRef(), """{"locations":{"totalProgression":0.3}}""")
@@ -277,8 +282,8 @@ class ProgressSyncerTest {
 
     @Test
     fun `pull offers jump when remote timestamp newer`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
-        api.remoteForHash["computed-hash"] = remoteProgress(
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.remoteForHash[fileHash] = remoteProgress(
             percentage = 80.0,
             // seconds scale, newer than local last read
             timestamp = 1_724_400_000L
@@ -292,8 +297,8 @@ class ProgressSyncerTest {
 
     @Test
     fun `pull stays quiet when remote is older`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
-        api.remoteForHash["computed-hash"] = remoteProgress(
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.remoteForHash[fileHash] = remoteProgress(
             percentage = 80.0,
             // milliseconds scale but older than local last read
             timestamp = 1_724_300_000_000L
@@ -306,18 +311,18 @@ class ProgressSyncerTest {
 
     @Test
     fun `pull falls back to percentage when timestamp missing`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
+        repository.addBook(libraryBook(koreaderHash = fileHash))
 
-        api.remoteForHash["computed-hash"] = remoteProgress(percentage = 50.0, timestamp = null)
+        api.remoteForHash[fileHash] = remoteProgress(percentage = 50.0, timestamp = null)
         assertTrue(syncer().pull(bookRef()) is PullOutcome.RemoteAhead)
 
-        api.remoteForHash["computed-hash"] = remoteProgress(percentage = 5.0, timestamp = null)
+        api.remoteForHash[fileHash] = remoteProgress(percentage = 5.0, timestamp = null)
         assertEquals(PullOutcome.UpToDate, syncer().pull(bookRef()))
     }
 
     @Test
     fun `pull handles no remote progress and disabled states`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
+        repository.addBook(libraryBook(koreaderHash = fileHash))
 
         assertEquals(PullOutcome.NoRemoteProgress, syncer().pull(bookRef()))
 
@@ -327,8 +332,8 @@ class ProgressSyncerTest {
 
     @Test
     fun `pull without local history treats any timestamp as newer`() = runTest {
-        repository.addBook(libraryBook(koreaderHash = "computed-hash"))
-        api.remoteForHash["computed-hash"] = remoteProgress(percentage = 1.0, timestamp = 1L)
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.remoteForHash[fileHash] = remoteProgress(percentage = 1.0, timestamp = 1L)
 
         val outcome = syncer().pull(bookRef(lastReadAt = null))
 
@@ -349,7 +354,8 @@ class ProgressSyncerTest {
             repository = repository,
             clock = { 0L },
             deviceName = "d",
-            deviceId = "id"
+            deviceId = "id",
+            chapterIndexOf = { _, _ -> null }
         )
 
         val remoteSeconds = KoreaderRemoteProgress(
@@ -362,5 +368,44 @@ class ProgressSyncerTest {
         )
         assertTrue(syncer.isRemoteNewer(remoteSeconds, 1_500L, null))
         assertFalse(syncer.isRemoteNewer(remoteSeconds, 2_500L, null))
+    }
+
+    @Test
+    fun `a hash stored by an older version is replaced`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = "old-hash"))
+
+        syncer().push(bookRef(koreaderHash = "old-hash"), """{"locations":{"totalProgression":0.1}}""")
+
+        assertEquals(fileHash, api.stored?.document)
+        assertEquals(fileHash, repository.getBookByStableId("book-1")?.koreaderHash)
+    }
+
+    @Test
+    fun `a position without a known chapter is not sent`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        chapterIndex = null
+
+        val outcome = syncer().push(bookRef(), """{"locations":{"totalProgression":0.1}}""")
+
+        assertEquals(PushOutcome.Skipped, outcome)
+        assertNull(api.stored)
+    }
+
+    @Test
+    fun `a later push keeps the time the page was read`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+
+        syncer().push(bookRef(), """{"locations":{"totalProgression":0.1}}""", readAtEpochMillis = 5_000L)
+
+        assertEquals(5_000L, api.stored?.timestamp)
+    }
+
+    @Test
+    fun `pull ignores progress this device sent`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.remoteForHash[fileHash] =
+            remoteProgress(percentage = 80.0, timestamp = 1_724_400_000L).copy(deviceId = "device-uuid")
+
+        assertEquals(PullOutcome.UpToDate, syncer().pull(bookRef()))
     }
 }

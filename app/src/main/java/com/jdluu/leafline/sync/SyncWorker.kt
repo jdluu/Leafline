@@ -15,6 +15,7 @@ import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverPushOutcome
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
 import com.jdluu.leafline.library.BookIdentity
+import com.jdluu.leafline.library.data.LibraryRepository
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -61,7 +62,7 @@ class SyncWorker(
         var failed = 0
 
         if (koreader != null) {
-            val koreaderResult = pushKoreader(koreader, watermarks.booksToPush(SyncDestination.KOREADER, allBooks), watermarks)
+            val koreaderResult = pushKoreader(repository, watermarks.booksToPush(SyncDestination.KOREADER, allBooks), watermarks)
             pushed += koreaderResult.first
             failed += koreaderResult.second
         }
@@ -77,45 +78,38 @@ class SyncWorker(
     }
 
     private suspend fun pushKoreader(
-        config: com.jdluu.leafline.sync.KoreaderSyncConfig,
-        allBooks: List<com.jdluu.leafline.library.LibraryBook>,
+        repository: LibraryRepository,
+        books: List<com.jdluu.leafline.library.LibraryBook>,
         watermarks: SyncPushWatermarks
     ): Pair<Int, Int> {
-        val books = allBooks.filter { it.lastLocatorJson != null && it.koreaderHash != null }
         if (books.isEmpty()) return 0 to 0
 
-        val api = applicationContext.appContainer.koreaderSyncApi
-        val deviceId = SyncDeviceId.get(applicationContext)
-        val deviceName = android.os.Build.MODEL ?: "Leafline"
+        val chapters = ClosedBookChapters(applicationContext)
+        val syncer = ProgressSyncer(
+            api = applicationContext.appContainer.koreaderSyncApi,
+            configSource = { KoreaderSyncConfigStore.config },
+            repository = repository,
+            deviceName = android.os.Build.MODEL ?: "Leafline",
+            deviceId = SyncDeviceId.get(applicationContext),
+            chapterIndexOf = { book, locatorJson -> chapters.chapterIndexOf(book.filePath, locatorJson) }
+        )
         var pushed = 0
         var failed = 0
 
         for (book in books) {
-            val locatorJson = book.lastLocatorJson ?: continue
-            val percentage = ReadingProgressMath.percentageFromLocator(locatorJson) ?: continue
-            val hash = book.koreaderHash ?: continue
             val readAt = book.lastReadAtEpochMillis ?: continue
-            try {
-                api.putProgress(
-                    config.serverUrl,
-                    config.username,
-                    config.password,
-                    KoreaderPushProgress(
-                        document = hash,
-                        percentage = percentage,
-                        progress = locatorJson,
-                        device = deviceName,
-                        deviceId = deviceId,
-                        // When the page was read, not when this job ran: a stale push must
-                        // not look newer than another device's progress.
-                        timestamp = readAt
-                    )
-                )
-                watermarks.markPushed(SyncDestination.KOREADER, book.stableId, readAt)
-                pushed++
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to push progress for ${book.title}", e)
-                failed++
+            // When the page was read, not when this job ran: a stale push must not look
+            // newer than another device's progress.
+            when (val outcome = syncer.push(BookRef(book), book.lastLocatorJson, readAt)) {
+                PushOutcome.Pushed -> {
+                    watermarks.markPushed(SyncDestination.KOREADER, book.stableId, readAt)
+                    pushed++
+                }
+                is PushOutcome.Failure -> {
+                    Log.w(TAG, "Failed to push progress for ${book.title}: ${outcome.message}")
+                    failed++
+                }
+                PushOutcome.Disabled, PushOutcome.Skipped -> Unit
             }
         }
         return pushed to failed

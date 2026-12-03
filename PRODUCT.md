@@ -73,9 +73,8 @@ status, ratings, tags, sorting, grid and list layouts, and batch actions; OPDS
 1.x/2.0 browsing with pagination, recent search history, and download of
 catalogs the reader adds (none are built in, and an empty catalog list is a
 supported state);
-progress sync between Leafline installs through a KOReader-compatible server,
-with encrypted stored credentials (exchanging positions with KOReader itself does
-not work yet);
+progress sync with KOReader and other Leafline installs through a KOReader-compatible
+server, by chapter and overall percentage, with encrypted stored credentials;
 on-device reading statistics, estimated time remaining, and a 7-day chart; multi-color
 highlights, notes, bookmarks, dictionary lookup through an installed app, and full-text in-book
 search; notes and highlights export to Markdown, Obsidian vault ZIP, Readwise

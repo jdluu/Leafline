@@ -111,7 +111,7 @@ app/src/main/java/com/jdluu/leafline/
   reader/                orchestration: settings, tap zones, bookmarks, annotations, search, tts, sync
   library/               library screen, view models, sorting, folders, covers, backup/restore
     data/                repository interfaces and models, free of Room and Android types
-  sync/                  KOReader sync logic (pure Kotlin) plus SyncWorker.kt (WorkManager)
+  sync/                  KOReader sync logic (pure Kotlin) plus SyncWorker.kt and PublicationChapters.kt
   opds/                  OPDS catalog client, feeds, download manager, and UI
   export/                notes and highlights export (Markdown, Obsidian vault zip)
   di/AppContainer.kt     application-scoped wiring, the single construction site
