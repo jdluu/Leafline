@@ -71,6 +71,7 @@ import com.jdluu.leafline.hardcover.HardcoverBookPreference
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverOAuthException
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
+import com.jdluu.leafline.hardcover.SignInProblem
 import com.jdluu.leafline.library.BookArtifactCleanup
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
@@ -160,7 +161,7 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, e.message.orEmpty()))
+                showMessage(getString(R.string.hardcover_sign_in_failed, signInProblemText(e)))
             } catch (e: Exception) {
                 showMessage(getString(R.string.hardcover_sign_in_failed, e.message ?: getString(R.string.unknown_error)))
             } finally {
@@ -168,6 +169,17 @@ class MainActivity : ComponentActivity() {
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
             }
         }
+    }
+
+    /** The reason in the reader's language; Hardcover's own explanation wins when it sent one. */
+    private fun signInProblemText(e: HardcoverOAuthException): String = when (e.problem) {
+        SignInProblem.NOT_STARTED_HERE -> getString(R.string.hardcover_problem_not_started_here)
+        SignInProblem.MISMATCH -> getString(R.string.hardcover_problem_mismatch)
+        SignInProblem.NOT_CONFIGURED -> getString(R.string.hardcover_problem_not_configured)
+        SignInProblem.TOKEN_REJECTED -> getString(R.string.hardcover_problem_token_rejected)
+        SignInProblem.REFUSED -> e.serverMessage ?: getString(R.string.hardcover_problem_refused, e.errorCode.orEmpty())
+        SignInProblem.PROFILE_UNREADABLE -> e.serverMessage ?: getString(R.string.hardcover_problem_profile)
+        null -> e.message ?: getString(R.string.unknown_error)
     }
 
     fun showMessage(message: String) {

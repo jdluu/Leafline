@@ -50,23 +50,30 @@ class HardcoverOAuthCoordinator(
     suspend fun completeAuthorization(redirectUri: String): HardcoverConfig {
         val pending = store.takePendingAuth()
             ?: throw HardcoverOAuthException(
-                "This sign-in was not started here, or it has already been used. Try connecting again."
+                "This sign-in was not started here, or it has already been used. Try connecting again.",
+                problem = SignInProblem.NOT_STARTED_HERE
             )
 
         when (val redirect = HardcoverOAuth.parseRedirect(redirectUri)) {
             is HardcoverOAuth.Redirect.Denied -> throw HardcoverOAuthException(
                 redirect.description ?: "Hardcover sign-in was refused (${redirect.error})",
-                errorCode = redirect.error
+                errorCode = redirect.error,
+                problem = SignInProblem.REFUSED,
+                serverMessage = redirect.description
             )
 
             is HardcoverOAuth.Redirect.Authorized -> {
                 if (redirect.state != pending.state) {
                     throw HardcoverOAuthException(
-                        "The sign-in response did not match the request. Try connecting again."
+                        "The sign-in response did not match the request. Try connecting again.",
+                        problem = SignInProblem.MISMATCH
                     )
                 }
 
-                val client = oauth ?: throw HardcoverOAuthException("Hardcover sign-in is not configured in this build")
+                val client = oauth ?: throw HardcoverOAuthException(
+                    "Hardcover sign-in is not configured in this build",
+                    problem = SignInProblem.NOT_CONFIGURED
+                )
                 val tokens = client.exchangeCode(code = redirect.code, verifier = pending.verifier)
 
                 // The account id is fetched now so a later push costs no extra request,
@@ -80,7 +87,9 @@ class HardcoverOAuthCoordinator(
                         } else {
                             e.message ?: "Could not read the Hardcover profile"
                         },
-                        statusCode = e.statusCode
+                        statusCode = e.statusCode,
+                        problem = if (e.isUnauthorized) SignInProblem.TOKEN_REJECTED else SignInProblem.PROFILE_UNREADABLE,
+                        serverMessage = e.message.takeUnless { e.isUnauthorized }
                     )
                 }
 

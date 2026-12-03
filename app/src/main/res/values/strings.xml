@@ -94,6 +94,12 @@
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="hardcover_connected">Connected to Hardcover. Turn on progress sync to start sending.</string>
     <string name="hardcover_connected_as">Connected to Hardcover as user %1$s. Turn on progress sync to start sending.</string>
+    <string name="hardcover_problem_mismatch">The sign-in response did not match the request. Try connecting again.</string>
+    <string name="hardcover_problem_not_configured">Hardcover sign-in is not configured in this build</string>
+    <string name="hardcover_problem_not_started_here">This sign-in was not started here, or it has already been used. Try connecting again.</string>
+    <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
+    <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
+    <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
     <string name="hardcover_settings_api_token">API token</string>
     <string name="hardcover_settings_ask_each_book">Ask each book</string>
     <string name="hardcover_settings_checking_u2026">Checking\u2026</string>
@@ -563,6 +569,10 @@
     <string name="recent_searches_recent_searches">Recent searches</string>
     <string name="recent_searches_remove_from_history">Remove %1$s from history</string>
     <string name="recent_searches_search_again">Search again</string>
+    <string name="rescan_added">%1$d added</string>
+    <string name="rescan_failed">%1$d failed</string>
+    <string name="rescan_unchanged">%1$d unchanged</string>
+    <string name="rescan_updated">%1$d updated</string>
     <string name="selection_action_failed">Could not start action</string>
     <string name="selection_clip_label">Selected text</string>
     <string name="selection_copied">Copied to clipboard</string>

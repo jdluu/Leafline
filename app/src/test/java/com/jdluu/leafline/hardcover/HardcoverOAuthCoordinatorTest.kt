@@ -136,6 +136,7 @@ class HardcoverOAuthCoordinatorTest {
         }.exceptionOrNull()
 
         assertTrue("expected a refusal, got $failure", failure is HardcoverOAuthException)
+        assertEquals(SignInProblem.MISMATCH, (failure as HardcoverOAuthException).problem)
         assertNull("nothing may be saved from a mismatched redirect", store.config)
     }
 
@@ -164,6 +165,7 @@ class HardcoverOAuthCoordinatorTest {
         }.exceptionOrNull()
 
         assertTrue(failure is HardcoverOAuthException)
+        assertEquals(SignInProblem.NOT_STARTED_HERE, (failure as HardcoverOAuthException).problem)
     }
 
     @Test
@@ -194,6 +196,8 @@ class HardcoverOAuthCoordinatorTest {
 
         assertEquals("access_denied", failure.errorCode)
         assertEquals("Nope", failure.message)
+        assertEquals(SignInProblem.REFUSED, failure.problem)
+        assertEquals("Nope", failure.serverMessage)
     }
 
     @Test
@@ -208,6 +212,7 @@ class HardcoverOAuthCoordinatorTest {
         }.exceptionOrNull()
 
         assertTrue(failure is HardcoverOAuthException)
+        assertEquals(SignInProblem.PROFILE_UNREADABLE, (failure as HardcoverOAuthException).problem)
         assertNull("a token that cannot read the account must not be saved", store.config)
     }
 

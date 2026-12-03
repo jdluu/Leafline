@@ -392,12 +392,12 @@ private fun RescanSummaryRow(
             if (total > 0 || failureCount > 0) {
                 Text(
                     text = buildList {
-                        if (totals.added > 0) add("${totals.added} added")
-                        if (totals.updated > 0) add("${totals.updated} updated")
-                        if (totals.skipped > 0) add("${totals.skipped} unchanged")
-                        if (totals.failedFiles > 0) add("${totals.failedFiles} failed")
+                        if (totals.added > 0) add(stringResource(R.string.rescan_added, totals.added))
+                        if (totals.updated > 0) add(stringResource(R.string.rescan_updated, totals.updated))
+                        if (totals.skipped > 0) add(stringResource(R.string.rescan_unchanged, totals.skipped))
+                        if (totals.failedFiles > 0) add(stringResource(R.string.rescan_failed, totals.failedFiles))
                         if (failureCount > 0) add(stringResource(R.string.library_folder_s_unreachable, failureCount.toString()))
-                    }.joinToString(", "),
+                    }.joinToString(stringResource(R.string.list_separator)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
