@@ -124,7 +124,7 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
     fun applySyncConfig(config: KoreaderSyncConfig) {
         KoreaderSyncConfigStore.config = config
         context.appContainer.koreaderSyncConfigStore.save(config)
-        if (config.enabled) SyncWorker.schedule(context) else SyncWorker.cancel(context)
+        SyncWorker.updateSchedule(context)
     }
 
     // Save writes what the reader typed, so the button stays off until the

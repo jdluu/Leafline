@@ -3,10 +3,11 @@ package com.jdluu.leafline
 import android.app.Application
 import android.util.Log
 import com.jdluu.leafline.di.AppContainer
-import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
+import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.sync.SyncWorker
+import com.jdluu.leafline.sync.isBackgroundSyncNeeded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,9 +33,9 @@ class LeaflineApplication : Application() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 app.appContainer.restoreSyncConfig()
-                if (KoreaderSyncConfigStore.config?.enabled == true ||
-                    HardcoverConfigStore.config?.enabled == true
-                ) {
+                // Only ever schedules: if the settings could not be read this time,
+                // a job that is already there must survive.
+                if (isBackgroundSyncNeeded(KoreaderSyncConfigStore.config, HardcoverConfigStore.config)) {
                     SyncWorker.schedule(app)
                 }
             } catch (e: Exception) {
