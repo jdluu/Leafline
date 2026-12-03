@@ -132,7 +132,10 @@ fun NotesExportSheet(
             isExporting = true
             scope.launch {
                 try {
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                    // "w" alone keeps the end of a longer file that is being replaced.
+                    val stream = context.contentResolver.openOutputStream(uri, "wt")
+                        ?: error("The chosen location could not be opened")
+                    stream.use { out ->
                         if (singleResult != null) {
                             notesExporter.writeSingleToStream(singleResult!!, out)
                         } else if (batchResult != null) {

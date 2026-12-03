@@ -76,7 +76,8 @@ fun BackupRestoreSheet(
             isProcessing = true
             scope.launch {
                 try {
-                    val stream = context.contentResolver.openOutputStream(uri)
+                    // "w" alone keeps the end of a longer file that is being replaced.
+                    val stream = context.contentResolver.openOutputStream(uri, "wt")
                         ?: error("The chosen location could not be opened")
                     stream.use { backupManager.exportBackup(it) }
                     statusMessage = "Library backup saved successfully."
