@@ -22,10 +22,14 @@ import kotlinx.coroutines.launch
 sealed interface OpdsUiState {
     /** No catalog is saved. Browsing has not started, and nothing has failed. */
     data object NoCatalogs : OpdsUiState
-    data class Loading(val message: String? = null) : OpdsUiState
+    data class Loading(val searching: Boolean = false) : OpdsUiState
     data class Success(val feed: OpdsFeedResult) : OpdsUiState
-    data class Error(val message: String) : OpdsUiState
+    /** [message] is the catalog's or the network's own explanation, when it gave one. */
+    data class Error(val message: String?, val searching: Boolean = false) : OpdsUiState
 }
+
+/** Loading the next page failed; [message] is the network's explanation, when it gave one. */
+data class LoadMoreError(val message: String?)
 
 class OpdsViewModel(
     private val feedStore: OpdsFeedStore,
@@ -68,8 +72,8 @@ class OpdsViewModel(
     private val _isLoadingNextPage = MutableStateFlow(false)
     val isLoadingNextPage: StateFlow<Boolean> = _isLoadingNextPage.asStateFlow()
 
-    private val _paginationError = MutableStateFlow<String?>(null)
-    val paginationError: StateFlow<String?> = _paginationError.asStateFlow()
+    private val _paginationError = MutableStateFlow<LoadMoreError?>(null)
+    val paginationError: StateFlow<LoadMoreError?> = _paginationError.asStateFlow()
 
     private var activeSearchTemplate: String? = null
     private var feedLoadJob: Job? = null
@@ -152,14 +156,14 @@ class OpdsViewModel(
         cancelNextPageLoad()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
-            _uiState.value = OpdsUiState.Loading("Searching...")
+            _uiState.value = OpdsUiState.Loading(searching = true)
             val result = opdsClient.searchFeed(template, query.trim(), authHeaderFor(template))
             result.fold(
                 onSuccess = { feed ->
                     _uiState.value = OpdsUiState.Success(feed)
                 },
                 onFailure = { error ->
-                    _uiState.value = OpdsUiState.Error(error.message ?: "Search failed")
+                    _uiState.value = OpdsUiState.Error(error.message, searching = true)
                 }
             )
         }
@@ -234,7 +238,7 @@ class OpdsViewModel(
                         )
                     },
                     onFailure = { error ->
-                        _paginationError.value = error.message ?: "Failed to load more books"
+                        _paginationError.value = LoadMoreError(error.message)
                     }
                 )
             } finally {
@@ -264,9 +268,7 @@ class OpdsViewModel(
                     _uiState.value = OpdsUiState.Success(feed)
                 },
                 onFailure = { error ->
-                    _uiState.value = OpdsUiState.Error(
-                        error.message ?: "Failed to connect to OPDS catalog"
-                    )
+                    _uiState.value = OpdsUiState.Error(error.message)
                 }
             )
         }
@@ -275,7 +277,7 @@ class OpdsViewModel(
     fun downloadBook(
         book: OpdsBook,
         onSuccess: (LibraryBook) -> Unit = {},
-        onError: (String) -> Unit = {}
+        onError: (DownloadStatus.Error) -> Unit = {}
     ) {
         downloadManager.downloadAndImport(book, authHeaderFor(book.downloadUrl), onSuccess, onError)
     }

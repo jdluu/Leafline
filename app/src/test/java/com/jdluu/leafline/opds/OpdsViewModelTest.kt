@@ -751,7 +751,7 @@ class OpdsViewModelTest {
         viewModel.loadNextPage()
         testScheduler.advanceUntilIdle()
 
-        assertEquals("Timeout", viewModel.paginationError.value)
+        assertEquals(LoadMoreError("Timeout"), viewModel.paginationError.value)
         assertEquals(1, (viewModel.uiState.value as OpdsUiState.Success).feed.books.size)
 
         failNext = false

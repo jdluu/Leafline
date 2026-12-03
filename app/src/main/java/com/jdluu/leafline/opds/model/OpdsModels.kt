@@ -99,5 +99,10 @@ sealed interface DownloadStatus {
     data class Downloading(val progressFraction: Float) : DownloadStatus
     object Importing : DownloadStatus
     data class Success(val book: LibraryBook) : DownloadStatus
-    data class Error(val message: String) : DownloadStatus
+    /** [message] is the network's explanation, when it gave one. */
+    data class Error(val reason: DownloadFailure, val message: String? = null) : DownloadStatus
+}
+
+/** Why a catalog download did not reach the library. The catalog screen puts it into words. */
+enum class DownloadFailure { NO_LINK, NOT_EPUB, FAILED
 }

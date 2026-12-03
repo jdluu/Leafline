@@ -181,7 +181,7 @@ fun OpdsScreen(
                             ) {
                                 CircularProgressIndicator()
                                 Text(
-                                    text = state.message ?: stringResource(R.string.opds_loading_catalog),
+                                    text = if (state.searching) stringResource(R.string.opds_searching) else stringResource(R.string.opds_loading_catalog),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -190,7 +190,7 @@ fun OpdsScreen(
                     }
                     is OpdsUiState.Error -> {
                         OpdsErrorContent(
-                            message = state.message,
+                            message = state.message ?: if (state.searching) stringResource(R.string.opds_search_failed) else stringResource(R.string.opds_connect_failed),
                             selectedSource = selectedSource,
                             breadcrumbs = breadcrumbs,
                             onAddWithCredentials = { seed ->
@@ -211,7 +211,7 @@ fun OpdsScreen(
                             downloadStatuses = downloadStatuses,
                             gridState = gridState,
                             isLoadingNextPage = isLoadingNextPage,
-                            paginationError = paginationError,
+                            paginationError = paginationError?.let { it.message ?: stringResource(R.string.opds_load_more_failed) },
                             onLoadMoreClick = { viewModel.loadNextPage() },
                             onSubfeedClick = { link ->
                                 viewModel.navigateSubfeed(link.title, link.href)

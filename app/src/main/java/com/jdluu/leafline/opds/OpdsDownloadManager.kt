@@ -5,6 +5,7 @@ import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
+import com.jdluu.leafline.opds.model.DownloadFailure
 import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsBook
 import kotlinx.coroutines.CoroutineScope
@@ -34,12 +35,13 @@ class OpdsDownloadManager(
         book: OpdsBook,
         authHeader: String? = null,
         onSuccess: (LibraryBook) -> Unit = {},
-        onError: (String) -> Unit = {}
+        onError: (DownloadStatus.Error) -> Unit = {}
     ) {
         val downloadUrl = book.downloadUrl
         if (downloadUrl.isNullOrBlank()) {
-            _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Error("No download URL available"))
-            onError("No download URL available")
+            val error = DownloadStatus.Error(DownloadFailure.NO_LINK)
+            _downloadStatuses.value = _downloadStatuses.value + (book.id to error)
+            onError(error)
             return
         }
 
@@ -82,15 +84,15 @@ class OpdsDownloadManager(
                         _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Success(importResult))
                         onSuccess(importResult)
                     } else {
-                        val errorMsg = "Could not parse downloaded EPUB file"
-                        _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Error(errorMsg))
-                        onError(errorMsg)
+                        val error = DownloadStatus.Error(DownloadFailure.NOT_EPUB)
+                        _downloadStatuses.value = _downloadStatuses.value + (book.id to error)
+                        onError(error)
                     }
                 },
                 onFailure = { error ->
-                    val errorMsg = error.message ?: "Download failed"
-                    _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Error(errorMsg))
-                    onError(errorMsg)
+                    val failure = DownloadStatus.Error(DownloadFailure.FAILED, error.message)
+                    _downloadStatuses.value = _downloadStatuses.value + (book.id to failure)
+                    onError(failure)
                 }
             )
         }
