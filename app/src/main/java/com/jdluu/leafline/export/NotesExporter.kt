@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.data.AnnotationRepository
@@ -161,53 +163,71 @@ class NotesExporter(
     }
 
     fun shareSingle(context: Context, result: SingleExportResult) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = result.mimeType
-            putExtra(Intent.EXTRA_SUBJECT, result.filename)
-            putExtra(Intent.EXTRA_TEXT, result.content)
-        }
-        val chooser = Intent.createChooser(intent, "Export notes")
-        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+        shareText(context, result.filename, result.mimeType, result.content, "Export notes")
     }
 
     fun shareBatch(context: Context, result: BatchExportResult) {
+        val title = "Export library notes"
         if (result.textPayload != null) {
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = result.mimeType
-                putExtra(Intent.EXTRA_SUBJECT, result.filename)
-                putExtra(Intent.EXTRA_TEXT, result.textPayload)
-            }
-            val chooser = Intent.createChooser(intent, "Export library notes")
-            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(chooser)
+            shareText(context, result.filename, result.mimeType, result.textPayload, title)
         } else if (result.binaryPayload != null) {
-            try {
-                val cacheDir = File(context.cacheDir, "exports")
-                if (!cacheDir.exists()) cacheDir.mkdirs()
-                val tempFile = File(cacheDir, result.filename)
-                tempFile.writeBytes(result.binaryPayload)
-
-                val authority = "${context.packageName}.fileprovider"
-                val uri = FileProvider.getUriForFile(context, authority, tempFile)
-
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = result.mimeType
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                val chooser = Intent.createChooser(intent, "Export library notes")
-                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(chooser)
-            } catch (_: Exception) {
-                // Ignore fallback
-            }
+            shareFile(context, result.filename, result.mimeType, result.binaryPayload, title)
         }
+    }
+
+    private fun shareText(context: Context, filename: String, mimeType: String, text: String, title: String) {
+        if (!fitsInShareIntent(text)) {
+            shareFile(context, filename, mimeType, text.toByteArray(Charsets.UTF_8), title)
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_SUBJECT, filename)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startChooser(context, intent, title)
+    }
+
+    private fun shareFile(context: Context, filename: String, mimeType: String, bytes: ByteArray, title: String) {
+        try {
+            val cacheDir = File(context.cacheDir, "exports")
+            if (!cacheDir.exists()) cacheDir.mkdirs()
+            val tempFile = File(cacheDir, filename)
+            tempFile.writeBytes(bytes)
+
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_SUBJECT, filename)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startChooser(context, intent, title)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not share the export", e)
+            Toast.makeText(context, "Could not share the notes. Try Save instead.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun startChooser(context: Context, intent: Intent, title: String) {
+        val chooser = Intent.createChooser(intent, title)
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(chooser)
     }
 
     fun copyToClipboard(context: Context, text: String, label: String = "Notes") {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val clip = ClipData.newPlainText(label, text)
         clipboard?.setPrimaryClip(clip)
+    }
+
+    companion object {
+        private const val TAG = "NotesExporter"
+
+        /** Android refuses intents near 1 MB in total, and text takes two bytes a letter. */
+        private const val MAX_SHARED_TEXT_LENGTH = 100_000
+
+        /** Whether [text] can travel inside a share intent; longer text is shared as a file. */
+        internal fun fitsInShareIntent(text: String): Boolean = text.length <= MAX_SHARED_TEXT_LENGTH
     }
 }

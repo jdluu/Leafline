@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -206,5 +207,11 @@ class NotesExporterTest {
         exporter.writeBatchToStream(batchResult, stream)
         val written = stream.toByteArray()
         assertEquals("dummy zip bytes", String(written, Charsets.UTF_8))
+    }
+
+    @Test
+    fun longExportsAreSharedAsAFile() {
+        assertTrue(NotesExporter.fitsInShareIntent("a short note"))
+        assertFalse(NotesExporter.fitsInShareIntent("x".repeat(500_000)))
     }
 }
