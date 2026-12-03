@@ -61,7 +61,7 @@ jobs:
             adb shell locksettings set-disabled true
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.jdluu.leafline.RequiresPhysicalDevice
+            bash scripts/run-instrumented.sh -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.jdluu.leafline.RequiresPhysicalDevice
 
       - name: Upload test reports
         if: always()

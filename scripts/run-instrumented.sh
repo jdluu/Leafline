@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Runs debug instrumented tests on an attached device and archives the XML results.
+# Extra arguments go to Gradle. Fails when no test ran: Gradle reports success when the
+# app could not be installed.
 set -euo pipefail
 
 RESULTS_DIR="app/build/outputs/androidTest-results/connected"
@@ -34,7 +36,8 @@ restore_device_settings() {
 trap restore_device_settings EXIT
 
 status=0
-./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest || status=$?
+ran=0
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest "$@" || status=$?
 
 rm -rf "$ARCHIVE_DIR"
 mkdir -p "$ARCHIVE_DIR"
@@ -70,10 +73,16 @@ if [ -n "$results_list" ]; then
     failed=$2
     skipped=$3
     passed=$(($1 - failed - skipped))
+    ran=$((passed + failed))
     find "$RESULTS_DIR" -name '*.xml' -type f -exec cp {} "$ARCHIVE_DIR"/ \;
     echo "Instrumented tests: $passed passed, $failed failed, $skipped skipped"
 else
     echo "Instrumented tests: no result XML found in $RESULTS_DIR"
+fi
+
+if [ "$ran" -eq 0 ] && [ "$status" -eq 0 ]; then
+    echo "FAIL: no instrumented test ran; look for INSTALL_FAILED above" >&2
+    status=1
 fi
 
 exit "$status"
