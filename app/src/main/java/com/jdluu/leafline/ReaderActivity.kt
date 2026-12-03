@@ -4,16 +4,12 @@ import com.jdluu.leafline.sync.ReadingPace
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
@@ -45,7 +41,6 @@ import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.AnnotationRepository
 import com.jdluu.leafline.library.data.BookmarkRepository
 import com.jdluu.leafline.library.data.LibraryRepository
-import com.jdluu.leafline.reader.ReaderOrientation
 import com.jdluu.leafline.reader.ReaderPreferencesStore
 import com.jdluu.leafline.reader.ReaderSettings
 import com.jdluu.leafline.reader.ReaderSettingsController
@@ -85,21 +80,17 @@ import com.jdluu.leafline.reader.tts.TtsAudioService
 import com.jdluu.leafline.reader.tts.TtsMediaSessionManager
 import com.jdluu.leafline.reader.tts.throttleLatest
 import com.jdluu.leafline.reader.ui.FloatingControlRegions
-import com.jdluu.leafline.reader.ui.READER_FOOTER_INSET_DP
+import com.jdluu.leafline.reader.ui.ReaderWindowController
 import com.jdluu.leafline.reader.ui.ReaderLoadingScreen
 import com.jdluu.leafline.reader.ui.ReaderOverlay
 import com.jdluu.leafline.reader.ui.annotationExcerpt
 import com.jdluu.leafline.reader.withStyleMode
-import com.jdluu.leafline.reader.theme.resolvePageTheme
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.LeaflineTheme
 import com.jdluu.leafline.theme.leaflineTween
-import com.jdluu.leafline.theme.readAnimatorDurationScale
 import com.jdluu.leafline.theme.rememberReduceMotion
-import com.jdluu.leafline.theme.resolveReduceMotion
 import java.io.File
 import java.io.IOException
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -176,6 +167,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         ViewModelProvider(this, ReaderViewModelFactory())[ReaderViewModel::class.java]
     }
     private var navigator: EpubNavigatorFragment? = null
+    private val windowController = ReaderWindowController(this)
     private var publication: Publication? = null
     private val bookStableId: String?
         get() = viewModel.uiState.value.bookStableId
@@ -337,17 +329,17 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         settingsController = ReaderSettingsController(
             initialSettings = savedSettings,
             submitToNavigator = { navigator?.submitPreferences(it.toNavigatorPreferences()) },
-            applyWindowBrightness = ::applyBrightnessToWindow,
-            applyKeepScreenOn = ::applyKeepScreenOn,
-            applyOrientation = ::applyOrientation,
-            applyThemeBackground = { applyThemeBackground(it, animate = true) },
+            applyWindowBrightness = windowController::applyBrightnessToWindow,
+            applyKeepScreenOn = windowController::applyKeepScreenOn,
+            applyOrientation = windowController::applyOrientation,
+            applyThemeBackground = { windowController.applyThemeBackground(it, animate = true) },
             save = readerPreferencesStore::save
         )
-        applyBrightnessToWindow(savedSettings.brightness)
-        applyKeepScreenOn(savedSettings.keepScreenOn)
-        if (savedSettings.fullScreen) applyFullScreenLayout(true)
-        applyOrientation(savedSettings.orientation)
-        applyThemeBackground(savedSettings.theme, animate = false)
+        windowController.applyBrightnessToWindow(savedSettings.brightness)
+        windowController.applyKeepScreenOn(savedSettings.keepScreenOn)
+        if (savedSettings.fullScreen) windowController.applyFullScreenLayout(true)
+        windowController.applyOrientation(savedSettings.orientation)
+        windowController.applyThemeBackground(savedSettings.theme, animate = false)
 
         annotationManager = AnnotationManager(
             scope = lifecycleScope,
@@ -769,7 +761,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * theme at this Android boundary.
      */
     private fun ReaderSettings.toNavigatorPreferences(): EpubPreferences {
-        val pageTheme = pageThemeFor(theme)
+        val pageTheme = windowController.pageThemeFor(theme)
         val baseTheme = pageTheme.toReadiumTheme()
         return if (pageTheme == ReaderTheme.EINK) {
             epub.copy(
@@ -780,18 +772,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         } else {
             epub.copy(theme = baseTheme)
         }
-    }
-
-    /**
-     * Applies a brightness override to this activity's window.
-     * A null value restores the system default; the system-wide brightness
-     * setting is never modified.
-     */
-    private fun applyBrightnessToWindow(brightness: Float?) {
-        val attributes = window.attributes
-        attributes.screenBrightness =
-            brightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        window.attributes = attributes
     }
 
     override fun onPause() {
@@ -812,119 +792,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     Log.w(TAG, "Could not flush reading position on pause", e)
                 }
             }
-        }
-    }
-
-    private fun applyKeepScreenOn(keepOn: Boolean) {
-        if (keepOn) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
-    }
-
-    /**
-     * Lays the page out behind the system bars and the camera cutout, so the bars can come
-     * and go over the page without moving its text. Android 15 and newer always do this.
-     */
-    private fun applyFullScreenLayout(fullScreen: Boolean) {
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, !fullScreen)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = if (fullScreen) {
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                } else {
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-                }
-            }
-        }
-    }
-
-    private fun applySystemBars(hidden: Boolean) {
-        val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior =
-                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (hidden) hide(bars) else show(bars)
-        }
-    }
-
-    private var themeBgAnimator: android.animation.ValueAnimator? = null
-    private var currentThemeBgColor: Int? = null
-
-    /** The page theme for a chosen [theme], resolving Auto (null) against the app's mode. */
-    private fun pageThemeFor(theme: ReaderTheme?): ReaderTheme {
-        val systemDark = (resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return resolvePageTheme(theme, AppearanceStore.fromContext(this).load(), systemDark)
-    }
-
-    private fun applyThemeBackground(theme: ReaderTheme?, animate: Boolean = true) {
-        // The page's own field, so the area around the page matches the page.
-        val pageTheme = pageThemeFor(theme)
-        val targetColor = pageTheme.backgroundColor()
-        // System bar icons sit on the page, so they take the page's contrast: dark
-        // icons on a dark page were invisible.
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = pageTheme != ReaderTheme.DARK
-            isAppearanceLightNavigationBars = pageTheme != ReaderTheme.DARK
-        }
-        val fromColor = currentThemeBgColor ?: targetColor
-        currentThemeBgColor = targetColor
-
-        themeBgAnimator?.cancel()
-        val container = findViewById<View>(R.id.navigator_container)
-        val decorView = window.decorView
-
-        val reduceMotion = resolveReduceMotion(readAnimatorDurationScale(contentResolver))
-        if (!animate || reduceMotion || fromColor == targetColor) {
-            decorView.setBackgroundColor(targetColor)
-            container?.setBackgroundColor(targetColor)
-            return
-        }
-
-        themeBgAnimator = android.animation.ValueAnimator.ofObject(
-            android.animation.ArgbEvaluator(),
-            fromColor,
-            targetColor
-        ).apply {
-            duration = 250L
-            addUpdateListener { animator ->
-                val color = animator.animatedValue as Int
-                decorView.setBackgroundColor(color)
-                container?.setBackgroundColor(color)
-            }
-            start()
-        }
-    }
-
-    /**
-     * Reserves space for the minimal reading footer so page text never renders underneath it.
-     * The height is [READER_FOOTER_INSET_DP]: the footer's 48dp touch target plus its margin.
-     */
-    private fun applyReadingFooterInset(showFooter: Boolean) {
-        val container = findViewById<View>(R.id.navigator_container) ?: return
-        val bottom = if (showFooter) {
-            (READER_FOOTER_INSET_DP * resources.displayMetrics.density).roundToInt()
-        } else {
-            0
-        }
-        if (container.paddingBottom != bottom) {
-            container.setPadding(
-                container.paddingLeft,
-                container.paddingTop,
-                container.paddingRight,
-                bottom
-            )
-        }
-    }
-
-    private fun applyOrientation(orientation: ReaderOrientation) {
-        requestedOrientation = when (orientation) {
-            ReaderOrientation.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            ReaderOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            ReaderOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
     }
 
@@ -961,8 +828,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 Log.w(TAG, "Could not close publication", e)
             }
         }
-        themeBgAnimator?.cancel()
-        themeBgAnimator = null
+        windowController.release()
         super.onDestroy()
     }
 
@@ -1155,13 +1021,13 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             // The minimal footer is drawn over the page, so reserve its height in the
                             // navigator; otherwise the last line of every page runs under the label.
                             LaunchedEffect(currentSettings.showMinimalHud) {
-                                applyReadingFooterInset(currentSettings.showMinimalHud)
+                                windowController.applyReadingFooterInset(currentSettings.showMinimalHud)
                             }
                             LaunchedEffect(currentSettings.fullScreen) {
-                                applyFullScreenLayout(currentSettings.fullScreen)
+                                windowController.applyFullScreenLayout(currentSettings.fullScreen)
                             }
                             val barsHidden = uiState.hidesSystemBars(currentSettings.fullScreen)
-                            LaunchedEffect(barsHidden) { applySystemBars(barsHidden) }
+                            LaunchedEffect(barsHidden) { windowController.applySystemBars(barsHidden) }
                             val ttsState by ttsController.state.collectAsState()
                             val ttsSleepState by ttsController.sleepState.collectAsStateWithLifecycle()
                             val canNavigateHistoryBack by navigationHistory.canGoBack.collectAsState()
@@ -1188,7 +1054,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onDismissToolbar = { viewModel.setToolbarVisible(false) },
                                 tocLinks = uiState.tocLinks,
                                 currentSettings = currentSettings,
-                                pageTheme = pageThemeFor(currentSettings.theme),
+                                pageTheme = windowController.pageThemeFor(currentSettings.theme),
                                 drawerState = drawerState,
                                 settingsSheetVisible = uiState.settingsSheetVisible,
                                 bookmarks = uiState.bookmarks,
