@@ -44,7 +44,7 @@ class HardcoverOAuthCoordinator(
     /**
      * Finishes the flow from the redirect the browser handed back.
      *
-     * Refuses a redirect whose `state` does not match the one stored at start: that is
+     * Refuses a redirect whose `state` is missing or is not the one stored at start: that is
      * the check that stops a different app's callback being redeemed here.
      */
     suspend fun completeAuthorization(redirectUri: String): HardcoverConfig {
@@ -60,7 +60,7 @@ class HardcoverOAuthCoordinator(
             )
 
             is HardcoverOAuth.Redirect.Authorized -> {
-                if (redirect.state != null && redirect.state != pending.state) {
+                if (redirect.state != pending.state) {
                     throw HardcoverOAuthException(
                         "The sign-in response did not match the request. Try connecting again."
                     )

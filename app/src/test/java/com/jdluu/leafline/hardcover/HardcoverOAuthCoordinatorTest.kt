@@ -140,6 +140,20 @@ class HardcoverOAuthCoordinatorTest {
     }
 
     @Test
+    fun `a redirect without a state is refused`() = runBlocking {
+        val store = CoordStore()
+        val coordinator = coordinator(store)
+        coordinator.startAuthorization()
+
+        val failure = runCatching {
+            coordinator.completeAuthorization("com.jdluu.leafline:/oauth2/callback?code=the-code")
+        }.exceptionOrNull()
+
+        assertTrue("expected a refusal, got $failure", failure is HardcoverOAuthException)
+        assertNull("nothing may be saved from an unverified redirect", store.config)
+    }
+
+    @Test
     fun `a redirect with no pending authorization is refused`() = runBlocking {
         val store = CoordStore()
 
