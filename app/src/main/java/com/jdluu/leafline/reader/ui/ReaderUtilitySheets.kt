@@ -216,9 +216,6 @@ internal fun TtsSleepTimerSheet(
                                 currentState.option == TtsSleepOption.END_OF_CHAPTER -> {
                                     "Pausing at the end of the chapter"
                                 }
-                                currentState.isFadingOut -> {
-                                    "Gradually fading audio: ${formatSleepTimerLabel(currentState)}"
-                                }
                                 else -> {
                                     "Time remaining: ${formatSleepTimerLabel(currentState)}"
                                 }
