@@ -62,9 +62,7 @@ object OpdsParser {
     }
 
     private fun convertFeedToResult(feed: Feed, baseUrl: Url, feedUrlString: String, data: ByteArray): OpdsFeedResult {
-        // Readium drops OPDS image links, so recover covers from the raw feed.
-        val covers = OpdsCoverLinks.extract(data, baseUrl)
-        val books = feed.publications.map { convertPublicationToBook(it, baseUrl, covers) }
+        val books = feed.publications.map { convertPublicationToBook(it, baseUrl) }
 
         val navigationCandidateLinks = feed.navigation + feed.links.filter { link ->
             link.rels.contains("subsection") ||
@@ -89,7 +87,7 @@ object OpdsParser {
         val groups = feed.groups.map { group ->
             OpdsGroup(
                 title = group.title,
-                books = group.publications.map { convertPublicationToBook(it, baseUrl, covers) },
+                books = group.publications.map { convertPublicationToBook(it, baseUrl) },
                 navigationLinks = group.links.map { link ->
                     val resolvedUrl = link.href.resolve(baseUrl)?.toString() ?: link.href.toString()
                     OpdsNavigationLink(
@@ -103,19 +101,10 @@ object OpdsParser {
         val searchLink = feed.links.firstOrNull { it.rels.contains(REL_SEARCH) }
             ?: feed.links.firstOrNull { it.rels.any { rel -> rel.contains("search") } }
 
-        var searchTemplateUrl = searchLink?.href?.let { href ->
-            href.resolve(baseUrl)?.toString() ?: href.toString()
-        }
-
-        if (searchTemplateUrl == null) {
-            // Readium's strict Url parser drops templated hrefs containing '{' and '}'.
-            // Extract search template from raw XML/JSON directly if present.
-            val rawText = data.toString(Charsets.UTF_8)
-            val searchRegex = Regex("""<link[^>]+rel=["']search["'][^>]+href=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-            val match = searchRegex.find(rawText)
-                ?: Regex("""<link[^>]+href=["']([^"']+)["'][^>]+rel=["']search["']""", RegexOption.IGNORE_CASE).find(rawText)
-            searchTemplateUrl = match?.groupValues?.get(1)
-        }
+        // Resolving a templated link drops its placeholders, so the template is resolved as text.
+        // Readium leaves out an Atom search link with placeholders, so that one is read again.
+        val searchTemplateUrl = searchLink?.let { OpdsSearchTemplate.resolve(it.href.toString(), feedUrlString) }
+            ?: OpdsSearchTemplate.fromAtomFeed(data, feedUrlString)
 
         val nextLink = feed.links.firstOrNull { it.rels.contains(REL_NEXT) }
         val nextPageUrl = nextLink?.href?.resolve(baseUrl)?.toString() ?: nextLink?.href?.toString()
@@ -137,8 +126,7 @@ object OpdsParser {
 
     private fun convertPublicationToBook(
         pub: Publication,
-        baseUrl: Url,
-        covers: Map<String, String> = emptyMap()
+        baseUrl: Url
     ): OpdsBook {
         val title = pub.metadata.title.orEmpty().ifBlank { "Untitled" }
         val id = pub.metadata.identifier?.ifBlank { null }
@@ -165,24 +153,14 @@ object OpdsParser {
                     it.rels.contains("cover")
             } ?: pub.links.firstOrNull { it.mediaType?.isBitmap == true }
 
-        var coverUrl = coverLink?.href?.let { href ->
+        val coverUrl = coverLink?.href?.let { href ->
             href.resolve(baseUrl)?.toString() ?: href.toString()
         }
 
-        val acquisitionLink = pub.links.firstOrNull { link ->
-            link.mediaType?.matches("application/epub+zip") == true ||
-                link.rels.contains(REL_ACQUISITION) ||
-                link.rels.any { it.contains("acquisition") }
-        } ?: pub.links.firstOrNull { link ->
-            link.href.toString().endsWith(".epub", ignoreCase = true)
-        }
+        val acquisitionLink = epubLink(pub.links)
 
         val downloadUrl = acquisitionLink?.href?.let { href ->
             href.resolve(baseUrl)?.toString() ?: href.toString()
-        }
-
-        if (coverUrl == null && downloadUrl != null) {
-            coverUrl = covers[downloadUrl]
         }
 
         val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
@@ -196,5 +174,22 @@ object OpdsParser {
             downloadUrl = downloadUrl,
             categories = categories
         )
+    }
+
+    /**
+     * The link to download, or null when the catalog has no EPUB of the book. Servers list
+     * one link per format in any order, so a declared EPUB wins over a link with no format,
+     * and a link that declares another format is never used. A sample is not the book.
+     */
+    private fun epubLink(links: List<Link>): Link? {
+        val candidates = links.filterNot { link ->
+            link.rels.any { it.startsWith("$REL_ACQUISITION/sample") || it == "preview" }
+        }
+        return candidates.firstOrNull { it.mediaType?.toString()?.contains("epub", ignoreCase = true) == true }
+            ?: candidates.firstOrNull { it.href.toString().substringBefore('?').endsWith(".epub", ignoreCase = true) }
+            ?: candidates.firstOrNull { link ->
+                link.rels.any { it.contains("acquisition") } &&
+                    (link.mediaType == null || link.mediaType?.toString() == "application/octet-stream")
+            }
     }
 }
