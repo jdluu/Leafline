@@ -1,5 +1,8 @@
 package com.jdluu.leafline.settings
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,14 +69,14 @@ internal fun HardcoverSection() {
     val reduceMotion = rememberReduceMotion()
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading("Hardcover")
+        SettingsSectionHeading(stringResource(R.string.hardcover_settings_hardcover))
         SettingsRow(
-            title = "Reading progress",
+            title = stringResource(R.string.hardcover_settings_reading_progress),
             summary = when {
-                stored == null -> "Not set up"
-                stored!!.needsReauthorization -> "Sign in again"
-                !stored!!.enabled -> "Connected, paused"
-                else -> "Sending progress"
+                stored == null -> stringResource(R.string.hardcover_settings_not_set_up)
+                stored!!.needsReauthorization -> stringResource(R.string.hardcover_settings_sign_in_again)
+                !stored!!.enabled -> stringResource(R.string.hardcover_settings_connected_paused)
+                else -> stringResource(R.string.hardcover_settings_sending_progress)
             },
             onClick = { expanded = !expanded },
             trailing = {
@@ -107,19 +110,17 @@ fun HardcoverTrackingPrompt(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Send this book to Hardcover?") },
+        title = { Text(stringResource(R.string.hardcover_settings_send_this_book_to_hardcover)) },
         text = {
             Text(
-                "Leafline can send this book's reading status and page progress to your " +
-                    "Hardcover account as you read it. The answer is remembered, and you " +
-                    "can change it later in the book's details."
+                stringResource(R.string.hardcover_settings_leafline_can_send_this_book_s)
             )
         },
         confirmButton = {
-            TextButton(onClick = { onAnswer(true) }) { Text("Send") }
+            TextButton(onClick = { onAnswer(true) }) { Text(stringResource(R.string.hardcover_settings_send)) }
         },
         dismissButton = {
-            TextButton(onClick = { onAnswer(false) }) { Text("Don't send") }
+            TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.hardcover_settings_don_t_send)) }
         }
     )
 }
@@ -141,14 +142,14 @@ private fun HardcoverTrackingModePicker(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Text(
-            "Track books",
+            stringResource(R.string.hardcover_settings_track_books),
             style = MaterialTheme.typography.bodyMedium
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             val options = listOf(
-                HardcoverTrackingMode.ALL_BOOKS to "All books",
-                HardcoverTrackingMode.ASK_EACH_BOOK to "Ask each book",
-                HardcoverTrackingMode.OFF to "Off"
+                HardcoverTrackingMode.ALL_BOOKS to stringResource(R.string.library_all_books),
+                HardcoverTrackingMode.ASK_EACH_BOOK to stringResource(R.string.hardcover_settings_ask_each_book),
+                HardcoverTrackingMode.OFF to stringResource(R.string.reader_utility_off)
             )
             options.forEach { (option, label) ->
                 FilterChip(
@@ -161,12 +162,11 @@ private fun HardcoverTrackingModePicker(
         Text(
             text = when (mode) {
                 HardcoverTrackingMode.ALL_BOOKS ->
-                    "Every book with a matching ISBN is sent as you read it."
+                    stringResource(R.string.hardcover_settings_every_book_with_a_matching_isbn)
                 HardcoverTrackingMode.ASK_EACH_BOOK ->
-                    "You are asked once for each book, and the answer is remembered. " +
-                        "Change a book's answer in its details."
+                    stringResource(R.string.hardcover_settings_you_are_asked_once_for_each)
                 HardcoverTrackingMode.OFF ->
-                    "Nothing is sent. Your Hardcover connection is kept."
+                    stringResource(R.string.hardcover_settings_nothing_is_sent_your_hardcover_connection)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -176,6 +176,7 @@ private fun HardcoverTrackingModePicker(
 
 @Composable
 private fun HardcoverForm(stored: HardcoverConfig?) {
+    val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -205,8 +206,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
         if (coordinator.isConfigured) {
             if (!connected) {
                 Text(
-                    "Sign in to send your reading progress to Hardcover. Leafline asks only " +
-                        "for your profile, your library, catalog lookups, and writing progress.",
+                    stringResource(R.string.hardcover_settings_sign_in_to_send_your_reading),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -214,21 +214,21 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     onClick = {
                         val url = coordinator.startAuthorization()
                         if (url == null) {
-                            status = "Hardcover sign-in is not configured in this build."
+                            status = stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured)
                         } else {
                             uriHandler.openUri(url)
                         }
                     },
                     enabled = !working
                 ) {
-                    Text("Connect to Hardcover")
+                    Text(stringResource(R.string.hardcover_settings_connect_to_hardcover))
                 }
             } else {
                 Text(
                     text = when {
-                        stored!!.needsReauthorization -> "Hardcover needs you to sign in again."
-                        stored.userId != null -> "Connected as Hardcover user ${stored.userId}."
-                        else -> "Connected to Hardcover."
+                        stored!!.needsReauthorization -> stringResource(R.string.hardcover_settings_hardcover_needs_you_to_sign_in)
+                        stored.userId != null -> stringResource(R.string.hardcover_settings_connected_as_hardcover_user, stored.userId.toString())
+                        else -> stringResource(R.string.hardcover_settings_connected_to_hardcover)
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -238,12 +238,12 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                             onClick = {
                                 val url = coordinator.startAuthorization()
                                 if (url == null) {
-                                    status = "Hardcover sign-in is not configured in this build."
+                                    status = stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured)
                                 } else {
                                     uriHandler.openUri(url)
                                 }
                             }
-                        ) { Text("Sign in again") }
+                        ) { Text(stringResource(R.string.hardcover_settings_sign_in_again)) }
                     }
                     TextButton(
                         onClick = {
@@ -252,24 +252,23 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                                 try {
                                     coordinator.disconnect()
                                     token = ""
-                                    status = "Disconnected from Hardcover"
+                                    status = stringRes.getString(R.string.hardcover_settings_disconnected_from_hardcover)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    status = e.message ?: "Could not disconnect"
+                                    status = e.message ?: stringRes.getString(R.string.hardcover_settings_could_not_disconnect)
                                 } finally {
                                     working = false
                                 }
                             }
                         },
                         enabled = !working
-                    ) { Text("Disconnect") }
+                    ) { Text(stringResource(R.string.hardcover_settings_disconnect)) }
                 }
             }
         } else {
             Text(
-                "This build has no Hardcover OAuth app, so sign-in is unavailable. " +
-                    "You can still connect with a personal API token below.",
+                stringResource(R.string.hardcover_settings_this_build_has_no_hardcover_oauth),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -281,12 +280,12 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Send reading progress", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.hardcover_settings_send_reading_progress), style = MaterialTheme.typography.bodyMedium)
                 Switch(
                     checked = activeConfig.enabled,
                     onCheckedChange = { next ->
                         persist(activeConfig.copy(enabled = next))
-                        status = if (next) "Sending progress" else "Paused"
+                        status = if (next) stringRes.getString(R.string.hardcover_settings_sending_progress) else stringRes.getString(R.string.hardcover_settings_paused)
                     }
                 )
             }
@@ -302,14 +301,12 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
         }
 
         TextButton(onClick = { showTokenEntry = !showTokenEntry }) {
-            Text(if (showTokenEntry) "Hide API token option" else "Use an API token instead")
+            Text(if (showTokenEntry) stringResource(R.string.hardcover_settings_hide_api_token_option) else stringResource(R.string.hardcover_settings_use_an_api_token_instead))
         }
 
         if (showTokenEntry) {
             Text(
-                "Create a token at hardcover.app/account/api with the read:me, read:library " +
-                    "and write:library scopes. It is stored encrypted on this device and is " +
-                    "only used when you turn sync on.",
+                stringResource(R.string.hardcover_settings_create_a_token_at_hardcover_app),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -319,7 +316,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     token = it
                     status = null
                 },
-                label = "API token",
+                label = stringResource(R.string.hardcover_settings_api_token),
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = if (tokenVisible) {
                     VisualTransformation.None
@@ -330,7 +327,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     IconButton(onClick = { tokenVisible = !tokenVisible }) {
                         Icon(
                             imageVector = if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (tokenVisible) "Hide token" else "Show token"
+                            contentDescription = if (tokenVisible) stringResource(R.string.hardcover_settings_hide_token) else stringResource(R.string.hardcover_settings_show_token)
                         )
                     }
                 }
@@ -354,11 +351,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                                         enabled = stored?.enabled ?: false
                                     )
                                 )
-                                status = "Connected as Hardcover user $userId"
+                                status = stringRes.getString(R.string.hardcover_settings_connected_as_hardcover_user_2, userId.toString())
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                status = e.message ?: "Could not reach Hardcover"
+                                status = e.message ?: stringRes.getString(R.string.hardcover_settings_could_not_reach_hardcover)
                             } finally {
                                 working = false
                             }
@@ -366,7 +363,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     },
                     enabled = token.isNotBlank() && !working
                 ) {
-                    Text(if (working) "Checking\u2026" else "Test and save")
+                    Text(if (working) stringResource(R.string.hardcover_settings_checking_u2026) else stringResource(R.string.hardcover_settings_test_and_save))
                 }
             }
         }

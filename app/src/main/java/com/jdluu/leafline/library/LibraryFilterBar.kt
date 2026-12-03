@@ -1,5 +1,8 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -54,24 +57,25 @@ fun LibraryFilterBar(
     onSelectTag: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (searchActive) {
             LeaflineTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = "Search title or author",
+                placeholder = stringResource(R.string.library_filter_bar_search_title_or_author),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 trailingIcon = {
                     IconButton(
                         onClick = onCloseSearch
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close search")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.library_filter_bar_close_search))
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Padding.screen, vertical = 4.dp)
-                    .semantics { contentDescription = "Search title or author" }
+                    .semantics { contentDescription = stringRes.getString(R.string.library_filter_bar_search_title_or_author) }
             )
         }
 
@@ -84,8 +88,8 @@ fun LibraryFilterBar(
                     FilterChip(
                         selected = selectedCollection == null,
                         onClick = { onSelectCollection(null) },
-                        label = { Text("All") },
-                        modifier = Modifier.semantics { contentDescription = "All collections" }
+                        label = { Text(stringResource(R.string.library_filter_bar_all)) },
+                        modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.library_filter_bar_all_collections) }
                     )
                 }
                 items(collections, key = { it.id }) { collection ->
@@ -131,9 +135,9 @@ fun LibraryFilterBar(
                         modifier = Modifier.semantics {
                             val bookWord = if (count == 1) "book" else "books"
                             contentDescription = if (isSelected) {
-                                "$count $bookWord in ${collection.name}, selected. Tap to clear"
+                                stringRes.getString(R.string.library_filter_bar_in_selected_tap_to_clear, count.toString(), bookWord.toString(), collection.name.toString())
                             } else {
-                                "Filter by ${collection.name}, $count $bookWord"
+                                stringRes.getString(R.string.library_filter_bar_filter_by, collection.name.toString(), count.toString(), bookWord.toString())
                             }
                         }
                     )
@@ -149,8 +153,8 @@ fun LibraryFilterBar(
                 FilterChip(
                     selected = readingStatusFilter == null,
                     onClick = { onSelectReadingStatus(null) },
-                    label = { Text("All") },
-                    modifier = Modifier.semantics { contentDescription = "All reading statuses" }
+                    label = { Text(stringResource(R.string.library_filter_bar_all)) },
+                    modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.library_filter_bar_all_reading_statuses) }
                 )
             }
             ReadingStatus.entries.forEach { status ->
@@ -175,8 +179,8 @@ fun LibraryFilterBar(
                     FilterChip(
                         selected = selectedTag == null,
                         onClick = { onSelectTag(null) },
-                        label = { Text("All tags") },
-                        modifier = Modifier.semantics { contentDescription = "All tags" }
+                        label = { Text(stringResource(R.string.library_filter_bar_all_tags)) },
+                        modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.library_filter_bar_all_tags) }
                     )
                 }
                 items(allTags, key = { it }) { tag ->

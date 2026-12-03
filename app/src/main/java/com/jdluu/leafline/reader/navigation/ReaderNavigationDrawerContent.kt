@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.navigation
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -230,12 +233,12 @@ private fun TocTabContent(
         ) {
             Column {
                 Text(
-                    text = "Sections",
+                    text = stringResource(R.string.reader_navigation_drawer_sections),
                     style = MaterialTheme.typography.titleMedium
                 )
                 if (tocLinks.isNotEmpty()) {
                     Text(
-                        text = if (tocLinks.size == 1) "1 section" else "${tocLinks.size} sections",
+                        text = if (tocLinks.size == 1) stringResource(R.string.reader_navigation_drawer_1_section) else "${tocLinks.size} sections",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -251,7 +254,7 @@ private fun TocTabContent(
                         }
                     }
                 ) {
-                    Text(if (collapsedTocKeys.isEmpty()) "Collapse all" else "Expand all")
+                    Text(if (collapsedTocKeys.isEmpty()) stringResource(R.string.reader_navigation_drawer_collapse_all) else stringResource(R.string.reader_navigation_drawer_expand_all))
                 }
             }
         }
@@ -269,7 +272,7 @@ private fun TocTabContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No table of contents available",
+                    text = stringResource(R.string.reader_navigation_drawer_no_table_of_contents_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -313,6 +316,7 @@ private fun BookmarkTabContent(
     onDeleteBookmark: (Bookmark) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     if (bookmarks.isEmpty()) {
         Box(
             modifier = modifier
@@ -332,13 +336,13 @@ private fun BookmarkTabContent(
                 )
                 Spacer(Modifier.height(Spacing.sm))
                 Text(
-                    text = "No bookmarks yet",
+                    text = stringResource(R.string.reader_navigation_drawer_no_bookmarks_yet),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(Spacing.xs))
                 Text(
-                    text = "Add bookmarks while reading to quickly jump back to important pages.",
+                    text = stringResource(R.string.reader_navigation_drawer_add_bookmarks_while_reading_to_quickly),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -349,7 +353,7 @@ private fun BookmarkTabContent(
         LazyColumn(modifier = modifier.fillMaxSize()) {
             item {
                 Text(
-                    text = if (bookmarks.size == 1) "1 bookmark" else "${bookmarks.size} bookmarks",
+                    text = if (bookmarks.size == 1) stringResource(R.string.reader_navigation_drawer_1_bookmark) else "${bookmarks.size} bookmarks",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Padding.screen, vertical = Spacing.xs)
@@ -387,19 +391,19 @@ private fun BookmarkTabContent(
                     val progressLabel = ReadingProgressMath.progressLabel(bookmark.locatorJson)
                     val title = bookmark.label
                         ?: LocatorIdentity.displayTitle(bookmark.locatorJson)
-                        ?: "Bookmark"
+                        ?: stringResource(R.string.reader_navigation_drawer_bookmark)
 
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
                             .clickable(
-                                onClickLabel = "Open bookmark",
+                                onClickLabel = stringResource(R.string.reader_navigation_drawer_open_bookmark),
                                 onClick = { onBookmarkClick(bookmark) }
                             )
                             .semantics {
                                 customActions = listOf(
-                                    CustomAccessibilityAction("Delete bookmark") {
+                                    CustomAccessibilityAction(stringRes.getString(R.string.reader_navigation_drawer_delete_bookmark)) {
                                         onDeleteBookmark(bookmark)
                                         true
                                     }
@@ -438,7 +442,7 @@ private fun BookmarkTabContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
-                                    contentDescription = "Delete bookmark $title",
+                                    contentDescription = stringResource(R.string.reader_navigation_drawer_delete_bookmark_2, title.toString()),
                                     tint = MaterialTheme.colorScheme.outline
                                 )
                             }
@@ -463,6 +467,7 @@ private fun HighlightTabContent(
     modifier: Modifier = Modifier,
     excerptFor: (Annotation) -> String = { annotationExcerpt(it) }
 ) {
+    val stringRes = LocalResources.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedTint by remember { mutableStateOf<HighlightTint?>(null) }
     var editDialogAnnotation by remember { mutableStateOf<Annotation?>(null) }
@@ -477,8 +482,8 @@ private fun HighlightTabContent(
             restore = onRestoreAnnotation,
             showUndoSnackbar = {
                 snackbarHostState.showSnackbar(
-                    message = "Highlight deleted",
-                    actionLabel = "Undo"
+                    message = stringRes.getString(R.string.reader_navigation_drawer_highlight_deleted),
+                    actionLabel = stringRes.getString(R.string.reader_navigation_drawer_undo)
                 )
             }
         )
@@ -500,12 +505,12 @@ private fun HighlightTabContent(
             LeaflineTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Search highlights or notes",
+                placeholder = stringResource(R.string.reader_navigation_drawer_search_highlights_or_notes),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.library_clear_search))
                         }
                     }
                 },
@@ -524,7 +529,7 @@ private fun HighlightTabContent(
                 FilterChip(
                     selected = selectedTint == null,
                     onClick = { selectedTint = null },
-                    label = { Text("All (${annotations.size})") }
+                    label = { Text(stringResource(R.string.reader_navigation_drawer_all, annotations.size.toString())) }
                 )
                 HIGHLIGHT_TINTS.forEach { tint ->
                     val count = annotations.count { it.colorHex.equals(tint.hex, ignoreCase = true) }
@@ -558,7 +563,7 @@ private fun HighlightTabContent(
                     modifier = Modifier.size(18.dp) // touch-target-ok: decorative button icon
                 )
                 Spacer(Modifier.size(Spacing.xs)) // touch-target-ok: layout spacing
-                Text("Export highlights")
+                Text(stringResource(R.string.reader_navigation_drawer_export_highlights))
             }
         }
 
@@ -581,13 +586,13 @@ private fun HighlightTabContent(
                     )
                     Spacer(Modifier.height(Spacing.sm))
                     Text(
-                        text = "No highlights yet",
+                        text = stringResource(R.string.reader_navigation_drawer_no_highlights_yet),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        text = "Select text while reading to create highlights, notes, and exportable quotes.",
+                        text = stringResource(R.string.reader_navigation_drawer_select_text_while_reading_to_create),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -602,7 +607,7 @@ private fun HighlightTabContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No matching highlights found",
+                    text = stringResource(R.string.reader_navigation_drawer_no_matching_highlights_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -643,12 +648,12 @@ private fun HighlightTabContent(
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
                                 .clickable(
-                                    onClickLabel = "Open highlight",
+                                    onClickLabel = stringResource(R.string.reader_navigation_drawer_open_highlight),
                                     onClick = { onAnnotationClick(annotation) }
                                 )
                                 .semantics {
                                     customActions = listOf(
-                                        CustomAccessibilityAction("Delete highlight") {
+                                        CustomAccessibilityAction(stringRes.getString(R.string.reader_navigation_drawer_delete_highlight)) {
                                             scope.launch { undoCoordinator.deleteWithUndo(annotation) }
                                             true
                                         }
@@ -676,7 +681,7 @@ private fun HighlightTabContent(
                                     if (!annotation.note.isNullOrBlank()) {
                                         Spacer(Modifier.height(2.dp))
                                         Text(
-                                            text = "Note: ${annotation.note}",
+                                            text = stringResource(R.string.reader_navigation_drawer_note, annotation.note.toString()),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.primary,
                                             maxLines = 2,
@@ -698,7 +703,7 @@ private fun HighlightTabContent(
                                 ) {
                                     Icon(
                                         Icons.Default.Edit,
-                                        contentDescription = "Edit note for highlight: $excerptShort"
+                                        contentDescription = stringResource(R.string.reader_navigation_drawer_edit_note_for_highlight, excerptShort.toString())
                                     )
                                 }
                                 IconButton(
@@ -708,7 +713,7 @@ private fun HighlightTabContent(
                                 ) {
                                     Icon(
                                         Icons.Default.FormatColorFill,
-                                        contentDescription = "Change color for highlight: $excerptShort"
+                                        contentDescription = stringResource(R.string.reader_navigation_drawer_change_color_for_highlight, excerptShort.toString())
                                     )
                                 }
                                 IconButton(
@@ -718,7 +723,7 @@ private fun HighlightTabContent(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Delete highlight: $excerptShort"
+                                        contentDescription = stringResource(R.string.reader_navigation_drawer_delete_highlight_2, excerptShort.toString())
                                     )
                                 }
                             }
@@ -734,13 +739,13 @@ private fun HighlightTabContent(
     editDialogAnnotation?.let { annotation ->
         AlertDialog(
             onDismissRequest = { editDialogAnnotation = null },
-            title = { Text("Edit note") },
+            title = { Text(stringResource(R.string.reader_navigation_drawer_edit_note)) },
             text = {
                 LeaflineTextField(
                     value = editNoteText,
                     onValueChange = { editNoteText = it },
-                    label = "Note",
-                    placeholder = "Add a note...",
+                    label = stringResource(R.string.reader_navigation_drawer_note_2),
+                    placeholder = stringResource(R.string.reader_navigation_drawer_add_a_note),
                     imeAction = ImeAction.Done,
                     singleLine = false,
                     maxLines = 5,
@@ -754,10 +759,10 @@ private fun HighlightTabContent(
                 TextButton(onClick = {
                     onEditAnnotation(annotation, editNoteText)
                     editDialogAnnotation = null
-                }) { Text("Save") }
+                }) { Text(stringResource(R.string.notes_export_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { editDialogAnnotation = null }) { Text("Cancel") }
+                TextButton(onClick = { editDialogAnnotation = null }) { Text(stringResource(R.string.book_detail_cancel)) }
             }
         )
     }

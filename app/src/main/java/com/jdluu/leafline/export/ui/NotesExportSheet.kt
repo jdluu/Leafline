@@ -1,5 +1,8 @@
 package com.jdluu.leafline.export.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,6 +81,7 @@ fun NotesExportSheet(
     batchBooksData: List<BookExportData>? = null,
     onDismiss: () -> Unit
 ) {
+    val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -142,9 +146,9 @@ fun NotesExportSheet(
                             notesExporter.writeBatchToStream(batchResult!!, out)
                         }
                     }
-                    snackbarHostState.showSnackbar("File saved successfully")
+                    snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("Failed to save: ${e.message}")
+                    snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, e.message.toString()))
                 } finally {
                     isExporting = false
                 }
@@ -191,17 +195,17 @@ fun NotesExportSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isBatch) "Export Library Notes" else "Export Book Notes",
+                            text = if (isBatch) stringResource(R.string.notes_export_export_library_notes) else stringResource(R.string.notes_export_export_book_notes),
                             style = MaterialTheme.typography.titleLarge
                         )
                         val subtitle = if (isBatch) {
                             val booksCount = batchBooksData?.size ?: 0
                             val highlightsCount = batchBooksData?.sumOf { it.annotations.size } ?: 0
-                            "$booksCount books • $highlightsCount highlights"
+                            stringResource(R.string.notes_export_books_highlights, booksCount.toString(), highlightsCount.toString())
                         } else {
                             val title = singleBookData?.book?.title.orEmpty()
                             val count = singleBookData?.annotations?.size ?: 0
-                            "$title • $count highlights"
+                            stringResource(R.string.notes_export_highlights, title.toString(), count.toString())
                         }
                         if (!hasNothingToExport) {
                             Text(
@@ -215,7 +219,7 @@ fun NotesExportSheet(
                         onClick = onDismiss,
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.notes_export_close))
                     }
                 }
 
@@ -230,7 +234,7 @@ fun NotesExportSheet(
 
                 // Format Selector Chips
                 Text(
-                    text = "Format",
+                    text = stringResource(R.string.notes_export_format),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -264,7 +268,7 @@ fun NotesExportSheet(
 
                 // Preview Card
                 Text(
-                    text = "Preview",
+                    text = stringResource(R.string.notes_export_preview),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -287,7 +291,7 @@ fun NotesExportSheet(
                             Ready to extract directly into your Obsidian Vault or any markdown knowledge base.
                             """.trimIndent()
                         }
-                        else -> "Generating preview…"
+                        else -> stringRes.getString(R.string.notes_export_generating_preview)
                     }
                 }
 
@@ -332,9 +336,9 @@ fun NotesExportSheet(
                     if (copyableText != null) {
                         OutlinedButton(
                             onClick = {
-                                notesExporter.copyToClipboard(context, copyableText, "Leafline Notes")
+                                notesExporter.copyToClipboard(context, copyableText, stringRes.getString(R.string.notes_export_leafline_notes))
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Copied to clipboard")
+                                    snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_copied_to_clipboard))
                                 }
                             },
                             modifier = Modifier
@@ -347,7 +351,7 @@ fun NotesExportSheet(
                                 modifier = Modifier.size(18.dp) // touch-target-ok: button decorative icon
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Copy")
+                            Text(stringResource(R.string.notes_export_copy))
                         }
                     }
 
@@ -370,13 +374,13 @@ fun NotesExportSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: button decorative icon
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Share")
+                        Text(stringResource(R.string.notes_export_share))
                     }
 
                     // Save to File
                     Button(
                         onClick = {
-                            val defaultName = singleResult?.filename ?: batchResult?.filename ?: "Notes.${selectedFormat.extension}"
+                            val defaultName = singleResult?.filename ?: batchResult?.filename ?: stringRes.getString(R.string.notes_export_notes, selectedFormat.extension.toString())
                             createDocLauncher.launch(defaultName)
                         },
                         modifier = Modifier
@@ -389,7 +393,7 @@ fun NotesExportSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: button decorative icon
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Save")
+                        Text(stringResource(R.string.notes_export_save))
                     }
                 }
 
@@ -430,14 +434,14 @@ private fun EmptyExportState() {
         }
         Spacer(Modifier.height(Spacing.sm))
         Text(
-            text = "Nothing to export yet",
+            text = stringResource(R.string.notes_export_nothing_to_export_yet),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(Spacing.xs))
         Text(
-            text = "Highlights and notes you add while reading show up here.",
+            text = stringResource(R.string.notes_export_highlights_and_notes_you_add_while),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import com.jdluu.leafline.sync.ReadingPace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,6 +91,7 @@ internal fun BrightnessControl(
     onBrightnessChange: (Float) -> Unit,
     onReset: () -> Unit
 ) {
+    val stringRes = LocalResources.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         // Opaque: page text showing through the controls made both unreadable.
@@ -123,15 +127,15 @@ internal fun BrightnessControl(
                 modifier = Modifier
                     .weight(1f)
                     .semantics {
-                        contentDescription = "Brightness"
-                        if (followsSystem) stateDescription = "Set by the system"
+                        contentDescription = stringRes.getString(R.string.reader_brightness)
+                        if (followsSystem) stateDescription = stringRes.getString(R.string.reader_set_by_the_system)
                     }
             )
             FilterChip(
                 selected = followsSystem,
                 onClick = { if (!followsSystem) onReset() },
-                label = { Text("System") },
-                modifier = Modifier.semantics { contentDescription = "Use system brightness" }
+                label = { Text(stringResource(R.string.reader_system)) },
+                modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.reader_use_system_brightness) }
             )
         }
     }
@@ -156,6 +160,7 @@ internal fun QuickControls(
     onTtsRateChange: (Float) -> Unit = {},
     onOpenSleepTimer: () -> Unit = {}
 ) {
+    val stringRes = LocalResources.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         // Opaque: page text showing through the controls made both unreadable.
@@ -168,12 +173,12 @@ internal fun QuickControls(
             FilterChip(
                 selected = sepiaSelected,
                 onClick = onToggleSepia,
-                label = { Text("Sepia") },
+                label = { Text(stringResource(R.string.reader_sepia)) },
                 leadingIcon = {
                     Icon(Icons.Default.WbSunny, contentDescription = null)
                 },
                 modifier = Modifier.semantics {
-                    contentDescription = if (sepiaSelected) "Disable sepia theme" else "Enable sepia theme"
+                    contentDescription = if (sepiaSelected) stringRes.getString(R.string.reader_disable_sepia_theme) else stringRes.getString(R.string.reader_enable_sepia_theme)
                 }
             )
             when (ttsState) {
@@ -181,49 +186,49 @@ internal fun QuickControls(
                     FilterChip(
                         selected = false,
                         onClick = onTtsSkipPrevious,
-                        label = { Text("Prev") },
+                        label = { Text(stringResource(R.string.reader_prev)) },
                         leadingIcon = {
                             Icon(Icons.Default.SkipPrevious, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Previous sentence"
+                            contentDescription = stringRes.getString(R.string.reader_previous_sentence)
                         }
                     )
                     FilterChip(
                         selected = true,
                         onClick = onTtsPause,
-                        label = { Text("Pause") },
+                        label = { Text(stringResource(R.string.reader_pause)) },
                         leadingIcon = {
                             Icon(Icons.Default.Pause, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Pause text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_pause_text_to_speech)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsSkipNext,
-                        label = { Text("Next") },
+                        label = { Text(stringResource(R.string.reader_next)) },
                         leadingIcon = {
                             Icon(Icons.Default.SkipNext, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Next sentence"
+                            contentDescription = stringRes.getString(R.string.reader_next_sentence)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsStop,
-                        label = { Text("Stop") },
+                        label = { Text(stringResource(R.string.reader_stop)) },
                         leadingIcon = {
                             Icon(Icons.Default.Stop, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Stop text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_stop_text_to_speech)
                         }
                     )
                     val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
@@ -237,7 +242,7 @@ internal fun QuickControls(
                         label = { Text("${ttsRate}x") },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Text-to-speech speed ${ttsRate}x"
+                            contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
                         }
                     )
                     val timerLabel = formatSleepTimerLabel(ttsSleepState)
@@ -251,9 +256,9 @@ internal fun QuickControls(
                         modifier = Modifier.semantics {
                             role = Role.Button
                             contentDescription = if (ttsSleepState.isActive) {
-                                "Sleep timer active: $timerLabel. Tap to adjust"
+                                stringRes.getString(R.string.reader_sleep_timer_active_tap_to_adjust, timerLabel.toString())
                             } else {
-                                "Set sleep timer"
+                                stringRes.getString(R.string.reader_set_sleep_timer)
                             }
                         }
                     )
@@ -262,49 +267,49 @@ internal fun QuickControls(
                     FilterChip(
                         selected = false,
                         onClick = onTtsSkipPrevious,
-                        label = { Text("Prev") },
+                        label = { Text(stringResource(R.string.reader_prev)) },
                         leadingIcon = {
                             Icon(Icons.Default.SkipPrevious, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Previous sentence"
+                            contentDescription = stringRes.getString(R.string.reader_previous_sentence)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsPlay,
-                        label = { Text("Resume") },
+                        label = { Text(stringResource(R.string.reader_resume)) },
                         leadingIcon = {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Resume text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_resume_text_to_speech)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsSkipNext,
-                        label = { Text("Next") },
+                        label = { Text(stringResource(R.string.reader_next)) },
                         leadingIcon = {
                             Icon(Icons.Default.SkipNext, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Next sentence"
+                            contentDescription = stringRes.getString(R.string.reader_next_sentence)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsStop,
-                        label = { Text("Stop") },
+                        label = { Text(stringResource(R.string.reader_stop)) },
                         leadingIcon = {
                             Icon(Icons.Default.Stop, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Stop text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_stop_text_to_speech)
                         }
                     )
                     val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
@@ -318,7 +323,7 @@ internal fun QuickControls(
                         label = { Text("${ttsRate}x") },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Text-to-speech speed ${ttsRate}x"
+                            contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
                         }
                     )
                     val timerLabel = formatSleepTimerLabel(ttsSleepState)
@@ -332,9 +337,9 @@ internal fun QuickControls(
                         modifier = Modifier.semantics {
                             role = Role.Button
                             contentDescription = if (ttsSleepState.isActive) {
-                                "Sleep timer active: $timerLabel. Tap to adjust"
+                                stringRes.getString(R.string.reader_sleep_timer_active_tap_to_adjust, timerLabel.toString())
                             } else {
-                                "Set sleep timer"
+                                stringRes.getString(R.string.reader_set_sleep_timer)
                             }
                         }
                     )
@@ -343,25 +348,25 @@ internal fun QuickControls(
                     FilterChip(
                         selected = false,
                         onClick = onTtsPlay,
-                        label = { Text("Retry TTS") },
+                        label = { Text(stringResource(R.string.reader_retry_tts)) },
                         leadingIcon = {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Retry text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_retry_text_to_speech)
                         }
                     )
                     FilterChip(
                         selected = false,
                         onClick = onTtsStop,
-                        label = { Text("Stop") },
+                        label = { Text(stringResource(R.string.reader_stop)) },
                         leadingIcon = {
                             Icon(Icons.Default.Stop, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Stop text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_stop_text_to_speech)
                         }
                     )
                 }
@@ -369,13 +374,13 @@ internal fun QuickControls(
                     FilterChip(
                         selected = false,
                         onClick = onTtsPlay,
-                        label = { Text("Read aloud") },
+                        label = { Text(stringResource(R.string.reader_read_aloud)) },
                         leadingIcon = {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                         },
                         modifier = Modifier.semantics {
                             role = Role.Button
-                            contentDescription = "Read aloud with text-to-speech"
+                            contentDescription = stringRes.getString(R.string.reader_read_aloud_with_text_to_speech)
                         }
                     )
                 }
@@ -427,7 +432,7 @@ internal fun ReaderTopBar(
         ),
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.opds_top_bar_back))
             }
         },
         actions = {
@@ -435,7 +440,7 @@ internal fun ReaderTopBar(
                 IconButton(onClick = onNavigateHistoryBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.Undo,
-                        contentDescription = "Back to previous location"
+                        contentDescription = stringResource(R.string.reader_back_to_previous_location)
                     )
                 }
             }
@@ -443,21 +448,21 @@ internal fun ReaderTopBar(
                 IconButton(onClick = onNavigateHistoryForward) {
                     Icon(
                         Icons.AutoMirrored.Filled.Redo,
-                        contentDescription = "Forward to next location"
+                        contentDescription = stringResource(R.string.reader_forward_to_next_location)
                     )
                 }
             }
             IconButton(onClick = onOpenToc) {
-                Icon(Icons.Default.Menu, contentDescription = "Contents")
+                Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.reader_contents))
             }
             IconButton(onClick = onOpenSearch) {
-                Icon(Icons.Default.Search, contentDescription = "Search in book")
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.book_search_search_in_book))
             }
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Default.Settings, contentDescription = "Reader settings")
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.reader_reader_settings))
             }
             IconButton(onClick = { moreMenuExpanded = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.library_top_more_options))
             }
             DropdownMenu(
                 expanded = moreMenuExpanded,
@@ -465,7 +470,7 @@ internal fun ReaderTopBar(
             ) {
                 DropdownMenuItem(
                     text = {
-                        Text(if (isCurrentLocationBookmarked) "Remove bookmark" else "Add bookmark")
+                        Text(if (isCurrentLocationBookmarked) stringResource(R.string.reader_remove_bookmark) else stringResource(R.string.reader_add_bookmark))
                     },
                     onClick = {
                         moreMenuExpanded = false
@@ -481,7 +486,7 @@ internal fun ReaderTopBar(
                     enabled = bookmarkActionsEnabled && currentLocatorJson != null
                 )
                 DropdownMenuItem(
-                    text = { Text("Bookmarks") },
+                    text = { Text(stringResource(R.string.reader_bookmarks)) },
                     onClick = {
                         moreMenuExpanded = false
                         onOpenBookmarks()
@@ -490,7 +495,7 @@ internal fun ReaderTopBar(
                     enabled = bookmarkActionsEnabled
                 )
                 DropdownMenuItem(
-                    text = { Text("Highlights") },
+                    text = { Text(stringResource(R.string.reader_highlights)) },
                     onClick = {
                         moreMenuExpanded = false
                         onOpenHighlights()
@@ -559,7 +564,7 @@ internal fun TocItem(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(MaterialTheme.shapes.small)
             .clickable(
-                onClickLabel = if (isCurrent) "Current section" else "Open section",
+                onClickLabel = if (isCurrent) stringResource(R.string.reader_current_section) else stringResource(R.string.reader_open_section),
                 onClick = onClick
             ),
         shape = MaterialTheme.shapes.small,
@@ -603,7 +608,7 @@ internal fun TocItem(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpanded) "Collapse section" else "Expand section",
+                        contentDescription = if (isExpanded) stringResource(R.string.reader_collapse_section) else stringResource(R.string.reader_expand_section),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -624,6 +629,7 @@ internal fun ReaderBottomBar(
     onSeekToPercentage: ((Double) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     val percent = remember(currentLocatorJson) {
         ReadingProgressMath.percentageFromLocator(currentLocatorJson)
     }
@@ -693,7 +699,7 @@ internal fun ReaderBottomBar(
                         onClick = onPreviousChapter,
                         enabled = canSkipPreviousChapter,
                         modifier = Modifier.semantics {
-                            contentDescription = "Previous chapter"
+                            contentDescription = stringRes.getString(R.string.reader_previous_chapter)
                         }
                     ) {
                         Icon(
@@ -713,7 +719,7 @@ internal fun ReaderBottomBar(
                         modifier = Modifier
                             .weight(1f)
                             .semantics {
-                                contentDescription = "Reading progress: ${activePercent.roundToInt()}%"
+                                contentDescription = stringRes.getString(R.string.reader_reading_progress, (activePercent.roundToInt()).toString())
                             }
                     )
 
@@ -721,7 +727,7 @@ internal fun ReaderBottomBar(
                         onClick = onNextChapter,
                         enabled = canSkipNextChapter,
                         modifier = Modifier.semantics {
-                            contentDescription = "Next chapter"
+                            contentDescription = stringRes.getString(R.string.reader_next_chapter)
                         }
                     ) {
                         Icon(
@@ -792,6 +798,7 @@ internal fun MinimalReadingFooter(
     pageTextColor: ComposeColor,
     modifier: Modifier = Modifier
 ) {
+    val stringRes = LocalResources.current
     val percent = remember(currentLocatorJson) {
         ReadingProgressMath.percentageFromLocator(currentLocatorJson)?.let {
             it.roundToInt()
@@ -813,7 +820,7 @@ internal fun MinimalReadingFooter(
                     indication = null,
                     onClick = onCycleMode
                 )
-                .semantics { contentDescription = "Reading status: $displayText. Tap to cycle format." },
+                .semantics { contentDescription = stringRes.getString(R.string.reader_reading_status_tap_to_cycle_format, displayText.toString()) },
             contentAlignment = Alignment.Center
         ) {
             Text(

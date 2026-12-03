@@ -1,5 +1,8 @@
 package com.jdluu.leafline.settings
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,9 +75,9 @@ internal fun SyncSection() {
     val reduceMotion = rememberReduceMotion()
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading("Progress sync")
+        SettingsSectionHeading(stringResource(R.string.reader_utility_progress_sync))
         SettingsRow(
-            title = "KOReader-compatible server",
+            title = stringResource(R.string.sync_settings_koreader_compatible_server),
             summary = koreaderSyncSummary(stored),
             onClick = { expanded = !expanded },
             trailing = {
@@ -104,6 +107,7 @@ internal fun SyncSection() {
  */
 @Composable
 private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
+    val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var serverUrl by remember { mutableStateOf(stored?.serverUrl.orEmpty()) }
@@ -160,12 +164,12 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
             LeaflineTextField(
                 value = serverUrl,
                 onValueChange = { serverUrl = it; status = null },
-                label = "Server URL",
+                label = stringResource(R.string.sync_settings_server_url),
                 placeholder = "http://server:6061/api/koreader",
                 keyboardType = KeyboardType.Uri,
                 isError = showUrlError,
                 supportingText = if (showUrlError) {
-                    "Enter the full address, starting with http:// or https://"
+                    stringResource(R.string.sync_settings_enter_the_full_address_starting_with)
                 } else {
                     null
                 }
@@ -173,12 +177,12 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
             LeaflineTextField(
                 value = syncUsername,
                 onValueChange = { syncUsername = it; status = null },
-                label = "Username"
+                label = stringResource(R.string.opds_username)
             )
             LeaflineTextField(
                 value = syncPassword,
                 onValueChange = { syncPassword = it; status = null },
-                label = "Password",
+                label = stringResource(R.string.opds_password),
                 keyboardType = KeyboardType.Password,
                 visualTransformation = if (passwordVisible) {
                     VisualTransformation.None
@@ -194,9 +198,9 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                                 Icons.Default.Visibility
                             },
                             contentDescription = if (passwordVisible) {
-                                "Hide password"
+                                stringResource(R.string.opds_hide_password)
                             } else {
-                                "Show password"
+                                stringResource(R.string.opds_show_password)
                             }
                         )
                     }
@@ -221,12 +225,12 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                     )
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Sync in the background", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.sync_settings_sync_in_the_background), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         if (urlValid || enabled) {
-                            "Checks for newer positions automatically."
+                            stringResource(R.string.sync_settings_checks_for_newer_positions_automatically)
                         } else {
-                            "Set a server URL first."
+                            stringResource(R.string.sync_settings_set_a_server_url_first)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -275,20 +279,20 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                     onClick = { testConnection() },
                     enabled = !testing,
                     modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(if (testing) "Testing\u2026" else "Test connection") }
+                ) { Text(if (testing) stringResource(R.string.sync_settings_testing_u2026) else stringResource(R.string.sync_settings_test_connection)) }
                 Spacer(Modifier.weight(1f))
                 Button(
                     onClick = {
                         applySyncConfig(currentConfig())
-                        status = SyncStatus("Saved", success = true)
+                        status = SyncStatus(stringRes.getString(R.string.sync_settings_saved), success = true)
                     },
                     enabled = urlValid,
                     modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.notes_export_save)) }
             }
         }
         Text(
-            "Credentials stay on this device; the password is encrypted before it is stored.",
+            stringResource(R.string.sync_settings_credentials_stay_on_this_device_the),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.xs)

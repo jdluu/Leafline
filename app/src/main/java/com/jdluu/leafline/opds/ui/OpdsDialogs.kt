@@ -1,5 +1,8 @@
 package com.jdluu.leafline.opds.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +77,7 @@ internal fun OpdsBookDetailDialog(
             ) {
                 if (!book.author.isNullOrBlank()) {
                     Text(
-                        text = "By ${book.author}",
+                        text = stringResource(R.string.opds_by, book.author.toString()),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -107,7 +110,7 @@ internal fun OpdsBookDetailDialog(
 
                 if (!isInLibrary && book.downloadUrl.isNullOrBlank()) {
                     Text(
-                        text = "This catalog does not offer an EPUB of this book.",
+                        text = stringResource(R.string.opds_this_catalog_does_not_offer_an),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -119,19 +122,19 @@ internal fun OpdsBookDetailDialog(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Downloading... ${(downloadStatus.progressFraction * 100).toInt()}%",
+                            text = stringResource(R.string.opds_downloading, ((downloadStatus.progressFraction * 100).toInt()).toString()),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
                     is DownloadStatus.Importing -> {
                         Text(
-                            text = "Importing into your Leafline library...",
+                            text = stringResource(R.string.opds_importing_into_your_leafline_library),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
                     is DownloadStatus.Error -> {
                         Text(
-                            text = "Download error: ${downloadStatus.message}",
+                            text = stringResource(R.string.opds_download_error, downloadStatus.message.toString()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -148,7 +151,7 @@ internal fun OpdsBookDetailDialog(
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text("Read Book")
+                    Text(stringResource(R.string.opds_read_book))
                 }
             } else if (!book.downloadUrl.isNullOrBlank()) {
                 Button(
@@ -160,13 +163,13 @@ internal fun OpdsBookDetailDialog(
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text("Download & Add to Library")
+                    Text(stringResource(R.string.opds_download_add_to_library))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(stringResource(R.string.notes_export_close))
             }
         }
     )
@@ -186,6 +189,7 @@ internal fun AddOpdsFeedDialog(
     initialUrl: String = "",
     onAdd: (String, String, String?, String?, String?) -> Unit
 ) {
+    val stringRes = LocalResources.current
     var title by remember { mutableStateOf(initialTitle) }
     var url by remember { mutableStateOf(initialUrl) }
     var authType by remember { mutableStateOf(OpdsAuthType.NONE) }
@@ -197,7 +201,7 @@ internal fun AddOpdsFeedDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Catalog Feed") },
+        title = { Text(stringResource(R.string.opds_add_catalog_feed)) },
         text = {
             Column(
                 modifier = Modifier
@@ -206,30 +210,30 @@ internal fun AddOpdsFeedDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Text(
-                    text = "Add an OPDS catalog URL from Calibre-Web, Kavita, or any open catalog feed.",
+                    text = stringResource(R.string.opds_add_an_opds_catalog_url_from),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LeaflineTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = "Feed Name",
-                    placeholder = "My Calibre Library"
+                    label = stringResource(R.string.opds_feed_name),
+                    placeholder = stringResource(R.string.opds_my_calibre_library)
                 )
                 LeaflineTextField(
                     value = url,
                     onValueChange = { url = it; isError = false },
-                    label = "OPDS URL",
+                    label = stringResource(R.string.opds_opds_url),
                     placeholder = "http://192.168.1.10:8080/opds",
                     keyboardType = KeyboardType.Uri,
                     isError = isError,
-                    supportingText = if (isError) "URL must start with http:// or https://" else null
+                    supportingText = if (isError) stringResource(R.string.opds_url_must_start_with_http_or) else null
                 )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "Authentication",
+                    text = stringResource(R.string.opds_authentication),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -259,13 +263,13 @@ internal fun AddOpdsFeedDialog(
                         LeaflineTextField(
                             value = username,
                             onValueChange = { username = it },
-                            label = "Username",
+                            label = stringResource(R.string.opds_username),
                             placeholder = "admin"
                         )
                         LeaflineTextField(
                             value = password,
                             onValueChange = { password = it },
-                            label = "Password",
+                            label = stringResource(R.string.opds_password),
                             keyboardType = KeyboardType.Password,
                             visualTransformation = if (passwordVisible) {
                                 VisualTransformation.None
@@ -281,9 +285,9 @@ internal fun AddOpdsFeedDialog(
                                             Icons.Default.Visibility
                                         },
                                         contentDescription = if (passwordVisible) {
-                                            "Hide password"
+                                            stringResource(R.string.opds_hide_password)
                                         } else {
-                                            "Show password"
+                                            stringResource(R.string.opds_show_password)
                                         }
                                     )
                                 }
@@ -294,7 +298,7 @@ internal fun AddOpdsFeedDialog(
                         LeaflineTextField(
                             value = token,
                             onValueChange = { token = it },
-                            label = "API / Bearer Token",
+                            label = stringResource(R.string.opds_api_bearer_token),
                             placeholder = "kavita-api-key"
                         )
                     }
@@ -307,7 +311,7 @@ internal fun AddOpdsFeedDialog(
                     val trimmed = url.trim()
                     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
                         onAdd(
-                            title.trim().ifEmpty { "Custom Catalog" },
+                            title.trim().ifEmpty { stringRes.getString(R.string.opds_custom_catalog) },
                             trimmed,
                             if (authType == OpdsAuthType.BASIC) username.trim().ifBlank { null } else null,
                             if (authType == OpdsAuthType.BASIC) password.ifBlank { null } else null,
@@ -318,12 +322,12 @@ internal fun AddOpdsFeedDialog(
                     }
                 }
             ) {
-                Text("Add Feed")
+                Text(stringResource(R.string.opds_add_feed))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.book_detail_cancel))
             }
         }
     )
@@ -337,21 +341,20 @@ internal fun OpdsRemoveCredentialsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Remove saved credentials?") },
+        title = { Text(stringResource(R.string.opds_remove_saved_credentials)) },
         text = {
             Text(
-                "${source.title} keeps its place in the list. The next time it loads, " +
-                    "Leafline asks the catalog for access without the saved account."
+                stringResource(R.string.opds_keeps_its_place_in_the_list, source.title.toString())
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Remove credentials", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.opds_remove_credentials), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Keep")
+                Text(stringResource(R.string.opds_keep))
             }
         }
     )

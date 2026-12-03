@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
@@ -113,9 +115,9 @@ fun BookGridTile(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .combinedClickable(
-                onClickLabel = if (selectionMode) "Toggle selection" else "Open book",
+                onClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_detail_open_book),
                 onClick = onClick,
-                onLongClickLabel = if (selectionMode) "Toggle selection" else "Book details",
+                onLongClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_list_row_book_details),
                 onLongClick = onLongClick
             )
     ) {
@@ -172,7 +174,7 @@ fun BookGridTile(
                     ) {
                         Icon(
                             imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                            contentDescription = if (isSelected) "Selected" else "Not selected",
+                            contentDescription = if (isSelected) stringResource(R.string.book_list_row_selected) else stringResource(R.string.book_list_row_not_selected),
                             tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -196,7 +198,7 @@ fun BookGridTile(
                     ) {
                         Icon(
                             Icons.Default.CollectionsBookmark,
-                            contentDescription = "Collections for ${book.title}",
+                            contentDescription = stringResource(R.string.library_book_cards_collections_for, book.title.toString()),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative glyph inside icon button
                         )
@@ -370,7 +372,7 @@ internal fun ContinueReadingTile(book: LibraryBook, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .width(120.dp)
-            .clickable(onClickLabel = "Continue reading", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.library_book_cards_continue_reading), onClick = onClick)
             // Replace, not merge: merging kept the visible title and progress as well,
             // so screen readers announced the book twice.
             .clearAndSetSemantics {

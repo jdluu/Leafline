@@ -1,5 +1,7 @@
 package com.jdluu.leafline.settings
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +87,7 @@ internal fun AppearanceSection(
     onAppearanceChange: (ThemeMode) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading("Appearance")
+        SettingsSectionHeading(stringResource(R.string.appearance_settings_appearance))
         // One radio group across the full-width row and the 2x2 grid, so TalkBack
         // announces a position in the set instead of five unrelated buttons.
         Column(modifier = Modifier.selectableGroup()) {
@@ -115,7 +117,7 @@ internal fun AppearanceSection(
             }
         }
         Text(
-            text = "Active: ${appearance.label}. ${appearance.description}",
+            text = stringResource(R.string.appearance_settings_active, appearance.label.toString(), appearance.description.toString()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.sm)

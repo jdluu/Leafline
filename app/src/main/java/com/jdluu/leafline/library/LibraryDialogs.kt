@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,19 +50,19 @@ internal fun RenameCollectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename collection") },
+        title = { Text(stringResource(R.string.library_rename_collection)) },
         text = {
             LeaflineTextField(
                 value = name,
                 onValueChange = onNameChange,
-                placeholder = "Collection name"
+                placeholder = stringResource(R.string.library_collection_name)
             )
         },
         confirmButton = {
-            TextButton(onClick = onSave) { Text("Save") }
+            TextButton(onClick = onSave) { Text(stringResource(R.string.notes_export_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
         }
     )
 }
@@ -74,19 +76,19 @@ internal fun CreateCollectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New collection") },
+        title = { Text(stringResource(R.string.library_new_collection)) },
         text = {
             LeaflineTextField(
                 value = name,
                 onValueChange = onNameChange,
-                placeholder = "Collection name"
+                placeholder = stringResource(R.string.library_collection_name)
             )
         },
         confirmButton = {
-            TextButton(onClick = onCreate) { Text("Create") }
+            TextButton(onClick = onCreate) { Text(stringResource(R.string.library_create)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
         }
     )
 }
@@ -99,15 +101,15 @@ internal fun BatchDeleteBooksDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete books?") },
-        text = { Text("Remove $selectedCount books from your library? This cannot be undone.") },
+        title = { Text(stringResource(R.string.library_delete_books)) },
+        text = { Text(stringResource(R.string.library_remove_books_from_your_library_this, selectedCount.toString())) },
         confirmButton = {
             TextButton(onClick = onConfirmDelete) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.library_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
         }
     )
 }
@@ -117,7 +119,7 @@ internal fun BatchDeleteBooksDialog(
 internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import problems") },
+        title = { Text(stringResource(R.string.library_import_problems)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 item { Text(report.summary) }
@@ -133,7 +135,7 @@ internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_ok)) } }
     )
 }
 
@@ -145,7 +147,7 @@ internal fun BatchCollectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to collection") },
+        title = { Text(stringResource(R.string.library_add_to_collection)) },
         text = {
             LazyColumn {
                 items(collections) { collection ->
@@ -158,7 +160,7 @@ internal fun BatchCollectionDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
         }
     )
 }
@@ -171,15 +173,15 @@ internal fun DeleteBookDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete book?") },
-        text = { Text("Remove \"$bookTitle\" from your library? This cannot be undone.") },
+        title = { Text(stringResource(R.string.library_delete_book)) },
+        text = { Text(stringResource(R.string.library_remove_from_your_library_this_cannot, bookTitle.toString())) },
         confirmButton = {
             TextButton(onClick = onConfirmDelete) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.library_delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
         }
     )
 }
@@ -196,7 +198,7 @@ internal fun BatchTagDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit tags ($selectedBookCount books)") },
+        title = { Text(stringResource(R.string.library_edit_tags_books, selectedBookCount.toString())) },
         text = {
             Column(
                 modifier = Modifier
@@ -205,7 +207,7 @@ internal fun BatchTagDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Text(
-                    text = "Add or remove tags across all $selectedBookCount selected books.",
+                    text = stringResource(R.string.library_add_or_remove_tags_across_all, selectedBookCount.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -217,7 +219,7 @@ internal fun BatchTagDialog(
                     LeaflineTextField(
                         value = newTagInput,
                         onValueChange = { newTagInput = it.take(30) },
-                        placeholder = "Add tag to all…",
+                        placeholder = stringResource(R.string.library_add_tag_to_all),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(Spacing.xs))
@@ -232,14 +234,14 @@ internal fun BatchTagDialog(
                         enabled = newTagInput.isNotBlank(),
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add tag to selected books")
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.library_add_tag_to_selected_books))
                     }
                 }
 
                 if (allTags.isNotEmpty()) {
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        text = "Library tags:",
+                        text = stringResource(R.string.library_library_tags),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -270,7 +272,7 @@ internal fun BatchTagDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Add,
-                                            contentDescription = "Add tag #$tag to selected books",
+                                            contentDescription = stringResource(R.string.library_add_tag_to_selected_books_2, tag.toString()),
                                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in 48dp IconButton
                                         )
                                     }
@@ -280,7 +282,7 @@ internal fun BatchTagDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Remove tag #$tag from selected books",
+                                            contentDescription = stringResource(R.string.library_remove_tag_from_selected_books, tag.toString()),
                                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in 48dp IconButton
                                         )
                                     }
@@ -296,7 +298,7 @@ internal fun BatchTagDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("Done")
+                Text(stringResource(R.string.library_done))
             }
         }
     )

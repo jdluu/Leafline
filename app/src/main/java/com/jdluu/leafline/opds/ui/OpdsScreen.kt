@@ -1,5 +1,7 @@
 package com.jdluu.leafline.opds.ui
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -159,9 +161,9 @@ fun OpdsScreen(
                 when (val state = uiState) {
                     is OpdsUiState.NoCatalogs -> {
                         LeaflineEmptyState(
-                            title = "No catalogs yet",
-                            body = "Add the address of a Calibre, Kavita, or other OPDS catalog to browse it here.",
-                            actionLabel = "Add catalog",
+                            title = stringResource(R.string.opds_no_catalogs_yet),
+                            body = stringResource(R.string.opds_add_the_address_of_a_calibre),
+                            actionLabel = stringResource(R.string.opds_add_catalog),
                             onAction = {
                                 addFeedSeed = null
                                 showAddFeedDialog = true
@@ -179,7 +181,7 @@ fun OpdsScreen(
                             ) {
                                 CircularProgressIndicator()
                                 Text(
-                                    text = state.message ?: "Loading catalog...",
+                                    text = state.message ?: stringResource(R.string.opds_loading_catalog),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -312,7 +314,7 @@ private fun OpdsErrorContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
-                text = "Failed to load catalog",
+                text = stringResource(R.string.opds_failed_to_load_catalog),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -331,7 +333,7 @@ private fun OpdsErrorContent(
                 Button(onClick = { onAddWithCredentials(credentialSeed(breadcrumbs, selectedSource)) }) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text("Add with credentials")
+                    Text(stringResource(R.string.opds_add_with_credentials))
                 }
             } else {
                 Row(
@@ -341,12 +343,12 @@ private fun OpdsErrorContent(
                     Button(onClick = onRetry) {
                         Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
                         Spacer(modifier = Modifier.width(Spacing.xs))
-                        Text("Retry")
+                        Text(stringResource(R.string.opds_retry))
                     }
                     OutlinedButton(onClick = onAddCatalog) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(Spacing.xs))
-                        Text("Add catalog")
+                        Text(stringResource(R.string.opds_add_catalog))
                     }
                 }
             }

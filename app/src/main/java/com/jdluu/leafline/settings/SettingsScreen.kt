@@ -1,5 +1,8 @@
 package com.jdluu.leafline.settings
 
+import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +55,7 @@ fun SettingsTab(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Settings") }
+            title = { Text(stringResource(R.string.settings_settings)) }
         )
         Column(
             modifier = Modifier
@@ -134,6 +137,7 @@ internal fun SettingsRow(
 
 @Composable
 private fun ExportSection(notesExporter: NotesExporter) {
+    val stringRes = LocalResources.current
     val scope = rememberCoroutineScope()
     var batchData by remember { mutableStateOf<List<BookExportData>?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -141,14 +145,14 @@ private fun ExportSection(notesExporter: NotesExporter) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading("Your data")
+        SettingsSectionHeading(stringResource(R.string.settings_your_data))
         SettingsRow(
-            title = "Export notes & highlights",
+            title = stringResource(R.string.book_detail_export_notes_highlights),
             summary = when {
-                isLoading -> "Preparing\u2026"
+                isLoading -> stringResource(R.string.settings_preparing_u2026)
                 errorMessage != null ->
-                    "Could not read your notes: $errorMessage. Tap to try again."
-                else -> "Markdown, Obsidian vault, Readwise, Anki, JSON, text"
+                    stringRes.getString(R.string.settings_could_not_read_your_notes_tap, errorMessage.toString())
+                else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
             },
             onClick = {
                 if (!isLoading) {
@@ -161,7 +165,7 @@ private fun ExportSection(notesExporter: NotesExporter) {
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (e: Exception) {
-                            errorMessage = e.message ?: "unknown error"
+                            errorMessage = e.message ?: stringRes.getString(R.string.settings_unknown_error)
                         } finally {
                             isLoading = false
                         }
@@ -206,10 +210,10 @@ private fun AboutSection() {
         }.getOrNull() ?: "unknown"
     }
     Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading("About")
-        Text("Leafline $versionName", style = MaterialTheme.typography.bodyLarge)
+        SettingsSectionHeading(stringResource(R.string.settings_about))
+        Text(stringResource(R.string.settings_leafline, versionName.toString()), style = MaterialTheme.typography.bodyLarge)
         Text(
-            text = "All reading data stays on this device. No analytics, crash reporting, or telemetry.",
+            text = stringResource(R.string.settings_all_reading_data_stays_on_this),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.xs)
