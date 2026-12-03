@@ -70,6 +70,7 @@ import com.jdluu.leafline.library.BookArtifactCleanup
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ImportProgress
+import com.jdluu.leafline.library.ImportProblemsDialog
 import com.jdluu.leafline.library.LibraryFolderStore
 import com.jdluu.leafline.library.LibraryFolderViewModel
 import com.jdluu.leafline.library.LibraryFolderViewModelFactory
@@ -261,6 +262,7 @@ fun LeaflineApp(activity: MainActivity) {
     val snackbarHostState = remember { SnackbarHostState() }
     val importRunner = activity.appContainer.libraryImportRunner
     val importProgress by importRunner.progress.collectAsStateWithLifecycle()
+    val importProblems by importRunner.problems.collectAsStateWithLifecycle()
 
     LaunchedEffect(activity) {
         importRunner.messages.collect(activity::showMessage)
@@ -420,6 +422,10 @@ fun LeaflineApp(activity: MainActivity) {
                             scrollState = settingsScrollState
                         )
                         null -> {}
+                    }
+
+                    importProblems.firstOrNull()?.let { report ->
+                        ImportProblemsDialog(report = report, onDismiss = importRunner::dismissProblem)
                     }
 
                     pendingTrackingBook?.let { book ->
