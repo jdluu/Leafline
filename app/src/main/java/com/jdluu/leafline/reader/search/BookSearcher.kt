@@ -36,6 +36,8 @@ class BookSearcher(
     private val searchFactory: suspend (query: String, options: SearchOptions) -> SearchIterator?,
     private val mapLocator: (id: Int, locator: Locator) -> BookSearchResult? =
         ::defaultMapLocator,
+    /** The chapter a match is listed under; Readium's own title by default. */
+    private val sectionTitle: suspend (Locator) -> String? = { it.title },
 ) {
 
     /** Backwards-compatible constructor accepting a simple query-only factory. */
@@ -183,9 +185,12 @@ class BookSearcher(
                     }
                 }
 
-                val mapped = mapLocator(nextId, locator)
+                val titled = sectionTitle(locator).let { title ->
+                    if (title == locator.title) locator else locator.copy(title = title)
+                }
+                val mapped = mapLocator(nextId, titled)
                 if (mapped != null) {
-                    runLocators[nextId] = locator
+                    runLocators[nextId] = titled
                     results.add(mapped)
                     nextId++
                 }
