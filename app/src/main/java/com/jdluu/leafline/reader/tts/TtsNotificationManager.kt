@@ -17,8 +17,6 @@ import com.jdluu.leafline.ReaderActivity
 object TtsNotificationManager {
 
     const val CHANNEL_ID = "leafline_tts_playback_channel"
-    private const val CHANNEL_NAME = "Text-to-Speech Playback"
-    private const val CHANNEL_DESCRIPTION = "Media transport controls and status for Leafline TTS reading"
 
     /**
      * Registers the notification channel with the system [NotificationManager].
@@ -28,10 +26,10 @@ object TtsNotificationManager {
             ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            context.getString(R.string.tts_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = CHANNEL_DESCRIPTION
+            description = context.getString(R.string.tts_channel_description)
             setShowBadge(false)
         }
         notificationManager.createNotificationChannel(channel)
@@ -66,7 +64,7 @@ object TtsNotificationManager {
         )
         val prevAction = Notification.Action.Builder(
             Icon.createWithResource(context, android.R.drawable.ic_media_previous),
-            "Previous",
+            context.getString(R.string.tts_previous),
             prevPendingIntent
         ).build()
 
@@ -83,7 +81,7 @@ object TtsNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val playPauseIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-        val playPauseTitle = if (isPlaying) "Pause" else "Play"
+        val playPauseTitle = context.getString(if (isPlaying) R.string.tts_pause else R.string.tts_play)
         val playPauseAction = Notification.Action.Builder(
             Icon.createWithResource(context, playPauseIcon),
             playPauseTitle,
@@ -99,7 +97,7 @@ object TtsNotificationManager {
         )
         val nextAction = Notification.Action.Builder(
             Icon.createWithResource(context, android.R.drawable.ic_media_next),
-            "Next",
+            context.getString(R.string.tts_next),
             nextPendingIntent
         ).build()
 
@@ -112,7 +110,7 @@ object TtsNotificationManager {
         )
         val stopAction = Notification.Action.Builder(
             Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel),
-            "Stop",
+            context.getString(R.string.tts_stop),
             stopPendingIntent
         ).build()
 

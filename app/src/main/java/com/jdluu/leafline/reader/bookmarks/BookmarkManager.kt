@@ -1,6 +1,7 @@
 package com.jdluu.leafline.reader.bookmarks
 
 import android.util.Log
+import com.jdluu.leafline.R
 import com.jdluu.leafline.library.data.Bookmark
 import com.jdluu.leafline.library.data.BookmarkRepository
 import com.jdluu.leafline.library.data.BookmarkToggleResult
@@ -18,7 +19,7 @@ class BookmarkManager(
     private val repository: BookmarkRepository,
     private val navigatorLocator: () -> String?,
     private val navigatorProvider: () -> org.readium.r2.navigator.epub.EpubNavigatorFragment?,
-    private val onBookmarkToggled: (String) -> Unit = {},
+    private val onBookmarkToggled: (messageRes: Int) -> Unit = {},
     private val onSheetClosed: () -> Unit = {},
 ) {
 
@@ -34,8 +35,8 @@ class BookmarkManager(
                 )
                 onBookmarkToggled(
                     when (result) {
-                        is BookmarkToggleResult.Added -> "Bookmark added"
-                        is BookmarkToggleResult.Removed -> "Bookmark removed"
+                        is BookmarkToggleResult.Added -> R.string.bookmark_added
+                        is BookmarkToggleResult.Removed -> R.string.bookmark_removed
                     }
                 )
             } catch (e: Exception) {

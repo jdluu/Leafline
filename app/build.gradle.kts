@@ -117,6 +117,8 @@ android {
         buildConfig = true
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    // Robolectric tests read the app's strings, so messages are checked as the reader sees them.
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
