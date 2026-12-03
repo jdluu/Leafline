@@ -58,12 +58,9 @@ import com.jdluu.leafline.reader.navigation.NavigationHistoryManager
 import com.jdluu.leafline.reader.navigation.PageNavigationDirection
 import com.jdluu.leafline.reader.navigation.ActiveTocFragment
 import com.jdluu.leafline.reader.navigation.TapZoneHandler
-import com.jdluu.leafline.reader.search.BookSearchResult
-import com.jdluu.leafline.reader.search.BookSearchStatus
 import com.jdluu.leafline.reader.search.BookSearcher
-import com.jdluu.leafline.reader.search.SearchDecorationPlanner
+import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
-import com.jdluu.leafline.reader.search.SearchOptions
 import com.jdluu.leafline.reader.search.useRegexSearch
 import com.jdluu.leafline.reader.selection.TextSelectionManager
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
@@ -140,7 +137,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val TAG = "ReaderActivity"
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
         private const val EXTRA_FILE_PATH = "extra_file_path"
-        private const val SEARCH_DECORATION_GROUP = "leafline-search"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         private const val ANNOTATION_DECORATION_PREFIX = "annotation-"
         private const val TTS_DECORATION_GROUP = "leafline-tts"
@@ -175,9 +171,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private lateinit var annotationRepository: AnnotationRepository
     private lateinit var libraryRepository: LibraryRepository
     private lateinit var readerPreferencesStore: ReaderPreferencesStore
-    private lateinit var bookSearcher: BookSearcher
-    private lateinit var searchHistoryStore: SearchHistoryStore
-    private val searchDecorationPlanner = SearchDecorationPlanner()
+    private lateinit var searchController: ReaderSearchController
     private lateinit var syncManager: ReaderSyncManager
     private lateinit var annotationManager: AnnotationManager
     private lateinit var textSelectionManager: TextSelectionManager
@@ -234,8 +228,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private var readerReady by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
-    @Volatile
-    private var activeSearchResultId: Int? = null
     private val snackbarHostState = SnackbarHostState()
     private lateinit var tapZoneHandler: TapZoneHandler
     private val floatingControlRegions = FloatingControlRegions()
@@ -536,18 +528,37 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         }
                     }
                 }
-                searchHistoryStore = SearchHistoryStore.create(this@ReaderActivity)
-                bookSearcher = BookSearcher(
+                searchController = ReaderSearchController(
                     scope = lifecycleScope,
-                    searchFactory = { query, options ->
-                        this@ReaderActivity.publication?.search(
-                            query = query,
-                            options = SearchService.Options(
-                                caseSensitive = options.caseSensitive,
-                                wholeWord = options.wholeWord,
-                                regularExpression = options.regex
+                    searcher = BookSearcher(
+                        scope = lifecycleScope,
+                        searchFactory = { query, options ->
+                            this@ReaderActivity.publication?.search(
+                                query = query,
+                                options = SearchService.Options(
+                                    caseSensitive = options.caseSensitive,
+                                    wholeWord = options.wholeWord,
+                                    regularExpression = options.regex
+                                )
                             )
-                        )
+                        }
+                    ),
+                    history = SearchHistoryStore.create(this@ReaderActivity),
+                    navigatorProvider = { navigator },
+                    onJump = { to ->
+                        viewModel.uiState.value.currentLocation?.let { from ->
+                            navigationHistory.recordJump(
+                                from = from,
+                                to = to,
+                                description = viewModel.uiState.value.resolveCurrentChapterTitle()
+                            )
+                        }
+                    },
+                    onResultHandled = { opened ->
+                        viewModel.onSearchResultNavigated()
+                        if (!opened) {
+                            lifecycleScope.launch { snackbarHostState.showSnackbar("Could not open this result") }
+                        }
                     }
                 )
 
@@ -695,13 +706,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 )
 
-                launch {
-                    bookSearcher.state.collect { state ->
-                        if (state.status is BookSearchStatus.Completed) {
-                            applySearchDecorations()
-                        }
-                    }
-                }
+                launch { searchController.decorateCompletedSearches() }
 
                 viewModel.onPublicationLoaded(
                     bookStableId = stableId,
@@ -832,86 +837,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         super.onDestroy()
     }
 
-    private fun submitSearch(rawQuery: String, options: SearchOptions = SearchOptions()) {
-        activeSearchResultId = null
-        clearSearchDecorations()
-        bookSearcher.start(rawQuery, options)
-    }
-
-    private fun clearSearch() {
-        activeSearchResultId = null
-        clearSearchDecorations()
-        bookSearcher.reset()
-    }
-
-    private fun onSearchResultClicked(result: BookSearchResult) {
-        val locator = bookSearcher.locatorFor(result.id) ?: parseLocator(result.locatorJson)
-        if (locator == null) {
-            viewModel.onSearchResultNavigated()
-            lifecycleScope.launch { snackbarHostState.showSnackbar("Could not open this result") }
-            return
-        }
-        viewModel.uiState.value.currentLocation?.let { from ->
-            navigationHistory.recordJump(
-                from = from,
-                to = locator,
-                description = viewModel.uiState.value.resolveCurrentChapterTitle()
-            )
-        }
-        bookSearcher.state.value.query?.let { searchHistoryStore.recordQuery(it) }
-        activeSearchResultId = result.id
-        applySearchDecorations()
-        navigator?.go(locator, false)
-        viewModel.onSearchResultNavigated()
-    }
-
-    private fun parseLocator(json: String): Locator? {
-        return try {
-            Locator.fromJSON(org.json.JSONObject(json))
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not parse search result locator", e)
-            null
-        }
-    }
-
-    private fun applySearchDecorations() {
-        val navigator = this.navigator ?: return
-        if (!navigator.supportsDecorationStyle(Decoration.Style.Highlight::class)) return
-        lifecycleScope.launch {
-            try {
-                val state = bookSearcher.state.value
-                val decorations = searchDecorationPlanner
-                    .planFor(state = state, activeResultId = activeSearchResultId)
-                    .mapNotNull { spec ->
-                        val locator = bookSearcher.locatorFor(spec.resultId) ?: return@mapNotNull null
-                        Decoration(
-                            id = "search-${spec.resultId}",
-                            locator = locator,
-                            style = Decoration.Style.Highlight(
-                                tint = spec.tint,
-                                isActive = spec.isActive
-                            )
-                        )
-                    }
-                navigator.applyDecorations(decorations, SEARCH_DECORATION_GROUP)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not apply search decorations", e)
-            }
-        }
-    }
-
-    private fun clearSearchDecorations() {
-        val navigator = this.navigator ?: return
-        if (!navigator.supportsDecorationStyle(Decoration.Style.Highlight::class)) return
-        lifecycleScope.launch {
-            try {
-                navigator.applyDecorations(emptyList(), SEARCH_DECORATION_GROUP)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not clear search decorations", e)
-            }
-        }
-    }
-
     private fun exportAnnotations(selected: List<Annotation>, title: String) {
         viewModel.showExportSheet(
             selectedAnnotations = selected,
@@ -1013,8 +938,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 viewModel.setDrawerOpen(drawerState.isOpen)
                             }
                             val scope = rememberCoroutineScope()
-                            val searchState by bookSearcher.state.collectAsState()
-                            val searchHistory by searchHistoryStore.history.collectAsState()
+                            val searchState by searchController.searcher.state.collectAsState()
+                            val searchHistory by searchController.history.history.collectAsState()
                             val currentChapterHref = uiState.currentChapterHref
                             val resolvedChapterTitle = uiState.resolveCurrentChapterTitle()
                             val currentSettings by settingsController.settings.collectAsState()
@@ -1123,11 +1048,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 currentChapterTitle = resolvedChapterTitle,
                                 currentChapterHref = currentChapterHref,
                                 recentSearches = searchHistory,
-                                onSubmitSearch = { query, options -> submitSearch(query, options) },
-                                onRemoveRecentSearch = { searchHistoryStore.removeQuery(it) },
-                                onClearRecentSearches = { searchHistoryStore.clear() },
-                                onClearSearch = { clearSearch() },
-                                onSearchResultClick = { result -> onSearchResultClicked(result) },
+                                onSubmitSearch = { query, options -> searchController.submit(query, options) },
+                                onRemoveRecentSearch = { searchController.history.removeQuery(it) },
+                                onClearRecentSearches = { searchController.history.clear() },
+                                onClearSearch = { searchController.clear() },
+                                onSearchResultClick = { result -> searchController.open(result) },
                                 highlightTintSheetVisible = uiState.highlightTintSheetVisible,
                                 onHighlightTintSelected = { tint ->
                                     viewModel.setHighlightTintSheetVisible(false)
