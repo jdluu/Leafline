@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library
 
+import androidx.compose.ui.platform.LocalResources
 import com.jdluu.leafline.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -117,12 +118,13 @@ internal fun BatchDeleteBooksDialog(
 /** Names every file an import could not add, with the reason for each. */
 @Composable
 internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
+    val stringRes = LocalResources.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.library_import_problems)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                item { Text(report.summary) }
+                item { Text(stringRes.importSummary(report.counts)) }
                 items(report.failures) { failure ->
                     Column {
                         Text(
@@ -130,7 +132,7 @@ internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(failure.reason, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringRes.stageFailure(failure), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

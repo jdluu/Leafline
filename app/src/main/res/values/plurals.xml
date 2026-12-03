@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="import_books_already_there">
+        <item quantity="one">%d book already in your library</item>
+        <item quantity="other">%d books already in your library</item>
+    </plurals>
+    <plurals name="import_books_imported">
+        <item quantity="one">%d book imported</item>
+        <item quantity="other">%d books imported</item>
+    </plurals>
+    <plurals name="import_files_failed">
+        <item quantity="one">%d file could not be imported</item>
+        <item quantity="other">%d files could not be imported</item>
+    </plurals>
+</resources>
