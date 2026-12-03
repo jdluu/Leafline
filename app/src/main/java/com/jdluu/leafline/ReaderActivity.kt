@@ -426,13 +426,16 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     book to openedPub
                 }
 
-                currentBook = loadedBook
+                // Hardcover and the finish offer read the status from here, so it has to match
+                // what is written to the library below.
+                currentBook = loadedBook?.let { it.copy(readingStatus = it.readingStatus.whenOpened) }
                 val stableId = loadedBook?.stableId
                 viewModel.setBookStableId(stableId)
                 val savedLocatorJson = loadedBook?.lastLocatorJson
                 loadedBook?.let { book ->
-                    if (book.readingStatus == ReadingStatus.UNREAD) {
-                        launch { libraryRepository.setReadingStatus(book.stableId, ReadingStatus.READING) }
+                    val openedStatus = book.readingStatus.whenOpened
+                    if (openedStatus != book.readingStatus) {
+                        launch { libraryRepository.setReadingStatus(book.stableId, openedStatus) }
                     }
                     launch {
                         val sessions = appContainer.readingSessionRepository.getSessionsForBook(book.stableId)
