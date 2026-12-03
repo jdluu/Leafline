@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +85,13 @@ import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
+
+/**
+ * Keeps a tap on a bar from reaching the dismiss layer under it. Not a clickable: that
+ * gave screen readers a button that does nothing and folded the bar's text into it.
+ */
+private fun Modifier.blockTouchesBehind(): Modifier =
+    pointerInput(Unit) { detectTapGestures {} }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,6 +251,7 @@ internal fun ReaderOverlay(
                         ) {
                             onDismissToolbar()
                         }
+                        .semantics { contentDescription = "Hide reader controls" }
                 )
             }
 
@@ -268,10 +279,7 @@ internal fun ReaderOverlay(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {}
+                        .blockTouchesBehind()
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -451,10 +459,7 @@ internal fun ReaderOverlay(
                     onNextChapter = onNextChapter,
                     onSeekToPercentage = onSeekToPercentage,
                     modifier = Modifier
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {}
+                        .blockTouchesBehind()
                 )
             }
             if (jumpNotice != null) {
