@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.reader.FONT_SIZE_DEFAULT
@@ -119,7 +120,7 @@ internal fun ReaderSettingsSheet(
             Text(
                 stringResource(R.string.reader_reader_settings),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = Spacing.xs)
+                modifier = Modifier.padding(bottom = Spacing.xs).semantics { heading() }
             )
             // One flat list of about 25 controls made every visit a scroll hunt. Group
             // them by what they change: the text, the page layout, and how pages turn.
@@ -145,7 +146,7 @@ internal fun ReaderSettingsSheet(
             ) {
             if (tab == ReaderSettingsTab.TEXT) {
 
-            Text(stringResource(R.string.reader_settings_theme), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_theme), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             FlowRow(
                 modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)
             ) {
@@ -168,7 +169,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -190,7 +191,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text(stringResource(R.string.reader_settings_font), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_font), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             FlowRow(modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
                 READER_FONT_FAMILIES.forEach { (family, label) ->
                     FilterChip(
@@ -283,7 +284,7 @@ internal fun ReaderSettingsSheet(
                 )
             }
 
-            Text(stringResource(R.string.reader_settings_text_size), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_text_size), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -323,7 +324,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text(stringResource(R.string.reader_settings_page_margins), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_page_margins), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -366,7 +367,7 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            Text(stringResource(R.string.reader_settings_line_height), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_line_height), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
@@ -408,7 +409,7 @@ internal fun ReaderSettingsSheet(
             }
 
             if (tab == ReaderSettingsTab.LAYOUT) {
-            Text(stringResource(R.string.reader_settings_columns), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_columns), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -475,7 +476,7 @@ internal fun ReaderSettingsSheet(
                 modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
             )
 
-            Text(stringResource(R.string.reader_settings_styles), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_styles), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(modifier = Modifier.padding(top = 8.dp)) {
                 listOf(
                     StyleMode.PUBLISHER to stringResource(R.string.book_detail_publisher),
@@ -538,7 +539,7 @@ internal fun ReaderSettingsSheet(
             }
 
             if (tab == ReaderSettingsTab.CONTROLS) {
-            Text(stringResource(R.string.reader_settings_tap_zones), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_tap_zones), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Text(
                 stringResource(R.string.reader_settings_zone_layout),
                 style = MaterialTheme.typography.bodyMedium,
@@ -604,7 +605,7 @@ internal fun ReaderSettingsSheet(
             )
             Spacer(modifier = Modifier.height(Spacing.sm))
 
-            Text(stringResource(R.string.reader_settings_screen_orientation), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_screen_orientation), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
                     ReaderOrientation.AUTO to stringResource(R.string.reader_settings_auto),
@@ -621,7 +622,7 @@ internal fun ReaderSettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(Spacing.xs))
-            Text(stringResource(R.string.reader_settings_page_turn_animation), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.reader_settings_page_turn_animation), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
                     PageTurnAnimation.SLIDE to stringResource(R.string.reader_settings_slide),
