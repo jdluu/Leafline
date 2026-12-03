@@ -70,12 +70,11 @@ import com.jdluu.leafline.reader.sync.RemoteProgressTarget
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.reader.theme.backgroundColor
 import com.jdluu.leafline.reader.theme.toReadiumTheme
-import com.jdluu.leafline.reader.tts.AudioBecomingNoisyReceiver
+import com.jdluu.leafline.reader.tts.ReaderTtsPlayback
 import com.jdluu.leafline.reader.tts.ReaderTtsController
 import com.jdluu.leafline.reader.tts.ReaderTtsState
 import com.jdluu.leafline.reader.tts.TtsAudioService
 import com.jdluu.leafline.reader.tts.TtsMediaSessionManager
-import com.jdluu.leafline.reader.tts.throttleLatest
 import com.jdluu.leafline.reader.ui.FloatingControlRegions
 import com.jdluu.leafline.reader.ui.ReaderWindowController
 import com.jdluu.leafline.reader.ui.ReaderLoadingScreen
@@ -88,7 +87,6 @@ import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
 import java.io.File
 import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,16 +99,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.readium.navigator.media.common.MediaNavigator
-import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.AndroidTtsNavigatorFactory
-import org.readium.navigator.media.tts.TtsNavigator
-import org.readium.navigator.media.tts.android.AndroidTtsEngine
-import org.readium.navigator.media.tts.android.AndroidTtsPreferences
 import org.readium.r2.navigator.DecorableNavigator
-import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
-import org.readium.r2.navigator.VisualNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -139,9 +130,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val EXTRA_FILE_PATH = "extra_file_path"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         private const val ANNOTATION_DECORATION_PREFIX = "annotation-"
-        private const val TTS_DECORATION_GROUP = "leafline-tts"
-        private const val TTS_UTTERANCE_DECORATION_ID = "tts-utterance"
-        private val TTS_UTTERANCE_TINT = 0x55E65100.toInt()
 
         const val EXTRA_SHOW_TOOLBAR = "extra_show_toolbar"
         private const val TOC_FRAGMENT_ATTEMPTS = 15
@@ -177,16 +165,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private lateinit var textSelectionManager: TextSelectionManager
     private val navigationHistory = NavigationHistoryManager()
     private var jumpNoticeDismissJob: Job? = null
-    private var ttsFactory: AndroidTtsNavigatorFactory? = null
-    private var ttsNavigator: AndroidTtsNavigator? = null
-    private var ttsJob: Job? = null
-    private val ttsObserveJobs = mutableListOf<Job>()
+    private var ttsPlayback: ReaderTtsPlayback? = null
     private lateinit var ttsController: ReaderTtsController
-    private val audioBecomingNoisyReceiver = AudioBecomingNoisyReceiver {
-        if (this::ttsController.isInitialized) {
-            ttsController.pause()
-        }
-    }
     private var ttsMediaSessionManager: TtsMediaSessionManager? = null
 
     /** Href of a TTS-driven follow; jumps to it are not recorded in history. */
@@ -453,16 +433,28 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 val ttsFactory = runCatching {
                     AndroidTtsNavigatorFactory(application, pub)
                 }.getOrNull()
-                this@ReaderActivity.ttsFactory = ttsFactory
+                ttsPlayback = ttsFactory?.let { factory ->
+                    ReaderTtsPlayback(
+                        activity = this@ReaderActivity,
+                        scope = lifecycleScope,
+                        factory = factory,
+                        navigatorProvider = { navigator },
+                        controller = { ttsController },
+                        onUtterance = ::onTtsUtterance,
+                        // Following the voice is not a jump the reader made: mark the target so
+                        // onJumpToLocator neither records history nor shows a banner.
+                        onFollow = { suppressedJumpHref = it.href.toString() }
+                    )
+                }
                 ttsController = ReaderTtsController(
                     initialState = if (ttsFactory != null) ReaderTtsState.IDLE else ReaderTtsState.UNAVAILABLE,
                     scope = lifecycleScope,
-                    onPlay = { handleTtsPlay() },
-                    onPause = { handleTtsPause() },
-                    onStop = { handleTtsStop() },
-                    onSetRate = { rate -> handleTtsRateChange(rate) },
-                    onSkipPrevious = { ttsNavigator?.skipToPreviousUtterance() },
-                    onSkipNext = { ttsNavigator?.skipToNextUtterance() },
+                    onPlay = { ttsPlayback?.play() ?: false },
+                    onPause = { ttsPlayback?.pause() },
+                    onStop = { ttsPlayback?.stop() },
+                    onSetRate = { rate -> ttsPlayback?.setRate(rate) },
+                    onSkipPrevious = { ttsPlayback?.skipPrevious() },
+                    onSkipNext = { ttsPlayback?.skipNext() },
                     onError = { message ->
                         if (message != null) {
                             lifecycleScope.launch { snackbarHostState.showSnackbar(message) }
@@ -817,9 +809,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         if (this::ttsController.isInitialized) {
             ttsController.stop()
         }
-        audioBecomingNoisyReceiver.unregister(this)
-        ttsNavigator?.close()
-        ttsNavigator = null
+        ttsPlayback?.release()
+        ttsPlayback = null
         ttsMediaSessionManager?.release()
         ttsMediaSessionManager = null
         TtsAudioService.serviceListener = null
@@ -1246,185 +1237,28 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         viewModel.setPageAnnouncement("Navigated forward")
     }
 
-    private fun handleTtsPlay(): Boolean {
-        // Audio focus is owned by Readium's TTS navigator (org.readium...tts.session
-        // .AudioFocusManager requests it when playback starts). Claiming it here as well
-        // produced two competing GAIN requests: the navigator's request took focus back
-        // and the system delivered AUDIOFOCUS_LOSS to us ~100ms after play, so every
-        // resume paused itself immediately.
-        audioBecomingNoisyReceiver.register(this@ReaderActivity)
-
-        val nav = ttsNavigator
-        if (nav != null) {
-            Log.d(TAG, "Resuming TTS playback")
-            nav.play()
-            return true
-        }
-
-        val factory = ttsFactory ?: return false
-        Log.d(TAG, "Initializing TTS navigator from factory")
-
-        ttsJob?.cancel()
-        ttsJob = lifecycleScope.launch {
-            try {
-                val initialLocator = (navigator as? VisualNavigator)?.firstVisibleElementLocator()
-                    ?: navigator?.currentLocator?.value
-                Log.d(TAG, "Starting TTS from initial locator: $initialLocator")
-
-                val listener = object : TtsNavigator.Listener {
-                    override fun onStopRequested() {
-                        Log.d(TAG, "TTS stop requested by listener")
-                        ttsController.stop()
-                    }
-                }
-
-                val result = factory.createNavigator(
-                    listener = listener,
-                    initialLocator = initialLocator,
-                    initialPreferences = AndroidTtsPreferences(speed = ttsController.rate.value.toDouble())
-                )
-
-                val newNavigator = result.getOrNull()
-                if (newNavigator == null) {
-                    val failure = result.failureOrNull()
-                    Log.e(TAG, "Failed to create TTS navigator: $failure")
-                    ttsController.onEngineError(failure?.message ?: "Failed to initialize TTS")
-                    return@launch
-                }
-
-                ttsNavigator = newNavigator
-                observeTtsNavigator(newNavigator)
-                Log.d(TAG, "TTS navigator created; starting playback")
-                newNavigator.play()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error starting TTS playback", e)
-                ttsController.onEngineError(e.message ?: "Failed to start text-to-speech")
-            }
-        }
-        return true
-    }
-
-    private fun handleTtsPause() {
-        Log.d(TAG, "Pausing TTS playback")
-        audioBecomingNoisyReceiver.unregister(this@ReaderActivity)
-        ttsNavigator?.pause()
-    }
-
-    private fun handleTtsStop() {
-        Log.d(TAG, "Stopping TTS playback")
-        audioBecomingNoisyReceiver.unregister(this@ReaderActivity)
-        ttsJob?.cancel()
-        ttsJob = null
-        ttsObserveJobs.forEach { it.cancel() }
-        ttsObserveJobs.clear()
-        lifecycleScope.launch {
-            try {
-                navigator?.applyDecorations(emptyList(), TTS_DECORATION_GROUP)
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not clear TTS decorations", e)
-            }
-        }
-        ttsNavigator?.close()
-        ttsNavigator = null
-    }
-
-    private fun handleTtsRateChange(rate: Float) {
-        ttsNavigator?.submitPreferences(AndroidTtsPreferences(speed = rate.toDouble()))
-    }
-
-    private fun observeTtsNavigator(nav: AndroidTtsNavigator) {
-        ttsObserveJobs.forEach { it.cancel() }
-        ttsObserveJobs.clear()
-
-        ttsObserveJobs += lifecycleScope.launch {
-            nav.playback.collect { playback ->
-                when (val state = playback.state) {
-                    is MediaNavigator.State.Ended -> {
-                        Log.d(TAG, "TTS playback ended")
-                        ttsController.onPlaybackEnded()
-                    }
-                    is TtsNavigator.State.Failure -> {
-                        val error = state.error
-                        val engineError = (error as? TtsNavigator.Error.EngineError<*>)?.cause
-                        Log.w(TAG, "TTS playback failure: $error")
-                        if (engineError is AndroidTtsEngine.Error.LanguageMissingData) {
-                            Log.i(TAG, "TTS missing voice data; requesting install")
-                            AndroidTtsEngine.requestInstallVoice(this@ReaderActivity)
-                        }
-                        ttsController.onEngineError(error.message ?: engineError?.toString() ?: "TTS error")
-                    }
-                    is MediaNavigator.State.Failure -> {
-                        Log.w(TAG, "TTS media failure")
-                        ttsController.onEngineError("TTS playback failure")
-                    }
-                    is MediaNavigator.State.Ready -> {
-                        if (playback.playWhenReady) {
-                            ttsController.onExternalPlay()
-                        } else {
-                            ttsController.onExternalPause()
-                        }
-                    }
-                    else -> {}
-                }
-            }
-        }
-
-        ttsObserveJobs += lifecycleScope.launch {
-            nav.location
-                .mapNotNull { it.utteranceLocator }
-                .distinctUntilChanged()
-                .collect { utteranceLocator ->
-                    val decoration = Decoration(
-                        id = TTS_UTTERANCE_DECORATION_ID,
-                        locator = utteranceLocator,
-                        style = Decoration.Style.Highlight(
-                            tint = TTS_UTTERANCE_TINT
-                        )
-                    )
-                    try {
-                        this@ReaderActivity.navigator?.applyDecorations(
-                            listOf(decoration),
-                            TTS_DECORATION_GROUP
-                        )
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Could not apply TTS utterance decoration", e)
-                    }
-                    ttsController.onLocatorChanged(utteranceLocator.href.toString())
-                    val chapterTitle = viewModel.updateTtsChapterForUtterance(
-                        utteranceHref = utteranceLocator.href.toString(),
-                        fallbackBookTitle = publication?.metadata?.title
-                    )
-                    val stateSnapshot = viewModel.uiState.value
-                    ttsMediaSessionManager?.updateMetadata(
-                        bookTitle = stateSnapshot.bookTitle,
-                        author = stateSnapshot.bookAuthor,
-                        chapterTitle = chapterTitle
-                    )
-                    if (ttsController.state.value == ReaderTtsState.PLAYING || ttsController.state.value == ReaderTtsState.PAUSED) {
-                        TtsAudioService.startOrUpdate(
-                            context = this@ReaderActivity,
-                            bookTitle = stateSnapshot.bookTitle,
-                            author = stateSnapshot.bookAuthor,
-                            chapterTitle = chapterTitle,
-                            isPlaying = (ttsController.state.value == ReaderTtsState.PLAYING),
-                            sessionToken = ttsMediaSessionManager?.sessionToken
-                        )
-                    }
-                }
-        }
-
-        ttsObserveJobs += lifecycleScope.launch {
-            nav.location
-                .throttleLatest(1.seconds)
-                .mapNotNull { it.tokenLocator ?: it.utteranceLocator }
-                .distinctUntilChanged()
-                .collect { locator ->
-                    // TTS following the spoken sentence is not a user jump: mark the
-                    // target so onJumpToLocator does not push history or show a banner
-                    // on every utterance.
-                    suppressedJumpHref = locator.href.toString()
-                    this@ReaderActivity.navigator?.go(locator, animated = false)
-                }
+    /** Keeps the chapter shown in the notification and media session on the sentence read. */
+    private fun onTtsUtterance(utteranceLocator: Locator) {
+        ttsController.onLocatorChanged(utteranceLocator.href.toString())
+        val chapterTitle = viewModel.updateTtsChapterForUtterance(
+            utteranceHref = utteranceLocator.href.toString(),
+            fallbackBookTitle = publication?.metadata?.title
+        )
+        val stateSnapshot = viewModel.uiState.value
+        ttsMediaSessionManager?.updateMetadata(
+            bookTitle = stateSnapshot.bookTitle,
+            author = stateSnapshot.bookAuthor,
+            chapterTitle = chapterTitle
+        )
+        if (ttsController.state.value == ReaderTtsState.PLAYING || ttsController.state.value == ReaderTtsState.PAUSED) {
+            TtsAudioService.startOrUpdate(
+                context = this@ReaderActivity,
+                bookTitle = stateSnapshot.bookTitle,
+                author = stateSnapshot.bookAuthor,
+                chapterTitle = chapterTitle,
+                isPlaying = (ttsController.state.value == ReaderTtsState.PLAYING),
+                sessionToken = ttsMediaSessionManager?.sessionToken
+            )
         }
     }
 
