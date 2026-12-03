@@ -65,8 +65,10 @@ class ProgressSyncer(
     private val clock: () -> Long = System::currentTimeMillis,
     private val deviceName: String,
     private val deviceId: String,
-    /** The chapter of a locator in the book's reading order, or null when it is unknown. */
-    private val chapterIndexOf: suspend (book: BookRef, locatorJson: String) -> Int?,
+    /** The chapter of a locator in the book's spine, or null when it is unknown. */
+    private val chapterIndexOf: suspend (book: BookRef, locatorJson: String) -> Int? = { book, locatorJson ->
+        PublicationChapters.chapterIndexOf(File(book.filePath), locatorJson)
+    },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 

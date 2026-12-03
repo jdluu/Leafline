@@ -46,7 +46,6 @@ class ReaderSyncManager(
     private val currentLocatorProvider: () -> Locator?,
     private val goToLocator: (Locator) -> Unit,
     private val locatorForProgression: suspend (Double) -> Locator? = { null },
-    private val chapterIndexOf: (locatorJson: String) -> Int?,
     private val onConflictState: (SyncConflictState?) -> Unit,
     private val onSnackbar: (String) -> Unit = {},
     private val onOpenNextBook: ((LibraryBook) -> Unit)? = null,
@@ -67,8 +66,7 @@ class ReaderSyncManager(
             configSource = { KoreaderSyncConfigStore.config },
             repository = libraryRepository,
             deviceName = Build.MODEL ?: "Leafline",
-            deviceId = deviceId,
-            chapterIndexOf = { _, locatorJson -> chapterIndexOf(locatorJson) }
+            deviceId = deviceId
         )
     }
 
