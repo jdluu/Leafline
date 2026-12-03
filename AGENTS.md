@@ -130,8 +130,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 - Room: `Migration(n, n + 1)` objects only, never `fallbackToDestructiveMigration`. SQLite types are `TEXT`, `INTEGER`, and `REAL`; there is no `BOOLEAN`.
 - Substitute through the existing seams, never new ones: `KoreaderSyncApi`, `HardcoverApi`, `EpubImporter`, `OpdsClient`, `NotesExporter`, all wired in `AppContainer`.
 - Credentials go through `SecretCipher` into SharedPreferences, never plaintext JSON, never a log line. Catalog auth headers go only to the catalog's own origin (`OpdsAuthScope`).
-- The Hardcover OAuth client id is not a secret and comes from `leafline.hardcoverClientId` in
-  `gradle.properties` or `HARDCOVER_CLIENT_ID`; the PKCE verifier is the secret and stays encrypted.
+- The Hardcover client id (`leafline.hardcoverClientId` or `HARDCOVER_CLIENT_ID`) is public; the PKCE verifier stays encrypted.
 - Push progress and save state inside `withContext(NonCancellable)` during teardown.
 - R8 shrinks release builds: anything Gson or reflection reads needs a rule in `app/proguard-rules.pro`.
 
