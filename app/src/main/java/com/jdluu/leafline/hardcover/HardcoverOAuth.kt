@@ -32,12 +32,19 @@ data class HardcoverTokens(
     }
 }
 
+/** The ways connecting to Hardcover can fail that Leafline itself can name. */
+enum class SignInProblem { NOT_STARTED_HERE, REFUSED, MISMATCH, NOT_CONFIGURED, TOKEN_REJECTED, PROFILE_UNREADABLE }
+
 /** Why an OAuth step failed, so the UI can say something true. */
 class HardcoverOAuthException(
     message: String,
     /** OAuth error code, e.g. `invalid_grant`, when the server supplied one. */
     val errorCode: String? = null,
-    val statusCode: Int? = null
+    val statusCode: Int? = null,
+    /** Which step of signing in went wrong, so the screen can say it in the reader's language. */
+    val problem: SignInProblem? = null,
+    /** Hardcover's own explanation, shown as it came when there is one. */
+    val serverMessage: String? = null
 ) : Exception(message) {
 
     /** The refresh token is dead: the reader has to connect again. */
