@@ -50,12 +50,18 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
-          target: google_apis
+          # The image without Google Play services. On google_apis they update and restart
+          # themselves minutes after boot, and the system killed the app along with them.
+          target: default
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.jdluu.leafline.RequiresPhysicalDevice
+          script: |
+            adb shell locksettings set-disabled true
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.jdluu.leafline.RequiresPhysicalDevice
 
       - name: Upload test reports
         if: always()
