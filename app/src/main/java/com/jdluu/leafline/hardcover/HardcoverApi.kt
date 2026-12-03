@@ -23,7 +23,9 @@ data class HardcoverEdition(
 data class HardcoverRead(
     val userBookId: Int,
     val openReadId: Int?,
-    val edition: HardcoverEdition?
+    val edition: HardcoverEdition?,
+    /** Null when Hardcover did not say. See [HardcoverStatus]. */
+    val statusId: Int? = null
 )
 
 /**

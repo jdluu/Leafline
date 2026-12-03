@@ -16,7 +16,8 @@ class LibraryViewModelFactory(
     private val readingGoalStore: ReadingGoalStore? = null,
     private val importReconciler: LibraryImportReconciler? = null,
     private val importScope: kotlinx.coroutines.CoroutineScope? = null,
-    private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> }
+    private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> },
+    private val onMarkedFinished: (stableId: String) -> Unit = {}
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(LibraryViewModel::class.java)) {
@@ -30,7 +31,8 @@ class LibraryViewModelFactory(
                 readingGoalStore = readingGoalStore,
                 importReconciler = importReconciler ?: LibraryImportReconciler(repository) {},
                 importScope = importScope,
-                onBooksDeleted = onBooksDeleted
+                onBooksDeleted = onBooksDeleted,
+                onMarkedFinished = onMarkedFinished
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

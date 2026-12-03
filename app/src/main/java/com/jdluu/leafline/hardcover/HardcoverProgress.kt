@@ -18,6 +18,17 @@ object HardcoverStatus {
         ReadingStatus.READING -> CURRENTLY_READING
         ReadingStatus.FINISHED -> READ
     }
+
+    /**
+     * Whether an entry at [remoteId] should change to [status]. Opening a book marks it
+     * Reading here, which says nothing about a book already read elsewhere, so Read is
+     * never lowered, and an unread book here never changes an existing entry.
+     */
+    fun shouldChange(remoteId: Int?, status: ReadingStatus): Boolean = when (status) {
+        ReadingStatus.UNREAD -> false
+        ReadingStatus.READING -> remoteId != READ
+        ReadingStatus.FINISHED -> remoteId != READ
+    }
 }
 
 /**

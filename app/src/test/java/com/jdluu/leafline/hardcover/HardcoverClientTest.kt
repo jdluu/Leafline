@@ -106,6 +106,7 @@ class HardcoverClientTest {
         assertEquals(456, read.userBookId)
         assertEquals(123, read.openReadId)
         assertEquals(284, read.edition!!.pages)
+        assertEquals(HardcoverStatus.CURRENTLY_READING, read.statusId)
     }
 
     @Test

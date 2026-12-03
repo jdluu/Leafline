@@ -293,6 +293,23 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `only books marked finished are reported as finished`() =
+        runTest(dispatcher) {
+            val finished = mutableListOf<String>()
+            val viewModel = LibraryViewModel(
+                FakeLibraryRepository(books = flowOf(emptyList())),
+                onMarkedFinished = { finished += it }
+            )
+
+            viewModel.setBookReadingStatus("a", ReadingStatus.FINISHED)
+            viewModel.setBookReadingStatus("b", ReadingStatus.READING)
+            viewModel.setBooksReadingStatus(setOf("c", "d"), ReadingStatus.FINISHED)
+            advanceUntilIdle()
+
+            assertEquals(listOf("a", "c", "d"), finished)
+        }
+
+    @Test
     fun `batch actions execute correctly on repository`() =
         runTest(dispatcher) {
             val repository = FakeLibraryRepository(books = flowOf(emptyList()))

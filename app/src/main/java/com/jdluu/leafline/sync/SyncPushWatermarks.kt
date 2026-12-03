@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibrarySortStore
+import com.jdluu.leafline.library.ReadingStatus
 import java.util.UUID
 
 /** Where a book's progress was last sent. Each destination keeps its own watermark. */
@@ -28,13 +29,34 @@ interface WatermarkStorage {
  */
 class SyncPushWatermarks(private val storage: WatermarkStorage) {
 
-    /** Books with a reading position that changed after their last push to [destination]. */
+    /** Books with something new for [destination] since their last push to it. */
     fun booksToPush(destination: SyncDestination, books: List<LibraryBook>): List<LibraryBook> =
         books.filter { book ->
-            val lastRead = book.lastReadAtEpochMillis ?: return@filter false
-            book.lastLocatorJson != null &&
-                lastRead > (storage.get(key(destination, book.stableId)) ?: Long.MIN_VALUE)
+            val changedAt = changedAt(destination, book) ?: return@filter false
+            changedAt > (storage.get(key(destination, book.stableId)) ?: Long.MIN_VALUE)
         }
+
+    /**
+     * When [book] last changed in a way [destination] cares about, or null if it never did.
+     * Both care about the reading position. Hardcover also keeps a status, so it needs to
+     * hear about a book marked finished in the library without being opened.
+     */
+    fun changedAt(destination: SyncDestination, book: LibraryBook): Long? {
+        val readAt = book.lastReadAtEpochMillis.takeIf { book.lastLocatorJson != null }
+        val finishedAt = if (
+            destination == SyncDestination.HARDCOVER && book.readingStatus == ReadingStatus.FINISHED
+        ) {
+            storage.get(finishedKey(book.stableId))
+        } else {
+            null
+        }
+        return listOfNotNull(readAt, finishedAt).maxOrNull()
+    }
+
+    /** Records that the reader marked [stableId] finished outside the reading screen. */
+    fun markFinishedInLibrary(stableId: String, atEpochMillis: Long) {
+        storage.put(finishedKey(stableId), atEpochMillis)
+    }
 
     /** Records that [stableId]'s progress as of [atEpochMillis] reached [destination]. */
     fun markPushed(destination: SyncDestination, stableId: String, atEpochMillis: Long) {
@@ -42,6 +64,8 @@ class SyncPushWatermarks(private val storage: WatermarkStorage) {
         val previous = storage.get(key) ?: Long.MIN_VALUE
         if (atEpochMillis > previous) storage.put(key, atEpochMillis)
     }
+
+    private fun finishedKey(stableId: String) = "finished:$stableId"
 
     private fun key(destination: SyncDestination, stableId: String) =
         "${destination.keyPrefix}:$stableId"

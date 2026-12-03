@@ -45,6 +45,7 @@ import com.jdluu.leafline.sync.KoreaderSyncApi
 import com.jdluu.leafline.sync.KoreaderSyncClient
 import com.jdluu.leafline.sync.KoreaderSyncConfigPersistence
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
+import com.jdluu.leafline.sync.SyncPushWatermarks
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.LibraryImportRunner
@@ -181,6 +182,12 @@ class AppContainer(private val context: Context) {
     fun restoreSyncConfig() {
         koreaderSyncConfigStore
         hardcoverConfigStore
+    }
+
+    /** Lets the background job tell Hardcover about a book finished without being opened. */
+    fun noteFinishedInLibrary(stableId: String) {
+        if (HardcoverConfigStore.config?.enabled != true) return
+        SyncPushWatermarks.fromContext(context).markFinishedInLibrary(stableId, System.currentTimeMillis())
     }
 
     val backupManager: LibraryBackupManager by lazy {

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.ReadingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,6 +72,43 @@ class SyncPushWatermarksTest {
 
         assertEquals(0, watermarks.booksToPush(SyncDestination.KOREADER, books).size)
         assertEquals(1, watermarks.booksToPush(SyncDestination.HARDCOVER, books).size)
+    }
+
+    @Test
+    fun bookFinishedInTheLibraryIsSentToHardcoverOnce() {
+        val watermarks = SyncPushWatermarks(MapStorage())
+        watermarks.markPushed(SyncDestination.KOREADER, "a", 100)
+        watermarks.markPushed(SyncDestination.HARDCOVER, "a", 100)
+        val finished = book("a", readAt = 100).copy(readingStatus = ReadingStatus.FINISHED)
+
+        watermarks.markFinishedInLibrary("a", 200)
+
+        assertEquals(listOf(finished), watermarks.booksToPush(SyncDestination.HARDCOVER, listOf(finished)))
+        assertEquals(0, watermarks.booksToPush(SyncDestination.KOREADER, listOf(finished)).size)
+
+        watermarks.markPushed(
+            SyncDestination.HARDCOVER, "a", watermarks.changedAt(SyncDestination.HARDCOVER, finished)!!
+        )
+        assertEquals(0, watermarks.booksToPush(SyncDestination.HARDCOVER, listOf(finished)).size)
+    }
+
+    @Test
+    fun neverOpenedBookFinishedInTheLibraryIsSentToHardcover() {
+        val watermarks = SyncPushWatermarks(MapStorage())
+        val finished = book("a", readAt = null, locator = null).copy(readingStatus = ReadingStatus.FINISHED)
+
+        watermarks.markFinishedInLibrary("a", 200)
+
+        assertEquals(listOf(finished), watermarks.booksToPush(SyncDestination.HARDCOVER, listOf(finished)))
+    }
+
+    @Test
+    fun finishedMarkIsIgnoredOnceTheStatusIsChangedBack() {
+        val watermarks = SyncPushWatermarks(MapStorage())
+        watermarks.markFinishedInLibrary("a", 200)
+        val unread = book("a", readAt = null, locator = null)
+
+        assertEquals(0, watermarks.booksToPush(SyncDestination.HARDCOVER, listOf(unread)).size)
     }
 
     @Test
