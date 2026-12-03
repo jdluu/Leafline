@@ -3,6 +3,7 @@ package com.jdluu.leafline.di
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.room.withTransaction
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.LeaflineApplication
 import com.jdluu.leafline.ReadiumEpubImporter
@@ -189,6 +190,7 @@ class AppContainer(private val context: Context) {
             bookmarkDao = database.bookmarkDao(),
             annotationDao = database.annotationDao(),
             readingSessionDao = database.readingSessionDao(),
+            inTransaction = { block -> database.withTransaction { block() } },
             appVersion = appVersionName(),
             hardcoverTracking = hardcoverTracking,
             appearanceStore = AppearanceStore.fromContext(context),

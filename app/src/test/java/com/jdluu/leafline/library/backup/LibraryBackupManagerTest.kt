@@ -3,6 +3,7 @@ package com.jdluu.leafline.library.backup
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jdluu.leafline.library.LibraryLayout
@@ -13,6 +14,8 @@ import com.jdluu.leafline.library.ReadingGoalStore
 import com.jdluu.leafline.library.ReadingGoals
 import com.jdluu.leafline.library.data.local.BookEntity
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
+import com.jdluu.leafline.library.data.local.ReadingSessionDao
+import com.jdluu.leafline.library.data.local.ReadingSessionEntity
 import com.jdluu.leafline.opds.OpdsFeedStore
 import com.jdluu.leafline.opds.TestSecretCipher
 import com.jdluu.leafline.reader.MinimalHudMode
@@ -26,6 +29,9 @@ import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.ThemeMode
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -142,6 +148,7 @@ class LibraryBackupManagerTest {
             bookmarkDao = sourceDb.bookmarkDao(),
             annotationDao = sourceDb.annotationDao(),
             readingSessionDao = sourceDb.readingSessionDao(),
+            inTransaction = { block -> sourceDb.withTransaction { block() } },
             appVersion = "0.4.20",
             appearanceStore = srcAppearance,
             libraryLayoutStore = srcLayout,
@@ -198,6 +205,7 @@ class LibraryBackupManagerTest {
             bookmarkDao = targetDb.bookmarkDao(),
             annotationDao = targetDb.annotationDao(),
             readingSessionDao = targetDb.readingSessionDao(),
+            inTransaction = { block -> targetDb.withTransaction { block() } },
             appVersion = "0.4.20",
             appearanceStore = dstAppearance,
             libraryLayoutStore = dstLayout,
@@ -280,7 +288,8 @@ class LibraryBackupManagerTest {
             collectionDao = targetDb.collectionDao(),
             bookmarkDao = targetDb.bookmarkDao(),
             annotationDao = targetDb.annotationDao(),
-            readingSessionDao = targetDb.readingSessionDao()
+            readingSessionDao = targetDb.readingSessionDao(),
+            inTransaction = { block -> targetDb.withTransaction { block() } }
         )
         val json = LibraryBackupSerializer.serialize(backup)
 
@@ -293,5 +302,86 @@ class LibraryBackupManagerTest {
         assertEquals(1, first.readingSessionsRestored)
         assertEquals(0, second.readingSessionsRestored)
         assertEquals(listOf("hash:local"), targetDb.readingSessionDao().getAll().map { it.bookId })
+    }
+
+    private val ratedBackup = LibraryBackup(
+        books = listOf(BookBackup(stableId = "hash:b", title = "Book", authors = emptyList(), rating = 4)),
+        collections = listOf(CollectionBackup(name = "Shelf", bookStableIds = listOf("hash:b"))),
+        readingSessions = listOf(
+            ReadingSessionBackup(
+                bookStableId = "hash:b",
+                startTimeEpochMillis = 10L,
+                endTimeEpochMillis = 20L,
+                activeDurationMillis = 10L
+            )
+        ),
+        preferences = BackupPreferences(dailyGoalMinutes = 45)
+    )
+
+    private suspend fun insertUnratedBook() {
+        targetDb.bookDao().insert(
+            BookEntity(
+                stableId = "hash:b",
+                title = "Book",
+                authors = emptyList(),
+                language = null,
+                description = null,
+                publisher = null,
+                publishedAtEpochMillis = null,
+                filePath = "/b.epub",
+                fileHash = "b",
+                addedAtEpochMillis = 1L,
+                pageCount = null
+            )
+        )
+    }
+
+    private fun managerWith(
+        sessions: ReadingSessionDao,
+        goals: ReadingGoalStore,
+        inTransaction: suspend (suspend () -> Unit) -> Unit = { block -> targetDb.withTransaction { block() } }
+    ) = LibraryBackupManager(
+        bookDao = targetDb.bookDao(),
+        collectionDao = targetDb.collectionDao(),
+        bookmarkDao = targetDb.bookmarkDao(),
+        annotationDao = targetDb.annotationDao(),
+        readingSessionDao = sessions,
+        inTransaction = inTransaction,
+        readingGoalStore = goals
+    )
+
+    @Test
+    fun `a restore that fails partway changes nothing`() = runTest {
+        insertUnratedBook()
+        val goals = ReadingGoalStore(freshPrefs("goals_fail"))
+        val failing = object : ReadingSessionDao by targetDb.readingSessionDao() {
+            override suspend fun getAll(): List<ReadingSessionEntity> = error("disk full")
+        }
+
+        val result = runCatching { managerWith(failing, goals).restoreBackup(ratedBackup) }
+
+        assertTrue(result.isFailure)
+        assertEquals(null, targetDb.bookDao().getBookByStableId("hash:b")!!.rating)
+        assertEquals(null, targetDb.collectionDao().getCollectionByName("Shelf"))
+        assertEquals(ReadingGoals(), goals.loadGoals())
+    }
+
+    @Test
+    fun `closing the sheet during a restore does not stop it`() = runTest {
+        insertUnratedBook()
+        val goals = ReadingGoalStore(freshPrefs("goals_cancel"))
+        lateinit var restore: Job
+        val manager = managerWith(targetDb.readingSessionDao(), goals) { block ->
+            restore.cancel()
+            targetDb.withTransaction { block() }
+        }
+
+        restore = launch(start = CoroutineStart.LAZY) { manager.restoreBackup(ratedBackup) }
+        restore.start()
+        restore.join()
+
+        assertEquals(4, targetDb.bookDao().getBookByStableId("hash:b")!!.rating)
+        assertEquals(1, targetDb.readingSessionDao().getAll().size)
+        assertEquals(45, goals.loadGoals().dailyMinutes)
     }
 }

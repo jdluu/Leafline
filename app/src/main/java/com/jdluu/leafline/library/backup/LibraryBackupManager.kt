@@ -37,6 +37,7 @@ import com.jdluu.leafline.reader.withStyleMode
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -52,6 +53,8 @@ class LibraryBackupManager(
     private val bookmarkDao: BookmarkDao,
     private val annotationDao: AnnotationDao,
     private val readingSessionDao: ReadingSessionDao,
+    /** Runs the library part of a restore so that it lands completely or not at all. */
+    private val inTransaction: suspend (block: suspend () -> Unit) -> Unit,
     /** Recorded in the file so a shared backup can be traced to the build that wrote it. */
     private val appVersion: String = "1.0",
     /**
@@ -232,7 +235,43 @@ class LibraryBackupManager(
         }
     }
 
-    suspend fun restoreBackup(backup: LibraryBackup): BackupRestoreSummary = withContext(Dispatchers.IO) {
+    /**
+     * Closing the sheet or rotating must not stop a restore between its steps, so it is
+     * not cancellable once it starts. Settings are only written after the library commits.
+     */
+    suspend fun restoreBackup(
+        backup: LibraryBackup
+    ): BackupRestoreSummary = withContext(NonCancellable + Dispatchers.IO) {
+        val backupToCurrentIdMap = mutableMapOf<String, String>()
+        var restored = BackupRestoreSummary()
+        inTransaction { restored = restoreLibrary(backup, backupToCurrentIdMap) }
+
+        // A backup must not override a choice the reader made on this device.
+        var hardcoverChoicesRestored = 0
+        if (hardcoverTracking != null) {
+            backup.hardcoverTracking.forEach { (backupId, name) ->
+                val stableId = backupToCurrentIdMap[backupId] ?: backupId
+                val preference = runCatching { HardcoverBookPreference.valueOf(name) }.getOrNull()
+                if (preference != null && hardcoverTracking.preferenceFor(stableId) == null) {
+                    hardcoverTracking.setPreference(stableId, preference)
+                    hardcoverChoicesRestored++
+                }
+            }
+        }
+
+        val (preferencesRestored, opdsFeedsRestored) = restorePreferences(backup.preferences)
+        restored.copy(
+            hardcoverChoicesRestored = hardcoverChoicesRestored,
+            preferencesRestored = preferencesRestored,
+            opdsFeedsRestored = opdsFeedsRestored
+        )
+    }
+
+    /** Fills [backupToCurrentIdMap] with the local id of every book the backup matched. */
+    private suspend fun restoreLibrary(
+        backup: LibraryBackup,
+        backupToCurrentIdMap: MutableMap<String, String>
+    ): BackupRestoreSummary {
         val currentBooks = bookDao.getAllBooksList()
         val bookByStableId = currentBooks.associateBy { it.stableId }.toMutableMap()
         val bookByTitleAuthors = currentBooks.associateBy { "${it.title.trim().lowercase()}|${it.authors.joinToString(",").trim().lowercase()}" }
@@ -242,9 +281,6 @@ class LibraryBackupManager(
         var collectionsRestored = 0
         var bookmarksRestored = 0
         var annotationsRestored = 0
-
-        // Map backup stable IDs to actual current library stable IDs
-        val backupToCurrentIdMap = mutableMapOf<String, String>()
 
         for (backupBook in backup.books) {
             val localBook = bookByStableId[backupBook.stableId]
@@ -368,23 +404,9 @@ class LibraryBackupManager(
             }
         }
 
-        // Restored last, and only where nothing is decided locally: a backup must not
-        // override a choice the reader made on this device.
         // Books matched by title and author have a different id here than in the file,
         // so per-book records follow the book through this map.
         fun currentId(backupId: String) = backupToCurrentIdMap[backupId] ?: backupId
-
-        var hardcoverChoicesRestored = 0
-        if (hardcoverTracking != null && backup.hardcoverTracking.isNotEmpty()) {
-            backup.hardcoverTracking.forEach { (backupId, name) ->
-                val stableId = currentId(backupId)
-                val preference = runCatching { HardcoverBookPreference.valueOf(name) }.getOrNull()
-                if (preference != null && hardcoverTracking.preferenceFor(stableId) == null) {
-                    hardcoverTracking.setPreference(stableId, preference)
-                    hardcoverChoicesRestored++
-                }
-            }
-        }
 
         // Sessions are restored last, because a session without its book is an orphan.
         // Identity is (book, start, end): importing the same file twice must not double
@@ -422,19 +444,14 @@ class LibraryBackupManager(
             }
         }
 
-        val (preferencesRestored, opdsFeedsRestored) = restorePreferences(backup.preferences)
-
-        BackupRestoreSummary(
+        return BackupRestoreSummary(
             booksMatched = booksMatched,
             tagsUpdated = tagsUpdated,
             collectionsRestored = collectionsRestored,
             bookmarksRestored = bookmarksRestored,
             annotationsRestored = annotationsRestored,
-            hardcoverChoicesRestored = hardcoverChoicesRestored,
             readingSessionsRestored = readingSessionsRestored,
-            readingSessionsSkipped = readingSessionsSkipped,
-            preferencesRestored = preferencesRestored,
-            opdsFeedsRestored = opdsFeedsRestored
+            readingSessionsSkipped = readingSessionsSkipped
         )
     }
 
