@@ -47,9 +47,12 @@ All of this is off until you set it up.
 
 ## Known problems
 
-These affect 0.5.2:
+These affect 0.5.3:
 
 - Positions don't sync with KOReader itself, only with other copies of Leafline.
+- The Regex option in book search does nothing.
+
+Backup files made with 0.5.2 or earlier can contain a catalog's key or login if it was part of the catalog's address. If you shared one, change that key or login.
 
 ## Install
 
