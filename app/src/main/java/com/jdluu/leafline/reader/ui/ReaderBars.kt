@@ -43,10 +43,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,40 +94,45 @@ internal fun BrightnessControl(
         // Opaque: page text showing through the controls made both unreadable.
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Column(modifier = Modifier.padding(horizontal = Padding.screen)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Brightness6,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = Spacing.xs)
-                )
-                Text(
-                    text = "Brightness",
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = brightness?.let { "%.0f%%".format(it * 100) } ?: "System",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(
-                    onClick = onReset,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Reset brightness to system default"
-                    }
-                ) {
-                    Text("Reset")
-                }
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.padding(horizontal = Padding.screen)
+        ) {
+            Icon(
+                Icons.Default.Brightness6,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            // The phone's own brightness is not known here, so while it is in charge the
+            // slider rests muted in the middle instead of claiming a value.
+            val followsSystem = brightness == null
+            val muted = MaterialTheme.colorScheme.outline
             Slider(
-                value = brightness ?: BRIGHTNESS_MAX,
+                value = brightness ?: ((BRIGHTNESS_MIN + BRIGHTNESS_MAX) / 2),
                 onValueChange = { onBrightnessChange(clampBrightness(it)) },
                 valueRange = BRIGHTNESS_MIN..BRIGHTNESS_MAX,
+                colors = if (followsSystem) {
+                    SliderDefaults.colors(
+                        thumbColor = muted,
+                        activeTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                } else {
+                    SliderDefaults.colors()
+                },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = "Brightness" }
+                    .weight(1f)
+                    .semantics {
+                        contentDescription = "Brightness"
+                        if (followsSystem) stateDescription = "Set by the system"
+                    }
+            )
+            FilterChip(
+                selected = followsSystem,
+                onClick = { if (!followsSystem) onReset() },
+                label = { Text("System") },
+                modifier = Modifier.semantics { contentDescription = "Use system brightness" }
             )
         }
     }
@@ -372,23 +379,6 @@ internal fun QuickControls(
                             contentDescription = "Read aloud with text-to-speech"
                         }
                     )
-                    val timerLabel = formatSleepTimerLabel(ttsSleepState)
-                    FilterChip(
-                        selected = ttsSleepState.isActive,
-                        onClick = onOpenSleepTimer,
-                        label = { Text(timerLabel) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Timer, contentDescription = null)
-                        },
-                        modifier = Modifier.semantics {
-                            role = Role.Button
-                            contentDescription = if (ttsSleepState.isActive) {
-                                "Sleep timer active: $timerLabel. Tap to adjust"
-                            } else {
-                                "Set sleep timer"
-                            }
-                        }
-                    )
                 }
                 ReaderTtsState.UNAVAILABLE -> {
                     // Hidden when TTS is not supported for the publication
@@ -428,11 +418,14 @@ internal fun ReaderTopBar(
         title = {
             Text(
                 title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -718,7 +711,7 @@ internal fun ReaderBottomBar(
                         modifier = Modifier
                             .weight(1f)
                             .semantics {
-                                contentDescription = "Reading progress: ${activePercent.toInt()}%"
+                                contentDescription = "Reading progress: ${activePercent.roundToInt()}%"
                             }
                     )
 
