@@ -6,6 +6,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.jdluu.leafline.di.appContainer
+import com.jdluu.leafline.library.LibraryBook
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -62,6 +65,28 @@ class ReaderChapterControlsTest {
             PERCENT_READ.matcher(text).let { it.matches() && it.group(1)!!.toInt() in 35..65 }
         }
         assertTrue("Half of the slider should be about half of the book", halfway)
+    }
+
+    @Test
+    fun aBookReopenedInsideAChapterKnowsWhichOne() {
+        val saved = LibraryBook(
+            stableId = "hash:chapter-controls-test",
+            title = "Chapter Controls",
+            filePath = book.absolutePath,
+            fileHash = "chapter-controls-test",
+            lastLocatorJson = """{"href":"all.xhtml","type":"application/xhtml+xml","locations":{"progression":0.6}}"""
+        )
+        val library = context.appContainer.libraryRepository
+        runBlocking { library.addBook(saved) }
+        try {
+            ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use {
+                assertShown(NAMES[2])
+                it.recreate()
+                assertShown(NAMES[2])
+            }
+        } finally {
+            runBlocking { library.deleteBook(saved.stableId) }
+        }
     }
 
     private fun inReader(block: () -> Unit) {

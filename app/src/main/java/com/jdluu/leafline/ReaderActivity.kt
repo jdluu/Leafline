@@ -107,8 +107,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -156,7 +158,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private val TTS_UTTERANCE_TINT = 0x55E65100.toInt()
 
         const val EXTRA_SHOW_TOOLBAR = "extra_show_toolbar"
-        private const val TOC_FRAGMENT_ATTEMPTS = 10
+        private const val TOC_FRAGMENT_ATTEMPTS = 15
+        private const val TOC_FRAGMENT_ANSWERS = 4
         private const val TOC_FRAGMENT_RETRY_MILLIS = 200L
 
         /** Where the reader is offered to mark the book finished. */
@@ -603,9 +606,18 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     )
                 }
                 navigator?.let { activeNavigator ->
+                    launch {
+                        // Opening the controls asks again: the chapter buttons go by the answer,
+                        // and a new font or text size can move a heading without moving the place.
+                        viewModel.uiState
+                            .map { Triple(it.currentLocation, it.tocLinks, it.toolbarVisible) }
+                            .distinctUntilChanged()
+                            .collectLatest { (locator, tocLinks, _) ->
+                                locator?.let { findActiveTocFragment(activeNavigator, it.href.toString(), tocLinks) }
+                            }
+                    }
                     var lastFontInjectedHref: String? = null
                     var saveLocatorJob: Job? = null
-                    var tocFragmentJob: Job? = null
                     launch {
                         activeNavigator.currentLocator.collect { locator ->
                             val href = locator.href.toString()
@@ -616,8 +628,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             tapZoneHandler.onReadingPositionChanged(locator)
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
-                            tocFragmentJob?.cancel()
-                            tocFragmentJob = launch { findActiveTocFragment(activeNavigator, href) }
                             maybeOfferFinish(locator)
                             if (stableId != null) {
                                 val progression = locator.locations.totalProgression
@@ -722,18 +732,23 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    /** Asks the page which contents anchor it has reached, waiting for it to load first. */
-    private suspend fun findActiveTocFragment(activeNavigator: EpubNavigatorFragment, href: String) {
-        val fragments = ActiveTocFragment.candidates(
-            viewModel.uiState.value.tocLinks.map { (link, _) -> link.href.toString() },
-            href
-        )
+    /**
+     * Asks the page which contents anchor it has reached. Waits for the page to load, then asks
+     * a few more times, because the first answer can come before the text is laid out.
+     */
+    private suspend fun findActiveTocFragment(
+        activeNavigator: EpubNavigatorFragment,
+        href: String,
+        tocLinks: List<Pair<Link, Int>>
+    ) {
+        val fragments = ActiveTocFragment.candidates(tocLinks.map { (link, _) -> link.href.toString() }, href)
         if (fragments.isEmpty()) return
         val script = ActiveTocFragment.script(fragments)
+        var answers = 0
         repeat(TOC_FRAGMENT_ATTEMPTS) {
             ActiveTocFragment.parse(activeNavigator.evaluateJavascript(script))?.let { fragment ->
                 viewModel.setActiveTocFragment(href, fragment)
-                return
+                if (++answers == TOC_FRAGMENT_ANSWERS) return
             }
             delay(TOC_FRAGMENT_RETRY_MILLIS)
         }

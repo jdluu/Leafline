@@ -515,7 +515,7 @@ internal fun JumpNoticeBanner(
             Text(
                 text = "Back to " + notice.sourceDescription,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
