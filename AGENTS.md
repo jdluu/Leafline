@@ -133,6 +133,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 - The Hardcover OAuth client id is not a secret and comes from `leafline.hardcoverClientId` in
   `gradle.properties` or `HARDCOVER_CLIENT_ID`; the PKCE verifier is the secret and stays encrypted.
 - Push progress and save state inside `withContext(NonCancellable)` during teardown.
+- R8 shrinks release builds: anything Gson or reflection reads needs a rule in `app/proguard-rules.pro`.
 
 ## Testing and mocking
 
