@@ -231,6 +231,25 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun aChosenChapterIsRememberedOnlyWhileItsFileIsOpen() {
+        val toc = listOf(link("b.xhtml#c1", "One"), link("b.xhtml#c2", "Two"), link("c.xhtml#c3", "Three"))
+        viewModel.onPublicationLoaded("b1", "Book", null, toc, listOf(link("b.xhtml"), link("c.xhtml")))
+        viewModel.updateLocation(locator("b.xhtml"), "{}")
+
+        viewModel.chooseTocEntry("b.xhtml#c1")
+        viewModel.updateLocation(locator("b.xhtml"), "{}")
+        assertEquals("b.xhtml#c1", viewModel.uiState.value.chosenTocHref)
+
+        // Going to another file's chapter keeps the choice through the move.
+        viewModel.chooseTocEntry("c.xhtml#c3")
+        viewModel.updateLocation(locator("c.xhtml#c3"), "{}")
+        assertEquals("c.xhtml#c3", viewModel.uiState.value.chosenTocHref)
+
+        viewModel.updateLocation(locator("b.xhtml"), "{}")
+        assertNull(viewModel.uiState.value.chosenTocHref)
+    }
+
+    @Test
     fun chapterButtonsWorkFromAPageTheContentsLeaveOut() {
         val toc = listOf(link("a.xhtml", "One"), link("b.xhtml", "Two"))
         val order = listOf(link("cover.xhtml"), link("a.xhtml"), link("plate.xhtml"), link("b.xhtml"))

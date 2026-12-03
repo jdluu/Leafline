@@ -607,11 +607,15 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     launch {
                         // Opening the controls asks again: the chapter buttons go by the answer,
                         // and a new font or text size can move a heading without moving the place.
+                        // Picking a chapter that starts on the same page asks again too.
                         viewModel.uiState
-                            .map { Triple(it.currentLocation, it.tocLinks, it.toolbarVisible) }
+                            .map { listOf(it.currentLocation, it.tocLinks, it.toolbarVisible, it.chosenTocHref) }
                             .distinctUntilChanged()
-                            .collectLatest { (locator, tocLinks, _) ->
-                                locator?.let { findActiveTocFragment(activeNavigator, it.href.toString(), tocLinks) }
+                            .collectLatest { _ ->
+                                val state = viewModel.uiState.value
+                                state.currentLocation?.let {
+                                    findActiveTocFragment(activeNavigator, it.href.toString(), state.tocLinks, state.chosenTocHref)
+                                }
                             }
                     }
                     var lastFontInjectedHref: String? = null
@@ -737,11 +741,15 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private suspend fun findActiveTocFragment(
         activeNavigator: EpubNavigatorFragment,
         href: String,
-        tocLinks: List<Pair<Link, Int>>
+        tocLinks: List<Pair<Link, Int>>,
+        chosenTocHref: String?
     ) {
         val fragments = ActiveTocFragment.candidates(tocLinks.map { (link, _) -> link.href.toString() }, href)
         if (fragments.isEmpty()) return
-        val script = ActiveTocFragment.script(fragments)
+        val chosen = chosenTocHref
+            ?.takeIf { it.substringBefore('#') == href.substringBefore('#') }
+            ?.substringAfter('#', "")
+        val script = ActiveTocFragment.script(fragments, chosen)
         var answers = 0
         repeat(TOC_FRAGMENT_ATTEMPTS) {
             ActiveTocFragment.parse(activeNavigator.evaluateJavascript(script))?.let { fragment ->
@@ -759,6 +767,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 description = viewModel.uiState.value.resolveCurrentChapterTitle()
             )
         }
+        viewModel.chooseTocEntry(link.href.toString())
         navigator?.go(link, false)
         viewModel.setToolbarVisible(false)
     }
