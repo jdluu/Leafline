@@ -112,6 +112,31 @@ internal fun BatchDeleteBooksDialog(
     )
 }
 
+/** Names every file an import could not add, with the reason for each. */
+@Composable
+internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Import problems") },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                item { Text(report.summary) }
+                items(report.failures) { failure ->
+                    Column {
+                        Text(
+                            failure.fileName,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(failure.reason, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } }
+    )
+}
+
 @Composable
 internal fun BatchCollectionDialog(
     collections: List<Collection>,

@@ -104,7 +104,11 @@ class AppContainer(private val context: Context) {
                     occupied = occupied
                 )
             },
-            addToLibrary = { libraryImportReconciler.addOrReconcile(it) }
+            addToLibrary = { book ->
+                val isNew = libraryRepository.getBookByFileHash(book.fileHash) == null
+                libraryImportReconciler.addOrReconcile(book)
+                isNew
+            }
         )
     }
 
