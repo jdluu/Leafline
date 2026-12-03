@@ -42,6 +42,8 @@ data class ReaderUiState(
     val currentLocatorJson: String? = null,
     /** Contents anchor the visible page has reached, in files that hold several chapters. */
     val activeTocFragment: String? = null,
+    /** The contents entry last opened from the contents or the chapter buttons. */
+    val chosenTocHref: String? = null,
     val toolbarVisible: Boolean = false,
     val isDrawerOpen: Boolean = false,
     val settingsSheetVisible: Boolean = false,

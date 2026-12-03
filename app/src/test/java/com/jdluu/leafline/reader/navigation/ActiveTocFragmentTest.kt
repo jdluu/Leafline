@@ -21,6 +21,8 @@ class ActiveTocFragmentTest {
     @Test
     fun `anchor names are passed to the page as quoted data`() {
         assertTrue(ActiveTocFragment.script(listOf("a\"); evil(")).contains("""["a\"); evil("]"""))
+        assertTrue(ActiveTocFragment.script(listOf("one"), "b\"); evil(").contains(""", "b\"); evil(");"""))
+        assertTrue(ActiveTocFragment.script(listOf("one")).contains("""["one"], "");"""))
     }
 
     @Test
