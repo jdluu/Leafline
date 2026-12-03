@@ -64,6 +64,12 @@ class TocChapterMatchingTest {
     }
 
     @Test
+    fun theAnchorThePageReachedBeatsTheTitleAndAnUnknownOneIsIgnored() {
+        assertEquals(1, resolveActiveTocIndex(gutenberg, "book.xhtml", "CHAPTER 35. The Mast-Head.", "chap34"))
+        assertEquals(2, resolveActiveTocIndex(gutenberg, "book.xhtml", "CHAPTER 35. The Mast-Head.", "gone"))
+    }
+
+    @Test
     fun singleEntryFileNeedsNoTitle() {
         assertEquals(3, resolveActiveTocIndex(gutenberg, "book2.xhtml", "something else"))
     }

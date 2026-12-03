@@ -1,6 +1,5 @@
 package com.jdluu.leafline
 
-import android.graphics.Rect
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
@@ -46,19 +45,19 @@ class ReaderFullScreenTest {
     fun barsFollowTheControlsAndTheTextStaysPut() {
         preferences.save(before.copy(fullScreen = true))
         ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
-            waitForText()
+            waitForText(reader)
             assertBars(reader, visible = false)
-            val hidden = textBounds()
+            val hidden = textBounds(reader)
 
             uiDevice.click(uiDevice.displayWidth / 2, uiDevice.displayHeight / 2)
             assertTrue(uiDevice.wait(Until.hasObject(By.desc("Reader settings")), 5000L))
             assertBars(reader, visible = true)
-            assertEquals(hidden, textBounds())
+            assertEquals(hidden, textBounds(reader))
 
             uiDevice.pressBack()
             assertTrue(uiDevice.wait(Until.gone(By.desc("Reader settings")), 5000L))
             assertBars(reader, visible = false)
-            assertEquals(hidden, textBounds())
+            assertEquals(hidden, textBounds(reader))
         }
     }
 
@@ -66,29 +65,39 @@ class ReaderFullScreenTest {
     fun barsStayWhenFullScreenIsOff() {
         preferences.save(before.copy(fullScreen = false))
         ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
-            waitForText()
+            waitForText(reader)
             assertBars(reader, visible = true)
         }
     }
 
-    private fun waitForText() =
-        assertTrue(uiDevice.wait(Until.hasObject(By.textContains("Chapter One")), 20000L))
+    private fun waitForText(reader: ActivityScenario<ReaderActivity>) {
+        val loaded = ReaderTestHelper.waitUntil(20000L) {
+            ReaderTestHelper.askPage(reader, "document.body.textContent").orEmpty().contains("Chapter One")
+        }
+        assertTrue("The page should show Chapter One", loaded)
+    }
 
     /**
-     * The settled place of the first text on the page: two equal readings in a row. Looked up
-     * inside the page, because the footer and the controls repeat the chapter title.
+     * Where the page's heading is settled: two equal readings in a row. The place of the page
+     * on the screen, then the heading's place and size inside it.
      */
-    private fun textBounds(): Rect {
-        var last = Rect()
-        ReaderTestHelper.waitUntil(5000L) {
-            val now = uiDevice.findObject(By.clazz("android.webkit.WebView"))
-                ?.findObject(By.textContains("Chapter One").clazz("android.widget.TextView"))
-                ?.visibleBounds ?: Rect()
-            val settled = now == last && !now.isEmpty
+    private fun textBounds(reader: ActivityScenario<ReaderActivity>): String {
+        var last = ""
+        val settled = ReaderTestHelper.waitUntil(5000L) {
+            var page = ""
+            reader.onActivity { activity ->
+                ReaderTestHelper.visibleWebView(activity.window.decorView)?.let { webView ->
+                    val place = IntArray(2).also(webView::getLocationOnScreen)
+                    page = "${place.joinToString()} ${webView.width}x${webView.height}"
+                }
+            }
+            val heading = ReaderTestHelper.askPage(reader, HEADING_BOUNDS)
+            val now = if (page.isEmpty() || heading == null || heading == "null") "" else "$page $heading"
+            val same = now.isNotEmpty() && now == last
             last = now
-            settled
+            same
         }
-        assertTrue("The page text was not found", !last.isEmpty)
+        assertTrue("The page text did not settle: $last", settled)
         return last
     }
 
@@ -102,5 +111,16 @@ class ReaderFullScreenTest {
             shown == visible
         }
         assertTrue("Status bar visible should be $visible", reached)
+    }
+
+    private companion object {
+        const val HEADING_BOUNDS = """
+            (function() {
+                var heading = document.querySelector('h1, h2');
+                if (!heading) return null;
+                var box = heading.getBoundingClientRect();
+                return [box.left, box.top, box.width, box.height].join(' ');
+            })();
+        """
     }
 }

@@ -191,7 +191,7 @@ class ReaderViewModelTest {
         viewModel.updateLocation(locator("EPUB/ch2.xhtml#sec1"), "{}")
 
         val navFromToc = viewModel.uiState.value.resolveChapterNavigation()
-        assertEquals(listOf("One", "Two", "Three"), navFromToc.chapterTitles)
+        assertEquals(listOf("One", "Two", "Three"), navFromToc.chapterItems.map { it.title })
         assertEquals(1, navFromToc.currentChapterIndex)
         assertTrue(navFromToc.canSkipPrevious)
         assertTrue(navFromToc.canSkipNext)
@@ -211,6 +211,38 @@ class ReaderViewModelTest {
         assertEquals(0, navFromOrder.currentChapterIndex)
         assertFalse(navFromOrder.canSkipPrevious)
         assertTrue(navFromOrder.canSkipNext)
+    }
+
+    @Test
+    fun theReachedAnchorDecidesTheChapterInAFileThatHoldsSeveral() {
+        val toc = listOf(link("b.xhtml#c1", "One"), link("b.xhtml#c2", "Two"), link("c.xhtml#c3", "Three"))
+        viewModel.onPublicationLoaded("b1", "Book", null, toc, listOf(link("b.xhtml"), link("c.xhtml")))
+        viewModel.updateLocation(locator("b.xhtml"), "{}")
+        viewModel.setActiveTocFragment("b.xhtml", "c2")
+
+        assertEquals("Two", viewModel.uiState.value.resolveCurrentChapterTitle())
+        assertEquals(0, viewModel.uiState.value.resolveChapterNavigation().previousChapterIndex)
+        assertEquals(2, viewModel.uiState.value.resolveChapterNavigation().nextChapterIndex)
+
+        // A late answer for a file the reader has left, and the old file's anchor, are dropped.
+        viewModel.updateLocation(locator("c.xhtml"), "{}")
+        viewModel.setActiveTocFragment("b.xhtml", "c1")
+        assertNull(viewModel.uiState.value.activeTocFragment)
+    }
+
+    @Test
+    fun chapterButtonsWorkFromAPageTheContentsLeaveOut() {
+        val toc = listOf(link("a.xhtml", "One"), link("b.xhtml", "Two"))
+        val order = listOf(link("cover.xhtml"), link("a.xhtml"), link("plate.xhtml"), link("b.xhtml"))
+        viewModel.onPublicationLoaded("b1", "Book", null, toc, order)
+
+        viewModel.updateLocation(locator("cover.xhtml"), "{}")
+        assertFalse(viewModel.uiState.value.resolveChapterNavigation().canSkipPrevious)
+        assertEquals(0, viewModel.uiState.value.resolveChapterNavigation().nextChapterIndex)
+
+        viewModel.updateLocation(locator("plate.xhtml"), "{}")
+        assertEquals(0, viewModel.uiState.value.resolveChapterNavigation().previousChapterIndex)
+        assertEquals(1, viewModel.uiState.value.resolveChapterNavigation().nextChapterIndex)
     }
 
     @Test
