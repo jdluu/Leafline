@@ -41,4 +41,11 @@ class ReadingStatusTest {
         assertEquals(ReadingStatus.UNREAD, ReadingStatus.fromDb("unknown"))
         assertEquals(ReadingStatus.UNREAD, ReadingStatus.fromDb(""))
     }
+
+    @Test
+    fun `opening a book starts it only when it was unread`() {
+        assertEquals(ReadingStatus.READING, ReadingStatus.UNREAD.whenOpened)
+        assertEquals(ReadingStatus.READING, ReadingStatus.READING.whenOpened)
+        assertEquals(ReadingStatus.FINISHED, ReadingStatus.FINISHED.whenOpened)
+    }
 }

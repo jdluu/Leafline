@@ -11,6 +11,10 @@ enum class ReadingStatus(val dbValue: String, val displayName: String) {
     READING("reading", "Reading"),
     FINISHED("finished", "Finished");
 
+    /** The status a book has once it is open in the reader: opening starts an unread book. */
+    val whenOpened: ReadingStatus
+        get() = if (this == UNREAD) READING else this
+
     companion object {
         /** Parses a database value, defaulting to UNREAD for unknown values. */
         fun fromDb(value: String?): ReadingStatus {
