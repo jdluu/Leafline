@@ -80,7 +80,8 @@ class HardcoverClient(
                     bookId = bookId,
                     pages = edition.optionalInt("pages")
                 )
-            }
+            },
+            statusId = row.optionalInt("status_id")
         )
     }
 

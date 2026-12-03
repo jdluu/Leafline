@@ -22,7 +22,6 @@ import com.jdluu.leafline.sync.SyncDestination
 import com.jdluu.leafline.sync.SyncDeviceId
 import com.jdluu.leafline.sync.SyncPushWatermarks
 import com.jdluu.leafline.sync.normalizeTimestampToMillis
-import com.jdluu.leafline.hardcover.HardcoverPushOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -156,10 +155,7 @@ class ReaderSyncManager(
                         status = book.readingStatus,
                         progression = progress?.div(100.0)
                     )
-                    if (hardcoverOutcome == HardcoverPushOutcome.Pushed ||
-                        hardcoverOutcome == HardcoverPushOutcome.StatusOnly ||
-                        hardcoverOutcome == HardcoverPushOutcome.FinishedRemote
-                    ) {
+                    if (hardcoverOutcome.isSettled) {
                         watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, System.currentTimeMillis())
                     }
                 }

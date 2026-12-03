@@ -205,7 +205,8 @@ fun LeaflineApp(activity: MainActivity) {
                     remainingBooks = remaining,
                     evictMemoryCache = BitmapMemoryCache::evict
                 )
-            }
+            },
+            onMarkedFinished = activity.appContainer::noteFinishedInLibrary
         )
     )
 

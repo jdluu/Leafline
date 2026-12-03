@@ -55,7 +55,9 @@ class LibraryViewModel(
     private val importReconciler: LibraryImportReconciler = LibraryImportReconciler(repository) {},
     /** Scope for imports, which must finish even if this ViewModel is cleared. */
     private val importScope: CoroutineScope? = null,
-    private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> }
+    private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> },
+    /** Called after the reader marks a book finished in the library. */
+    private val onMarkedFinished: (stableId: String) -> Unit = {}
 ) : ViewModel() {
 
     private val sharedAllBooks: SharedFlow<List<LibraryBook>> = repository.getAllBooks()
@@ -377,9 +379,7 @@ class LibraryViewModel(
 
     fun setBooksReadingStatus(stableIds: Set<String>, status: ReadingStatus) {
         viewModelScope.launch {
-            stableIds.forEach { id ->
-                repository.setReadingStatus(id, status)
-            }
+            stableIds.forEach { id -> saveReadingStatus(id, status) }
         }
     }
 
@@ -467,9 +467,12 @@ class LibraryViewModel(
     }
 
     fun setBookReadingStatus(stableId: String, status: ReadingStatus) {
-        viewModelScope.launch {
-            repository.setReadingStatus(stableId, status)
-        }
+        viewModelScope.launch { saveReadingStatus(stableId, status) }
+    }
+
+    private suspend fun saveReadingStatus(stableId: String, status: ReadingStatus) {
+        repository.setReadingStatus(stableId, status)
+        if (status == ReadingStatus.FINISHED) onMarkedFinished(stableId)
     }
 
     fun updateBookMetadata(

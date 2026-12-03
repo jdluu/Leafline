@@ -225,4 +225,46 @@ class HardcoverSyncerTest {
 
         assertEquals(HardcoverPushOutcome.RateLimited, outcome)
     }
+
+    private fun entry(statusId: Int) =
+        HardcoverRead(userBookId = 456, openReadId = null, edition = null, statusId = statusId)
+
+    @Test
+    fun `opening a book already Read on Hardcover leaves it Read`() = runBlocking {
+        val api = FakeHardcoverApi(existing = entry(HardcoverStatus.READ))
+
+        val outcome = syncer(api).push("urn:isbn:9780141439471", ReadingStatus.READING, 0.02)
+
+        assertEquals(HardcoverPushOutcome.KeptRead, outcome)
+        assertTrue("it would be sent again every hour", outcome.isSettled)
+        assertEquals(listOf("editionByIsbn13", "userBookRead"), api.calls)
+    }
+
+    @Test
+    fun `finishing a book already Read does not finish it again`() = runBlocking {
+        val api = FakeHardcoverApi(existing = entry(HardcoverStatus.READ))
+
+        val outcome = syncer(api).push("urn:isbn:9780141439471", ReadingStatus.FINISHED, 1.0)
+
+        assertEquals(HardcoverPushOutcome.FinishedRemote, outcome)
+        assertTrue("updateStatus" !in api.calls)
+    }
+
+    @Test
+    fun `an unread book does not turn Currently Reading into Want to Read`() = runBlocking {
+        val api = FakeHardcoverApi(existing = entry(HardcoverStatus.CURRENTLY_READING))
+
+        syncer(api).push("urn:isbn:9780141439471", ReadingStatus.UNREAD, 0.1)
+
+        assertTrue("updateStatus" !in api.calls)
+    }
+
+    @Test
+    fun `reading a book on the Want to Read list starts it`() = runBlocking {
+        val api = FakeHardcoverApi(existing = entry(HardcoverStatus.WANT_TO_READ))
+
+        syncer(api).push("urn:isbn:9780141439471", ReadingStatus.READING, 0.1)
+
+        assertEquals(HardcoverStatus.CURRENTLY_READING, api.lastStatusId)
+    }
 }

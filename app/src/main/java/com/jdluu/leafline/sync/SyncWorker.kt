@@ -15,6 +15,7 @@ import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverPushOutcome
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
 import com.jdluu.leafline.library.BookIdentity
+import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.LibraryRepository
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -116,7 +117,7 @@ class SyncWorker(
     }
 
     /**
-     * Pushes reading state for every book read since its last push. Books without an ISBN
+     * Pushes reading state for every book read or finished since its last push. Books without an ISBN
      * cost no request: the syncer rejects them before touching the network.
      */
     private suspend fun pushHardcover(
@@ -129,8 +130,10 @@ class SyncWorker(
         var failed = 0
 
         for (book in allBooks) {
-            val locatorJson = book.lastLocatorJson ?: continue
-            val percentage = ReadingProgressMath.percentageFromLocator(locatorJson) ?: continue
+            val changedAt = watermarks.changedAt(SyncDestination.HARDCOVER, book) ?: continue
+            val percentage = book.lastLocatorJson?.let(ReadingProgressMath::percentageFromLocator)
+            // A finished book needs no position: its status is the whole message.
+            if (percentage == null && book.readingStatus != ReadingStatus.FINISHED) continue
 
             // The reader may have declined this book, or asked to be prompted about
             // it and not answered yet; in both cases nothing is sent.
@@ -140,15 +143,14 @@ class SyncWorker(
             val outcome = syncer.push(
                 identifier = BookIdentity.publicationOf(book.stableId),
                 status = book.readingStatus,
-                progression = percentage / 100.0
+                progression = percentage?.div(100.0)
             )
             when (outcome) {
                 HardcoverPushOutcome.Pushed,
                 HardcoverPushOutcome.StatusOnly,
-                HardcoverPushOutcome.FinishedRemote -> {
-                    book.lastReadAtEpochMillis?.let {
-                        watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, it)
-                    }
+                HardcoverPushOutcome.FinishedRemote,
+                HardcoverPushOutcome.KeptRead -> {
+                    watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, changedAt)
                     pushed++
                 }
                 HardcoverPushOutcome.Unauthorized -> {

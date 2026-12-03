@@ -28,12 +28,19 @@ sealed interface HardcoverPushOutcome {
 
     data object Pushed : HardcoverPushOutcome
 
+    /** Hardcover already has the book as Read and this device does not: nothing was changed. */
+    data object KeptRead : HardcoverPushOutcome
+
     /** The token was rejected; the integration should be turned off. */
     data object Unauthorized : HardcoverPushOutcome
 
     data object RateLimited : HardcoverPushOutcome
 
     data class Failure(val message: String) : HardcoverPushOutcome
+
+    /** True when Hardcover needs nothing more for this position, so it is not sent again. */
+    val isSettled: Boolean
+        get() = this == Pushed || this == StatusOnly || this == FinishedRemote || this == KeptRead
 }
 
 /**
@@ -81,11 +88,15 @@ class HardcoverSyncer(
             val statusId = HardcoverStatus.idFor(status)
             val existing = api.userBookRead(token, userId, edition.bookId)
 
+            if (existing?.statusId == HardcoverStatus.READ && status != ReadingStatus.FINISHED) {
+                return@withContext HardcoverPushOutcome.KeptRead
+            }
+
             val read = existing
                 ?: api.insertUserBook(token, edition.bookId, statusId)
                 ?: return@withContext HardcoverPushOutcome.Failure("Hardcover did not return the new library entry")
 
-            if (existing != null && existing.userBookId == read.userBookId) {
+            if (existing != null && HardcoverStatus.shouldChange(existing.statusId, status)) {
                 // Keep the remote status in step; Hardcover starts or finishes the
                 // read itself, so no journal entry is written here.
                 api.updateStatus(token, read.userBookId, statusId)
