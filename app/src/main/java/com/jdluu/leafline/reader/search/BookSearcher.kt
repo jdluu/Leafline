@@ -6,10 +6,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,8 +49,10 @@ class BookSearcher(
         mapLocator = ::defaultMapLocator
     )
 
-    @Volatile
     private var job: Job? = null
+
+    /** Guards cancelling a run against that same run publishing. */
+    private val publishLock = Any()
 
     @Volatile
     private var locatorsById: Map<Int, Locator> = emptyMap()
@@ -108,7 +110,6 @@ class BookSearcher(
     }
 
     private suspend fun runSearch(query: String, options: SearchOptions) = withContext(backgroundDispatcher) {
-        if (!scope.isActive) return@withContext
         val runLocators = mutableMapOf<Int, Locator>()
         val results = mutableListOf<BookSearchResult>()
 
@@ -151,7 +152,7 @@ class BookSearcher(
     ) {
         var nextId = 0
 
-        while (scope.isActive) {
+        while (true) {
             val page = try {
                 iterator.next()
             } catch (e: CancellationException) {
@@ -170,29 +171,25 @@ class BookSearcher(
             val collection = page.getOrNull()
             if (collection == null) break
 
-            synchronized(runLocators) {
-                for (locator in collection.locators) {
-                    if (options.chapterHref != null) {
-                        val locHref = locator.href.toString().trimStart('/')
-                        val targetHref = options.chapterHref.trimStart('/')
-                        if (!locHref.equals(targetHref, ignoreCase = true) &&
-                            !locHref.startsWith(targetHref, ignoreCase = true) &&
-                            !targetHref.startsWith(locHref, ignoreCase = true)
-                        ) {
-                            continue
-                        }
-                    }
-
-                    val mapped = mapLocator(nextId, locator)
-                    if (mapped != null) {
-                        runLocators[nextId] = locator
-                        results.add(mapped)
-                        nextId++
+            for (locator in collection.locators) {
+                if (options.chapterHref != null) {
+                    val locHref = locator.href.toString().trimStart('/')
+                    val targetHref = options.chapterHref.trimStart('/')
+                    if (!locHref.equals(targetHref, ignoreCase = true) &&
+                        !locHref.startsWith(targetHref, ignoreCase = true) &&
+                        !targetHref.startsWith(locHref, ignoreCase = true)
+                    ) {
+                        continue
                     }
                 }
-            }
 
-            locatorsById = runLocators.toMap()
+                val mapped = mapLocator(nextId, locator)
+                if (mapped != null) {
+                    runLocators[nextId] = locator
+                    results.add(mapped)
+                    nextId++
+                }
+            }
 
             publish(
                 BookSearchState(
@@ -200,7 +197,8 @@ class BookSearcher(
                     options = options,
                     status = BookSearchStatus.Searching,
                     results = results.toList()
-                )
+                ),
+                locators = runLocators.toMap()
             )
         }
 
@@ -215,21 +213,25 @@ class BookSearcher(
     }
 
     /**
-     * Applies [update] to the published state, but only while this coroutine
-     * is still the active search. Stale runs are dropped silently.
+     * Publishes [update], and [locators] with it when given. Throws if this run has been
+     * replaced: the engine may not notice a cancellation, and a late page must not
+     * overwrite the newer search.
      */
-    private fun publish(update: BookSearchState) {
-        val currentJob = job ?: return
-        if (!currentJob.isActive) return
-        _state.value = update
+    private suspend fun publish(update: BookSearchState, locators: Map<Int, Locator>? = null) {
+        val run = coroutineContext
+        synchronized(publishLock) {
+            run.ensureActive()
+            if (locators != null) locatorsById = locators
+            _state.value = update
+        }
     }
 
-    private fun publishFailed(query: String, options: SearchOptions, message: String) {
+    private suspend fun publishFailed(query: String, options: SearchOptions, message: String) {
         publish(BookSearchState(query = query, options = options, status = BookSearchStatus.Failed(message)))
     }
 
     private fun stopCurrentSearch() {
-        job?.cancel()
+        synchronized(publishLock) { job?.cancel() }
         job = null
     }
 
