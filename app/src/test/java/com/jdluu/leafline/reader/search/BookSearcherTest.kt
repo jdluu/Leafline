@@ -1,9 +1,12 @@
 package com.jdluu.leafline.reader.search
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -159,5 +162,43 @@ class BookSearcherTest {
 
         assertEquals(BookSearchStatus.Idle, searcher.state.value.status)
         assertTrue(searcher.state.value.results.isEmpty())
+    }
+
+    @Test
+    fun `a replaced search that finishes late does not overwrite the new one`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val releaseOld = CompletableDeferred<Unit>()
+        // Stands in for an engine that does not notice it was cancelled.
+        val slowIterator = object : SearchIterator {
+            private val pages = FakeSearchIterator(listOf(listOf(makeLocator("old.xhtml", "old"))))
+            override val resultCount: Int? = null
+            override suspend fun next() = withContext(NonCancellable) {
+                releaseOld.await()
+                pages.next()
+            }
+            override fun close() = Unit
+        }
+        val searcher = BookSearcher(
+            scope = this,
+            backgroundDispatcher = testDispatcher,
+            searchFactory = { query, _ ->
+                if (query == "old") {
+                    slowIterator
+                } else {
+                    FakeSearchIterator(listOf(listOf(makeLocator("new.xhtml", "new"))))
+                }
+            }
+        )
+
+        searcher.start("old")
+        advanceUntilIdle()
+        searcher.start("new")
+        advanceUntilIdle()
+        releaseOld.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals("new", searcher.state.value.query)
+        assertEquals("new", searcher.state.value.results.single().excerptMatch)
+        assertEquals("new.xhtml", searcher.locatorFor(0)?.href.toString())
     }
 }
