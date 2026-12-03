@@ -1,6 +1,8 @@
 package com.jdluu.leafline.hardcover
 
+import java.security.SecureRandom
 import kotlin.random.Random
+import kotlin.random.asJavaRandom
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +68,18 @@ class HardcoverOAuthCoordinatorTest {
         clientId = clientId,
         random = Random(11)
     )
+
+    @Test
+    fun `sign-in secrets come from a secure random source unless a test replaces it`() {
+        val coordinator = HardcoverOAuthCoordinator(
+            store = CoordStore(),
+            oauth = StubOAuth(),
+            api = StubApi(),
+            clientId = "cid"
+        )
+
+        assertTrue(coordinator.random.asJavaRandom() is SecureRandom)
+    }
 
     @Test
     fun `a build without a client id cannot start authorization`() {
