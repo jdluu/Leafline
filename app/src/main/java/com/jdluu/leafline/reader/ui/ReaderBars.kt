@@ -557,6 +557,8 @@ internal fun TocItem(
     onClick: () -> Unit
 ) {
     val indent = (depth * 16).dp
+    val currentLabel = stringResource(R.string.reader_current_section)
+    val title = link.title ?: link.href.toString()
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -564,9 +566,10 @@ internal fun TocItem(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(MaterialTheme.shapes.small)
             .clickable(
-                onClickLabel = if (isCurrent) stringResource(R.string.reader_current_section) else stringResource(R.string.reader_open_section),
+                onClickLabel = stringResource(R.string.reader_open_section),
                 onClick = onClick
-            ),
+            )
+            .semantics { if (isCurrent) stateDescription = currentLabel },
         shape = MaterialTheme.shapes.small,
         color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
         else ComposeColor.Transparent
@@ -592,7 +595,7 @@ internal fun TocItem(
                 )
             }
             Text(
-                text = link.title ?: link.href.toString(),
+                text = title,
                 style = if (isCurrent) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 else MaterialTheme.typography.bodyMedium,
                 color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
@@ -608,7 +611,7 @@ internal fun TocItem(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpanded) stringResource(R.string.reader_collapse_section) else stringResource(R.string.reader_expand_section),
+                        contentDescription = if (isExpanded) stringResource(R.string.reader_collapse_section, title) else stringResource(R.string.reader_expand_section, title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
