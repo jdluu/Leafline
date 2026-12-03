@@ -41,7 +41,7 @@ class BookSearchEngineTest {
         val retriever = AssetRetriever(context.contentResolver, http)
         val asset = retriever.retrieve(File("src/androidTest/assets/test-book.epub").absoluteFile).getOrElse { error("$it") }
         publication = PublicationOpener(DefaultPublicationParser(context, http, retriever, pdfFactory = null))
-            .open(asset, allowUserInteraction = false).getOrElse { error("$it") }
+            .open(asset, allowUserInteraction = false, onCreatePublication = { useRegexSearch() }).getOrElse { error("$it") }
         searcher = BookSearcher(
             scope = CoroutineScope(job + Dispatchers.Default),
             searchFactory = { query, options ->
@@ -89,6 +89,30 @@ class BookSearchEngineTest {
         assertTrue(search("qui").isNotEmpty())
         assertTrue(search("qui", SearchOptions(wholeWord = true)).isEmpty())
         assertTrue(search("quick", SearchOptions(wholeWord = true)).isNotEmpty())
+    }
+
+    @Test
+    fun `regular expressions are respected`() {
+        assertTrue(search("qu[a-z]+k").isEmpty())
+        val matches = search("qu[a-z]+k", SearchOptions(regex = true))
+        assertEquals(search("quick").size, matches.size)
+        assertEquals("quick", matches.first().excerptMatch)
+    }
+
+    @Test
+    fun `regular expressions combine with the other options`() {
+        assertTrue(search("QU[A-Z]+K", SearchOptions(regex = true)).isNotEmpty())
+        assertTrue(search("QU[A-Z]+K", SearchOptions(regex = true, caseSensitive = true)).isEmpty())
+        assertTrue(search("qu.", SearchOptions(regex = true)).isNotEmpty())
+        assertTrue(search("qu.", SearchOptions(regex = true, wholeWord = true)).isEmpty())
+    }
+
+    @Test
+    fun `an expression that can match nothing only reports real matches`() {
+        val matches = search("z*", SearchOptions(regex = true))
+
+        assertTrue(matches.isNotEmpty())
+        assertTrue(matches.all { it.excerptMatch.lowercase().all { letter -> letter == 'z' } })
     }
 
     @Test
