@@ -47,7 +47,7 @@ All of this is off until you set it up.
 
 ## Known problems
 
-These affect 0.5.1:
+These affect 0.5.2:
 
 - Positions don't sync with KOReader itself, only with other copies of Leafline.
 
