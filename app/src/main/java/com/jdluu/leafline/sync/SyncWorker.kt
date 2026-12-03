@@ -187,6 +187,18 @@ class SyncWorker(
         private const val TAG = "SyncWorker"
         private const val WORK_NAME = "bg_progress_sync"
 
+        /**
+         * Schedules or cancels the job to match the settings in
+         * [KoreaderSyncConfigStore] and [HardcoverConfigStore].
+         */
+        fun updateSchedule(context: Context) {
+            if (isBackgroundSyncNeeded(KoreaderSyncConfigStore.config, HardcoverConfigStore.config)) {
+                schedule(context)
+            } else {
+                cancel(context)
+            }
+        }
+
         /** Schedule the periodic sync job (once per hour, network required). */
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()

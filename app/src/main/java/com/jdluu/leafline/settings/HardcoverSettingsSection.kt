@@ -191,9 +191,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
     fun persist(next: HardcoverConfig) {
         HardcoverConfigStore.config = next
         context.appContainer.hardcoverConfigStore.save(next)
-        // The worker exits immediately when nothing is enabled, so scheduling is
-        // harmless; cancelling here would stop KOReader sync too.
-        SyncWorker.schedule(context)
+        SyncWorker.updateSchedule(context)
     }
 
     val connected = stored != null && (stored.token.isNotBlank() || stored.needsReauthorization)
