@@ -85,9 +85,13 @@ enum class StyleMode {
     CUSTOM
 }
 
-/** Maps the raw publisher-styles flag to its style mode; unset behaves as custom. */
+/**
+ * Maps the raw publisher-styles flag to its style mode. Readium keeps the publisher's
+ * styles when the flag is unset and then ignores line height and hyphenation, so unset
+ * has to count as publisher for a change to either to take effect.
+ */
 fun styleModeFor(publisherStyles: Boolean?): StyleMode {
-    return if (publisherStyles == true) StyleMode.PUBLISHER else StyleMode.CUSTOM
+    return if (publisherStyles == false) StyleMode.CUSTOM else StyleMode.PUBLISHER
 }
 
 /**

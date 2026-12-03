@@ -75,7 +75,7 @@ enum class ReaderStylePreset(
          * Tolerates minor floating-point variations in fontSize/lineHeight.
          */
         fun matchingPreset(preferences: EpubPreferences): ReaderStylePreset? {
-            if (preferences.publisherStyles == true) return null
+            if (styleModeFor(preferences.publisherStyles) == StyleMode.PUBLISHER) return null
             return entries.firstOrNull { preset ->
                 val fontMatches = preset.fontFamily == preferences.fontFamily
                 val sizeMatches = preferences.fontSize?.let { abs(it - preset.fontSize) < 0.04 } ?: (preset.fontSize == 1.0)
