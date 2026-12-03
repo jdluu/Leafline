@@ -2,7 +2,6 @@ package com.jdluu.leafline.library
 
 import com.jdluu.leafline.library.data.LibraryRepository
 import java.io.File
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -44,11 +43,7 @@ class LibraryImportReconciler(
         }
 
         val publicationId = BookIdentity.publicationOf(book.stableId)
-        val samePublication = publicationId?.let { id ->
-            repository.getAllBooks().first().firstOrNull { candidate ->
-                BookIdentity.publicationOf(candidate.stableId) == id
-            }
-        }
+        val samePublication = publicationId?.let { repository.getBookByPublication(it) }
         if (samePublication != null) {
             if (!fileExists(book.filePath)) return@withLock samePublication
             val repointed = ImportedBookReconciler.repoint(samePublication, book)

@@ -30,6 +30,10 @@ class LibraryRepositoryImpl(
         dataSource.getBookByFileHash(fileHash)
     }
 
+    override suspend fun getBookByPublication(publicationId: String): LibraryBook? = withContext(ioDispatcher) {
+        dataSource.getBookByPublication(publicationId)
+    }
+
     override suspend fun getBookByFilePath(filePath: String): LibraryBook? = withContext(ioDispatcher) {
         dataSource.getBookByFilePath(filePath)
     }
