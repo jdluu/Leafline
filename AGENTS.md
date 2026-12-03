@@ -30,15 +30,14 @@ updates weekly. The SDK resolves from `ANDROID_HOME` or the gitignored `local.pr
 ./gradlew :app:compileDebugKotlin       # fastest compile signal
 ./gradlew :app:assembleDebug            # debug APK
 ./gradlew :app:assembleRelease          # signing properties required, see below
+./gradlew :app:generateBaselineProfile  # on an emulator; GrapheneOS records no profile
 
 # Test (JVM unit tests are the default layer)
 ./gradlew :app:testDebugUnitTest
-./gradlew :app:testDebugUnitTest --tests "com.jdluu.leafline.reader.ReaderSettingsTest"
 ./gradlew :app:testDebugUnitTest --tests "com.jdluu.leafline.reader.ReaderSettingsTest.sepiaToggleRestoresPreviousTheme"
 ./gradlew :app:compileDebugAndroidTestKotlin          # compile instrumented sources only
 
 # Instrumented tests (require a connected device)
-./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.jdluu.leafline.ReaderFlowTest
 
 # Static checks
@@ -117,6 +116,7 @@ app/src/main/java/com/jdluu/leafline/
   di/AppContainer.kt     application-scoped wiring, the single construction site
 app/src/androidTest/     instrumented tests, EPUB fixtures under assets/benchmark-books
 scripts/                 guard scripts run by CI
+baselineprofile/         generates the checked-in startup and reading profile
 DESIGN.md                visual design contract: tokens, type, shape, motion, components
 PRODUCT.md               product record: audiences and their precedence, purpose, constraints, principles
 ```

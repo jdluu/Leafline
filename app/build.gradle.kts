@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.baselineprofile)
 }
 
 // The release tag is the version; nothing in the tree has to be bumped. The release
@@ -121,6 +122,15 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+// The profile is generated on a phone by :baselineprofile and checked in, so release
+// builds and F-Droid never need a device. Regenerate with
+// ./gradlew :app:generateBaselineProfile after a change to startup or the reader.
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
@@ -131,6 +141,7 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.core.splashscreen)
     implementation(libs.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.fragment.ktx)
