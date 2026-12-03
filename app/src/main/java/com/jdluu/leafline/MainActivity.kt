@@ -1,5 +1,8 @@
 package com.jdluu.leafline
 
+import com.jdluu.leafline.library.importStage
+import com.jdluu.leafline.library.importMessage
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import android.content.Context
@@ -267,7 +270,7 @@ fun LeaflineApp(activity: MainActivity) {
     val importProblems by importRunner.problems.collectAsStateWithLifecycle()
 
     LaunchedEffect(activity) {
-        importRunner.messages.collect(activity::showMessage)
+        importRunner.messages.collect { activity.showMessage(activity.resources.importMessage(it)) }
     }
 
     LaunchedEffect(activity) {
@@ -460,6 +463,7 @@ fun LeaflineApp(activity: MainActivity) {
 
 @Composable
 private fun ImportProgressBanner(progress: ImportProgress, modifier: Modifier = Modifier) {
+    val stageLabel = LocalResources.current.importStage(progress.stage)
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier
@@ -477,9 +481,9 @@ private fun ImportProgressBanner(progress: ImportProgress, modifier: Modifier = 
             ) {
                 Text(
                     text = if (progress.total != null && progress.total > 0) {
-                        "${progress.label} (${progress.processed} of ${progress.total})"
+                        stringResource(R.string.import_progress, stageLabel, progress.processed, progress.total)
                     } else {
-                        progress.label
+                        stageLabel
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

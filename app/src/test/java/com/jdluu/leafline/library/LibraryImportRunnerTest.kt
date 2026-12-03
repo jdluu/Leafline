@@ -38,21 +38,21 @@ class LibraryImportRunnerTest {
         testScheduler.runCurrent()
 
         assertEquals(listOf("a"), library)
-        assertEquals(ImportProgress("Importing books…", 1, 2), runner.progress.value)
+        assertEquals(ImportProgress(ImportStage.IMPORTING_BOOKS, 1, 2), runner.progress.value)
 
         second.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(listOf("a", "b"), library)
         assertNull(runner.progress.value)
-        assertEquals("2 books imported", runner.messages.first())
+        assertEquals(ImportMessage.Finished(ImportCounts(added = 2)), runner.messages.first())
     }
 
     @Test
     fun `a file that fails does not stop the rest`() = runTest {
         val runner = runner(
             scan = { listOf("a", "bad", "c") },
-            stage = { if (it == "bad") SafStageResult.Failed("bad.epub", "broken") else SafStageResult.Imported(book(it)) }
+            stage = { if (it == "bad") SafStageResult.Failed("bad.epub", StageFailure.NOT_EPUB) else SafStageResult.Imported(book(it)) }
         )
 
         runner.importFolder("folder")
@@ -60,15 +60,15 @@ class LibraryImportRunnerTest {
 
         assertEquals(listOf("a", "c"), library)
         val report = ImportReport(
-            "2 books imported, 1 file could not be imported",
-            listOf(SafStageResult.Failed("bad.epub", "broken"))
+            ImportCounts(added = 2, failed = 1),
+            listOf(SafStageResult.Failed("bad.epub", StageFailure.NOT_EPUB))
         )
         assertEquals(listOf(report), runner.problems.value)
     }
 
     @Test
     fun `problems from two imports wait in order until each is dismissed`() = runTest {
-        val runner = runner(stage = { SafStageResult.Failed(it, "The file is empty") })
+        val runner = runner(stage = { SafStageResult.Failed(it, StageFailure.EMPTY) })
 
         runner.importFiles(listOf("a"))
         runner.importFiles(listOf("b", "c"))
@@ -76,7 +76,7 @@ class LibraryImportRunnerTest {
 
         assertEquals(listOf(listOf("a"), listOf("b", "c")), runner.problems.value.map { r -> r.failures.map { it.fileName } })
         runner.dismissProblem()
-        assertEquals("2 files could not be imported", runner.problems.value.single().summary)
+        assertEquals(ImportCounts(failed = 2), runner.problems.value.single().counts)
         runner.dismissProblem()
         assertEquals(emptyList<ImportReport>(), runner.problems.value)
     }
@@ -88,7 +88,7 @@ class LibraryImportRunnerTest {
         runner.importFiles(listOf("a", "b", "a"))
         advanceUntilIdle()
 
-        assertEquals("2 books imported, 1 book already in your library", runner.messages.first())
+        assertEquals(ImportMessage.Finished(ImportCounts(added = 2, alreadyThere = 1)), runner.messages.first())
     }
 
     @Test
@@ -98,7 +98,7 @@ class LibraryImportRunnerTest {
         runner.importFolder("folder")
         advanceUntilIdle()
 
-        assertEquals("No EPUB files found", runner.messages.first())
+        assertEquals(ImportMessage.Finished(ImportCounts()), runner.messages.first())
     }
 
     @Test
@@ -108,7 +108,7 @@ class LibraryImportRunnerTest {
         runner.importFolder("folder")
         advanceUntilIdle()
 
-        assertEquals("Import failed: no access", runner.messages.first())
+        assertEquals(ImportMessage.Stopped("no access"), runner.messages.first())
         assertNull(runner.progress.value)
     }
 }

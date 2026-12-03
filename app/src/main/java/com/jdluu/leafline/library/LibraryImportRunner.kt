@@ -12,13 +12,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** What an import is doing; the screen names each stage. */
+enum class ImportStage { IMPORTING_BOOKS, IMPORTING_FOLDER, SCANNING_FOLDER }
+
 data class ImportProgress(
-    val label: String,
+    val stage: ImportStage,
     val processed: Int = 0,
     val total: Int? = null
 )
 
-data class ImportReport(val summary: String, val failures: List<SafStageResult.Failed>)
+/** How many books an import added, found already in the library, or could not read. */
+data class ImportCounts(val added: Int = 0, val alreadyThere: Int = 0, val failed: Int = 0)
+
+data class ImportReport(val counts: ImportCounts, val failures: List<SafStageResult.Failed>)
+
+/** The result of an import that needs no list of problems. */
+sealed interface ImportMessage {
+    data class Finished(val counts: ImportCounts) : ImportMessage
+    /** The import stopped before it finished; [detail] is the system's own message. */
+    data class Stopped(val detail: String?) : ImportMessage
+}
 
 /**
  * Imports picked files and folders in a scope that outlives the screen, so rotating or
@@ -40,10 +53,10 @@ class LibraryImportRunner(
     private val _progress = MutableStateFlow<ImportProgress?>(null)
     val progress: StateFlow<ImportProgress?> = _progress.asStateFlow()
 
-    private val _messages = Channel<String>(Channel.BUFFERED)
+    private val _messages = Channel<ImportMessage>(Channel.BUFFERED)
 
     /** The result of an import with nothing to explain, held until a screen shows it. */
-    val messages: Flow<String> = _messages.receiveAsFlow()
+    val messages: Flow<ImportMessage> = _messages.receiveAsFlow()
 
     private val _problems = MutableStateFlow<List<ImportReport>>(emptyList())
 
@@ -52,25 +65,25 @@ class LibraryImportRunner(
 
     fun dismissProblem() = _problems.update { it.drop(1) }
 
-    fun importFiles(documentUris: List<String>) = run("Importing books…") { documentUris }
+    fun importFiles(documentUris: List<String>) = run(ImportStage.IMPORTING_BOOKS) { documentUris }
 
-    fun importFolder(folderUri: String) = run("Importing folder…") {
-        _progress.value = ImportProgress("Scanning folder…")
+    fun importFolder(folderUri: String) = run(ImportStage.IMPORTING_FOLDER) {
+        _progress.value = ImportProgress(ImportStage.SCANNING_FOLDER)
         scanFolder(folderUri)
     }
 
-    private fun run(label: String, documents: suspend () -> List<String>) {
+    private fun run(stage: ImportStage, documents: suspend () -> List<String>) {
         scope.launch {
             mutex.withLock {
                 try {
-                    val report = importAll(label, documents())
+                    val report = importAll(stage, documents())
                     if (report.failures.isEmpty()) {
-                        _messages.trySend(report.summary)
+                        _messages.trySend(ImportMessage.Finished(report.counts))
                     } else {
                         _problems.update { it + report }
                     }
                 } catch (e: Exception) {
-                    _messages.trySend("Import failed: ${e.message ?: "unknown error"}")
+                    _messages.trySend(ImportMessage.Stopped(e.message))
                 } finally {
                     _progress.value = null
                 }
@@ -78,27 +91,19 @@ class LibraryImportRunner(
         }
     }
 
-    private suspend fun importAll(label: String, documents: List<String>): ImportReport {
+    private suspend fun importAll(stage: ImportStage, documents: List<String>): ImportReport {
         val occupied = seedOccupied()
         var added = 0
         var alreadyThere = 0
         val failures = mutableListOf<SafStageResult.Failed>()
-        _progress.value = ImportProgress(label, 0, documents.size.takeIf { it > 0 })
+        _progress.value = ImportProgress(stage, 0, documents.size.takeIf { it > 0 })
         documents.forEachIndexed { index, document ->
             when (val result = stage(document, occupied)) {
                 is SafStageResult.Imported -> if (addToLibrary(result.book)) added++ else alreadyThere++
                 is SafStageResult.Failed -> failures += result
             }
-            _progress.value = ImportProgress(label, index + 1, documents.size)
+            _progress.value = ImportProgress(stage, index + 1, documents.size)
         }
-        return ImportReport(summary(added, alreadyThere, failures.size), failures)
+        return ImportReport(ImportCounts(added, alreadyThere, failures.size), failures)
     }
-
-    private fun summary(added: Int, alreadyThere: Int, failed: Int): String = listOfNotNull(
-        "${count(added, "book")} imported".takeIf { added > 0 },
-        "${count(alreadyThere, "book")} already in your library".takeIf { alreadyThere > 0 },
-        "${count(failed, "file")} could not be imported".takeIf { failed > 0 }
-    ).joinToString(", ").ifEmpty { "No EPUB files found" }
-
-    private fun count(number: Int, noun: String) = if (number == 1) "1 $noun" else "$number ${noun}s"
 }

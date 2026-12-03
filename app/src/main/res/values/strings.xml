@@ -143,6 +143,18 @@
     <string name="highlight_pink">Pink</string>
     <string name="highlight_save_failed">Could not save highlight</string>
     <string name="highlight_yellow">Yellow</string>
+    <string name="import_cannot_open">Could not be opened</string>
+    <string name="import_copy_failed">Could not be copied: %1$s</string>
+    <string name="import_could_not_import">Could not be imported: %1$s</string>
+    <string name="import_failed">Import failed: %1$s</string>
+    <string name="import_file_empty">The file is empty</string>
+    <string name="import_no_epub_found">No EPUB files found</string>
+    <string name="import_not_epub">Not an EPUB that Leafline can read</string>
+    <string name="import_progress">%1$s (%2$d of %3$d)</string>
+    <string name="import_save_failed">Could not be saved on this device</string>
+    <string name="import_stage_books">Importing books…</string>
+    <string name="import_stage_folder">Importing folder…</string>
+    <string name="import_stage_scanning">Scanning folder…</string>
     <string name="library_1_book">1 book</string>
     <string name="library_accessible">Accessible</string>
     <string name="library_add">Add</string>
@@ -250,6 +262,7 @@
     <string name="library_try_clearing_filters_to_see_your">Try clearing filters to see your library</string>
     <string name="library_unnamed_folder">Unnamed folder</string>
     <string name="library_your_library_awaits">Your library awaits</string>
+    <string name="list_separator">", "</string>
     <string name="notes_export_books_highlights">%1$s books • %2$s highlights</string>
     <string name="notes_export_close">Close</string>
     <string name="notes_export_copied_to_clipboard">Copied to clipboard</string>

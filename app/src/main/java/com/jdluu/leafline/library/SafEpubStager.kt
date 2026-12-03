@@ -9,9 +9,16 @@ import kotlinx.coroutines.CancellationException
 
 sealed interface SafStageResult {
     data class Imported(val book: LibraryBook) : SafStageResult
-    /** [reason] is shown to the reader next to [fileName]. */
-    data class Failed(val fileName: String, val reason: String) : SafStageResult
+    /** Why [fileName] was not added; [detail] is the system's own message, when there is one. */
+    data class Failed(
+        val fileName: String,
+        val reason: StageFailure,
+        val detail: String? = null
+    ) : SafStageResult
 }
+
+/** Why a picked file could not join the library. The library screen puts it into words. */
+enum class StageFailure { COPY_FAILED, CANNOT_OPEN, EMPTY, NOT_EPUB, SAVE_FAILED, IMPORT_FAILED }
 
 /**
  * Stages a SAF-selected EPUB stream into a temporary file, hashes and parses it,
@@ -30,13 +37,13 @@ object SafEpubStager {
         val staged = try {
             File.createTempFile("saf-import-", ".epub", filesDir)
         } catch (e: Exception) {
-            return SafStageResult.Failed(displayName, "Could not be copied: ${e.message ?: "unknown error"}")
+            return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, e.message)
         }
 
         return try {
             val stream = openStream() ?: run {
                 staged.delete()
-                return SafStageResult.Failed(displayName, "Could not be opened")
+                return SafStageResult.Failed(displayName, StageFailure.CANNOT_OPEN)
             }
 
             stream.use { input ->
@@ -47,13 +54,13 @@ object SafEpubStager {
 
             if (staged.length() == 0L) {
                 staged.delete()
-                return SafStageResult.Failed(displayName, "The file is empty")
+                return SafStageResult.Failed(displayName, StageFailure.EMPTY)
             }
 
             val fileHash = FileHashUtil.computeSha256(staged)
             val imported = importer.importEpub(staged, fileHash) ?: run {
                 staged.delete()
-                return SafStageResult.Failed(displayName, "Not an EPUB that Leafline can read")
+                return SafStageResult.Failed(displayName, StageFailure.NOT_EPUB)
             }
 
             // Same bytes already on disk in the library: reuse that path and drop the stage.
@@ -74,7 +81,7 @@ object SafEpubStager {
 
             val installed = installAtTarget(staged, target, fileHash, occupied)
             if (!installed) {
-                SafStageResult.Failed(displayName, "Could not be saved on this device")
+                SafStageResult.Failed(displayName, StageFailure.SAVE_FAILED)
             } else {
                 SafStageResult.Imported(imported.copy(filePath = target.absolutePath))
             }
@@ -83,7 +90,7 @@ object SafEpubStager {
             throw e
         } catch (e: Exception) {
             staged.delete()
-            SafStageResult.Failed(displayName, "Could not be imported: ${e.message ?: "unknown error"}")
+            SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, e.message)
         }
     }
 
