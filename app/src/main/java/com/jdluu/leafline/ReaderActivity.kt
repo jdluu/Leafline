@@ -68,6 +68,7 @@ import com.jdluu.leafline.reader.search.BookSearcher
 import com.jdluu.leafline.reader.search.SearchDecorationPlanner
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import com.jdluu.leafline.reader.search.SearchOptions
+import com.jdluu.leafline.reader.search.useRegexSearch
 import com.jdluu.leafline.reader.selection.TextSelectionManager
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
 import com.jdluu.leafline.reader.styleModeFor
@@ -415,7 +416,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     val asset = assetRetriever.retrieve(targetFile).getOrElse {
                         throw RuntimeException("Failed to retrieve asset: $it")
                     }
-                    val openedPub = publicationOpener.open(asset, allowUserInteraction = true).getOrElse {
+                    val openedPub = publicationOpener.open(
+                        asset,
+                        allowUserInteraction = true,
+                        onCreatePublication = { useRegexSearch() }
+                    ).getOrElse {
                         throw RuntimeException("Failed to open publication: $it")
                     }
                     book to openedPub
