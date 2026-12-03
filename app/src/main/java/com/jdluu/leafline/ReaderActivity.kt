@@ -274,7 +274,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
         if (epubFile == null || !epubFile.exists()) {
             Log.e(TAG, "EPUB file does not exist: ${epubFile?.absolutePath}")
-            Toast.makeText(this, "EPUB file not found", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.reader_epub_not_found), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -322,7 +322,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             annotationsProvider = { viewModel.uiState.value.annotations },
             onPendingHighlightChanged = { viewModel.pendingHighlightLocator = it },
             onShowHighlightTintSheet = { viewModel.setHighlightTintSheetVisible(true) },
-            onSnackbar = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(msg) } },
+            onSnackbar = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(getString(msg)) } },
             onAnnotationNavigated = { viewModel.onAnnotationNavigated() }
         )
         textSelectionManager = TextSelectionManager(
@@ -350,7 +350,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             repository = bookmarkRepository,
             navigatorLocator = { navigator?.currentLocator?.value?.toJSON()?.toString() },
             navigatorProvider = { navigator },
-            onBookmarkToggled = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(msg) } },
+            onBookmarkToggled = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(getString(msg)) } },
             onSheetClosed = { viewModel.onBookmarkSheetClosed() }
         )
         syncManager = ReaderSyncManager(
@@ -428,7 +428,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 }
 
                 // The library's copy comes first: the reader may have corrected it there.
-                val loadedTitle = loadedBook?.title?.ifBlank { null } ?: pub.metadata.title ?: "Reading"
+                val loadedTitle = loadedBook?.title?.ifBlank { null } ?: pub.metadata.title ?: getString(R.string.reader_fallback_title)
                 val loadedAuthor = loadedBook?.authors?.firstOrNull() ?: pub.metadata.authors.firstOrNull()?.name
                 this@ReaderActivity.publication = pub
                 val ttsFactory = runCatching {
@@ -551,7 +551,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     onResultHandled = { opened ->
                         viewModel.onSearchResultNavigated()
                         if (!opened) {
-                            lifecycleScope.launch { snackbarHostState.showSnackbar("Could not open this result") }
+                            lifecycleScope.launch { snackbarHostState.showSnackbar(getString(R.string.reader_result_open_failed)) }
                         }
                     }
                 )
@@ -719,7 +719,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to open publication", e)
-                Toast.makeText(this@ReaderActivity, "Failed to open EPUB: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ReaderActivity, getString(R.string.reader_epub_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
                 finish()
             }
         }
@@ -1172,7 +1172,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            lifecycleScope.launch { snackbarHostState.showSnackbar("No app available to open link") }
+            lifecycleScope.launch { snackbarHostState.showSnackbar(getString(R.string.reader_no_app_for_link)) }
         }
     }
 
@@ -1237,7 +1237,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val target = navigationHistory.goBack(current) ?: return
         historyMoveInFlight = true
         navigator?.go(target, false)
-        viewModel.setPageAnnouncement("Returned to previous location")
+        viewModel.setPageAnnouncement(getString(R.string.reader_returned_back))
     }
 
     private fun navigateHistoryForward() {
@@ -1245,7 +1245,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val target = navigationHistory.goForward(current) ?: return
         historyMoveInFlight = true
         navigator?.go(target, false)
-        viewModel.setPageAnnouncement("Navigated forward")
+        viewModel.setPageAnnouncement(getString(R.string.reader_navigated_forward))
     }
 
     /** Keeps the chapter shown in the notification and media session on the sentence read. */
@@ -1291,8 +1291,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         lifecycleScope.launch {
             val next = syncManager.nextInSeries(book)
             val result = snackbarHostState.showSnackbar(
-                message = if (next != null) "Near the end. Next in series: ${next.title}" else "Near the end of this book",
-                actionLabel = if (next != null) "Finish, read next" else "Mark finished",
+                message = if (next != null) getString(R.string.reader_near_end_next, next.title) else getString(R.string.reader_near_end),
+                actionLabel = if (next != null) getString(R.string.reader_finish_read_next) else getString(R.string.reader_mark_finished),
                 withDismissAction = true,
                 duration = SnackbarDuration.Long
             )

@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.LifecycleCoroutineScope
+import com.jdluu.leafline.R
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.LibraryRepository
 import com.jdluu.leafline.sync.BookRef
@@ -77,7 +78,7 @@ class ReaderSyncManager(
         val book = currentBookProvider() ?: return
         when (val outcome = progressSyncer.pull(BookRef(book))) {
             is PullOutcome.RemoteAhead -> presentRemoteProgress(outcome)
-            is PullOutcome.Failure -> onSnackbar("Progress sync failed: ${outcome.message}")
+            is PullOutcome.Failure -> onSnackbar(context.getString(R.string.sync_progress_failed, outcome.message))
             else -> Unit
         }
     }
@@ -97,14 +98,14 @@ class ReaderSyncManager(
                 remoteTimestamp = remote.timestamp?.let(::normalizeTimestampToMillis),
                 onJump = {
                     if (progression == null) {
-                        onSnackbar("The other device did not send a position to jump to")
+                        onSnackbar(context.getString(R.string.sync_no_remote_position))
                     } else {
                         scope.launch {
                             val locator = runCatching { locatorForProgression(progression) }.getOrNull()
                             if (locator != null) {
                                 goToLocator(locator)
                             } else {
-                                onSnackbar("Could not find that position in this book")
+                                onSnackbar(context.getString(R.string.sync_position_not_found))
                             }
                         }
                     }
@@ -121,7 +122,7 @@ class ReaderSyncManager(
             val outcome = try {
                 withContext(NonCancellable) { progressSyncer.push(BookRef(book), locatorJson) }
             } catch (e: Exception) {
-                PushOutcome.Failure(e.message ?: "Pushing progress failed")
+                PushOutcome.Failure(e.message ?: context.getString(R.string.sync_push_failed))
             }
             if (outcome is PushOutcome.Pushed) {
                 watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
@@ -129,7 +130,7 @@ class ReaderSyncManager(
             if (outcome is PushOutcome.Failure) {
                 Toast.makeText(
                     context,
-                    "Progress sync failed: ${outcome.message}",
+                    context.getString(R.string.sync_progress_failed, outcome.message),
                     Toast.LENGTH_SHORT
                 ).show()
             }

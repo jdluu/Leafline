@@ -3,6 +3,7 @@ package com.jdluu.leafline.reader.annotations
 import android.graphics.Color
 import android.util.Log
 import androidx.lifecycle.LifecycleCoroutineScope
+import com.jdluu.leafline.R
 import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.AnnotationRepository
 import com.jdluu.leafline.theme.HighlightTint
@@ -25,21 +26,21 @@ class AnnotationManager(
     private val annotationsProvider: () -> List<Annotation>,
     private val onPendingHighlightChanged: (String?) -> Unit,
     private val onShowHighlightTintSheet: () -> Unit,
-    private val onSnackbar: (String) -> Unit,
+    private val onSnackbar: (messageRes: Int) -> Unit,
     private val onAnnotationNavigated: () -> Unit,
 ) {
 
     fun saveSelectionAsHighlight() {
         val stableId = bookStableIdProvider()
         if (stableId == null) {
-            onSnackbar("Highlights need an imported library book")
+            onSnackbar(R.string.highlight_needs_library_book)
             return
         }
         scope.launch {
             try {
                 val selection = navigatorProvider()?.currentSelection()
                 if (selection == null) {
-                    onSnackbar("No text selected")
+                    onSnackbar(R.string.selection_no_text)
                     return@launch
                 }
                 // Capture the locator, clear selection, then show the tint picker
@@ -49,7 +50,7 @@ class AnnotationManager(
             } catch (e: Exception) {
                 Log.w(TAG, "Could not prepare highlight", e)
                 runCatching { navigatorProvider()?.clearSelection() }
-                onSnackbar("Could not create highlight")
+                onSnackbar(R.string.highlight_create_failed)
             }
         }
     }
@@ -65,11 +66,11 @@ class AnnotationManager(
                     colorHex = tint.hex
                 )
                 onPendingHighlightChanged(null)
-                onSnackbar("Highlight added")
+                onSnackbar(R.string.highlight_added)
             } catch (e: Exception) {
                 Log.w(TAG, "Could not save highlight", e)
                 runCatching { navigatorProvider()?.clearSelection() }
-                onSnackbar("Could not save highlight")
+                onSnackbar(R.string.highlight_save_failed)
             }
         }
     }
@@ -118,7 +119,7 @@ class AnnotationManager(
     fun navigateTo(annotation: Annotation) {
         val locator = parseLocator(annotation.locatorJson)
         if (locator == null) {
-            onSnackbar("Could not open this highlight")
+            onSnackbar(R.string.highlight_open_failed)
             return
         }
         navigatorProvider()?.go(locator, false)

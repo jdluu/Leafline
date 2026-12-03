@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
+import com.jdluu.leafline.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
@@ -54,13 +55,13 @@ class TextSelectionManager(
     fun selectionActionMode(): ActionMode.Callback {
         return object : ActionMode.Callback {
             override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
-                menu.add(GROUP_PRIMARY, MENU_ITEM_HIGHLIGHT_ID, 1, "Highlight")
+                menu.add(GROUP_PRIMARY, MENU_ITEM_HIGHLIGHT_ID, 1, context.getString(R.string.selection_highlight))
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                menu.add(GROUP_PRIMARY, MENU_ITEM_COPY_ID, 2, "Copy")
+                menu.add(GROUP_PRIMARY, MENU_ITEM_COPY_ID, 2, context.getString(R.string.selection_copy))
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                menu.add(GROUP_PRIMARY, MENU_ITEM_DEFINE_ID, 3, "Define")
+                menu.add(GROUP_PRIMARY, MENU_ITEM_DEFINE_ID, 3, context.getString(R.string.selection_define))
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                menu.add(GROUP_PRIMARY, MENU_ITEM_SHARE_ID, 4, "Share")
+                menu.add(GROUP_PRIMARY, MENU_ITEM_SHARE_ID, 4, context.getString(R.string.selection_share))
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                 return true
             }
@@ -141,13 +142,13 @@ class TextSelectionManager(
             navigatorProvider()?.clearSelection()
 
             if (text == null) {
-                onSnackbar("No text selected")
+                onSnackbar(context.getString(R.string.selection_no_text))
                 return@launch
             }
 
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText("Selected text", text))
-            onSnackbar("Copied to clipboard")
+            clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.selection_clip_label), text))
+            onSnackbar(context.getString(R.string.selection_copied))
         }
     }
 
@@ -160,7 +161,7 @@ class TextSelectionManager(
             navigatorProvider()?.clearSelection()
 
             if (rawText == null) {
-                onSnackbar("No text selected")
+                onSnackbar(context.getString(R.string.selection_no_text))
                 return@launch
             }
 
@@ -173,7 +174,7 @@ class TextSelectionManager(
                     context.startActivity(resolvedIntent)
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to launch dictionary intent", e)
-                    onSnackbar("Could not open dictionary app")
+                    onSnackbar(context.getString(R.string.selection_dictionary_failed))
                 }
             } else {
                 // Check if any PROCESS_TEXT activities exist as general fallback
@@ -181,7 +182,7 @@ class TextSelectionManager(
                 if (allProcessText.isNotEmpty()) {
                     val chooserIntent = Intent.createChooser(
                         DictionaryLookupHelper.buildProcessTextIntent(query),
-                        "Define \"$query\""
+                        context.getString(R.string.selection_define_query, query)
                     ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                     try {
                         context.startActivity(chooserIntent)
@@ -194,8 +195,8 @@ class TextSelectionManager(
                 // Privacy-first fallback: informative snackbar with optional user-directed search
                 if (onSnackbarWithAction != null) {
                     onSnackbarWithAction.invoke(
-                        "No dictionary app found (e.g. QuickDic or GoldenDict)",
-                        "Search web"
+                        context.getString(R.string.selection_no_dictionary),
+                        context.getString(R.string.selection_search_web)
                     ) {
                         try {
                             context.startActivity(DictionaryLookupHelper.buildWebSearchIntent(query))
@@ -204,7 +205,7 @@ class TextSelectionManager(
                         }
                     }
                 } else {
-                    onSnackbar("No dictionary app found. Install an offline dictionary like QuickDic or GoldenDict.")
+                    onSnackbar(context.getString(R.string.selection_no_dictionary_install))
                 }
             }
         }
@@ -219,20 +220,20 @@ class TextSelectionManager(
             navigatorProvider()?.clearSelection()
 
             if (text == null) {
-                onSnackbar("No text selected")
+                onSnackbar(context.getString(R.string.selection_no_text))
                 return@launch
             }
 
             val bookTitle = bookTitleProvider?.invoke()
             val shareIntent = DictionaryLookupHelper.buildShareIntent(text, bookTitle)
-            val chooser = Intent.createChooser(shareIntent, "Share text").apply {
+            val chooser = Intent.createChooser(shareIntent, context.getString(R.string.selection_share_text)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             try {
                 context.startActivity(chooser)
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to launch share chooser", e)
-                onSnackbar("Could not share text")
+                onSnackbar(context.getString(R.string.selection_share_failed))
             }
         }
     }
@@ -246,7 +247,7 @@ class TextSelectionManager(
             navigatorProvider()?.clearSelection()
 
             if (text == null) {
-                onSnackbar("No text selected")
+                onSnackbar(context.getString(R.string.selection_no_text))
                 return@launch
             }
 
@@ -257,7 +258,7 @@ class TextSelectionManager(
                 context.startActivity(intent)
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to launch process text component", e)
-                onSnackbar("Could not start action")
+                onSnackbar(context.getString(R.string.selection_action_failed))
             }
         }
     }
