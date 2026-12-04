@@ -146,4 +146,3 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 ## Git workflow
 
 - Conventional commits, imperative, no emoji, no emdash: `feat: add readium tts (#153)`.
-- Work is tracked on the `Leafline Development` board (project 7); move issues to Done on merge.
