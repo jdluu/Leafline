@@ -69,7 +69,6 @@
     <string name="book_list_row_not_selected">Not selected</string>
     <string name="book_list_row_selected">Selected</string>
     <string name="book_list_row_toggle_selection">Toggle selection</string>
-    <string name="book_search_all_chapters">All chapters</string>
     <string name="book_search_chapter">Chapter: %1$s</string>
     <string name="book_search_check_spelling_or_adjust_search_filters">Check spelling or adjust search filters</string>
     <string name="book_search_clear_search_query">Clear search query</string>
@@ -81,6 +80,7 @@
     <string name="book_search_search_across_chapters_footnotes_and_text">Search across chapters, footnotes, and text</string>
     <string name="book_search_search_in_book">Search in book</string>
     <string name="book_search_searching">Searching</string>
+    <string name="book_search_this_chapter">This chapter only</string>
     <string name="book_search_whole_word">Whole word</string>
     <string name="bookmark_added">Bookmark added</string>
     <string name="bookmark_annotation_choose_highlight_color">Choose highlight color</string>
