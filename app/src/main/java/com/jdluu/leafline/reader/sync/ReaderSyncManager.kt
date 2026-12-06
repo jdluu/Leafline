@@ -128,9 +128,11 @@ class ReaderSyncManager(
                 watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
             }
             if (outcome is PushOutcome.Failure) {
+                // The book is closing, and a toast stops at two lines, so it says only what
+                // happened; the reader's own sync message carries the reason.
                 Toast.makeText(
                     context,
-                    context.getString(R.string.sync_progress_failed, outcome.message),
+                    context.getString(R.string.sync_progress_not_synced),
                     Toast.LENGTH_SHORT
                 ).show()
             }
