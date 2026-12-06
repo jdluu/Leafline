@@ -201,10 +201,10 @@ internal fun BookSearchSheet(
                         },
                         label = {
                             Text(
-                                if (isChapterScoped) {
-                                    stringResource(R.string.book_search_chapter, (currentChapterTitle ?: "Current").toString())
+                                if (isChapterScoped && currentChapterTitle != null) {
+                                    stringResource(R.string.book_search_chapter, currentChapterTitle.toString())
                                 } else {
-                                    stringResource(R.string.book_search_all_chapters)
+                                    stringResource(R.string.book_search_this_chapter)
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
