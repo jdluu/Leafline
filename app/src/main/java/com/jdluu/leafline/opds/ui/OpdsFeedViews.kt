@@ -1,5 +1,8 @@
 package com.jdluu.leafline.opds.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.jdluu.leafline.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
@@ -404,9 +407,18 @@ private fun OpdsBookTile(
                 }
                 DownloadStatus.Idle -> {
                     if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {
+                        // Every card has this button, so TalkBack names the book it gets.
+                        // The author too: catalogs often hold several books with one title.
+                        val getLabel = if (book.author.isNullOrBlank()) {
+                            stringResource(R.string.opds_feed_get_epub_for, book.title)
+                        } else {
+                            stringResource(R.string.opds_feed_get_epub_for_by, book.title, book.author)
+                        }
                         OutlinedButton(
                             onClick = onDownloadClick,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = getLabel },
                             contentPadding = PaddingValues(horizontal = Spacing.xs, vertical = 4.dp)
                         ) {
                             Icon(
@@ -415,7 +427,12 @@ private fun OpdsBookTile(
                                 modifier = Modifier.size(16.dp) // touch-target-ok
                             )
                             Spacer(modifier = Modifier.width(Spacing.xs))
-                            Text(stringResource(R.string.opds_feed_get_epub), style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                stringResource(R.string.opds_feed_get_epub),
+                                style = MaterialTheme.typography.labelSmall,
+                                // The button's label already says this, with the title.
+                                modifier = Modifier.clearAndSetSemantics {}
+                            )
                         }
                     }
                 }
