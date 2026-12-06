@@ -178,4 +178,21 @@ class ReaderFlowTest {
         assertTrue("Should return to Library after back",
             waitForAny(10000L, *libraryMarkers()) != null)
     }
+
+    @Test
+    fun drawer_backClosesTheDrawerAndKeepsTheBookOpen() {
+        launchReader(showToolbar = true)
+        val contents = uiDevice.wait(Until.findObject(By.desc("Contents")), 10000L)
+        assertNotNull("Toolbar should offer Contents", contents)
+        contents.click()
+        assertTrue("Drawer should open",
+            uiDevice.wait(Until.hasObject(By.desc("Close navigation menu")), 5000L))
+
+        uiDevice.pressBack()
+
+        assertTrue("Back should close the drawer",
+            uiDevice.wait(Until.gone(By.desc("Close navigation menu")), 5000L))
+        assertNotNull("The book should still be open",
+            uiDevice.findObject(By.clazz(Pattern.compile(".*WebView.*"))))
+    }
 }
