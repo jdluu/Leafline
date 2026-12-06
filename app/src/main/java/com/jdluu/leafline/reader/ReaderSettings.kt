@@ -10,15 +10,14 @@ import org.readium.r2.shared.ExperimentalReadiumApi
  * Selectable EPUB font families offered by the reader settings sheet, backed by
  * the generic font stacks Readium maps inside publications. A null family keeps
  * the publisher font untouched ("Original"); the accessible stacks (OpenDyslexic,
- * Accessible DfA, iA Writer Duospace) are bundled by Readium itself.
+ * Accessible DfA, iA Writer Duospace) are bundled by Readium itself. The CSS cursive
+ * and fantasy stacks are left out: each phone maps them to a different font.
  */
 val READER_FONT_FAMILIES: List<Pair<FontFamily?, String>> = listOf(
     null to "Original",
     FontFamily.SERIF to "Serif",
     FontFamily.SANS_SERIF to "Sans",
     FontFamily.MONOSPACE to "Monospace",
-    FontFamily.CURSIVE to "Cursive",
-    FontFamily.FANTASY to "Fantasy",
     FontFamily.OPEN_DYSLEXIC to "OpenDyslexic",
     FontFamily.ACCESSIBLE_DFA to "Accessible DfA",
     FontFamily.IA_WRITER_DUOSPACE to "iA Writer Duospace"
