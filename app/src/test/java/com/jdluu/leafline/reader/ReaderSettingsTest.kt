@@ -14,15 +14,13 @@ import org.readium.r2.shared.ExperimentalReadiumApi
 class ReaderSettingsTest {
 
     @Test
-    fun `font catalog starts with original and offers every readium selectable stack`() {
+    fun `font catalog starts with original and offers the readium stacks that look the same on every phone`() {
         val families = READER_FONT_FAMILIES.map { it.first }
 
         assertNull(families.first())
         assertTrue(families.contains(FontFamily.SERIF))
         assertTrue(families.contains(FontFamily.SANS_SERIF))
         assertTrue(families.contains(FontFamily.MONOSPACE))
-        assertTrue(families.contains(FontFamily.CURSIVE))
-        assertTrue(families.contains(FontFamily.FANTASY))
         assertTrue(families.contains(FontFamily.OPEN_DYSLEXIC))
         assertTrue(families.contains(FontFamily.ACCESSIBLE_DFA))
         assertTrue(families.contains(FontFamily.IA_WRITER_DUOSPACE))
@@ -41,6 +39,12 @@ class ReaderSettingsTest {
         READER_FONT_FAMILIES.filterNotNullKeys().forEach { (family, _) ->
             assertEquals(family, fontFamilyFromStoredName(family.name))
         }
+    }
+
+    @Test
+    fun `a saved cursive or fantasy choice falls back to the original font`() {
+        assertNull(fontFamilyFromStoredName(FontFamily.CURSIVE.name))
+        assertNull(fontFamilyFromStoredName(FontFamily.FANTASY.name))
     }
 
     @Test
