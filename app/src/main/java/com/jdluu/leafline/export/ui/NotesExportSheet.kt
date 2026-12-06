@@ -148,8 +148,14 @@ fun NotesExportSheet(
                         }
                     }
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    // The sheet closed mid-save: nothing failed, and there is no snackbar to show.
+                    throw cancelled
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, e.message.toString()))
+                    // An exception without a message used to read "Failed to save: null".
+                    val reason = e.localizedMessage?.takeIf { it.isNotBlank() }
+                        ?: stringRes.getString(R.string.settings_unknown_error)
+                    snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, reason))
                 } finally {
                     isExporting = false
                 }
