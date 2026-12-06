@@ -83,7 +83,6 @@
     <string name="book_search_no_matches_found">No matches found</string>
     <string name="book_search_no_matches_found_for">No matches found for \"%1$s\"</string>
     <string name="book_search_open_search_result">Open search result</string>
-    <string name="book_search_regex">Regex</string>
     <string name="book_search_search_across_chapters_footnotes_and_text">Search across chapters, footnotes, and text</string>
     <string name="book_search_search_in_book">Search in book</string>
     <string name="book_search_searching">Searching</string>

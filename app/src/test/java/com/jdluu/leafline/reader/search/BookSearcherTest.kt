@@ -91,7 +91,7 @@ class BookSearcherTest {
             }
         )
 
-        val options = SearchOptions(caseSensitive = true, wholeWord = true, regex = false)
+        val options = SearchOptions(caseSensitive = true, wholeWord = true)
         searcher.start("Test", options)
         advanceUntilIdle()
 
@@ -120,28 +120,6 @@ class BookSearcherTest {
         assertEquals("Match in ch1", state.results[0].excerptMatch)
     }
 
-    @Test
-    fun `invalid regex emits failed status without calling searchFactory`() = runTest {
-        val testDispatcher = StandardTestDispatcher(testScheduler)
-        var factoryCalled = false
-
-        val searcher = BookSearcher(
-            scope = this,
-            backgroundDispatcher = testDispatcher,
-            searchFactory = { _, _ ->
-                factoryCalled = true
-                FakeSearchIterator(emptyList())
-            }
-        )
-
-        searcher.start("[unclosed-regex", SearchOptions(regex = true))
-        advanceUntilIdle()
-
-        val state = searcher.state.value
-        assertTrue(state.status is BookSearchStatus.Failed)
-        assertTrue((state.status as BookSearchStatus.Failed).message.contains("Invalid regular expression"))
-        assertEquals(false, factoryCalled)
-    }
 
     @Test
     fun `reset clears search state and locators`() = runTest {

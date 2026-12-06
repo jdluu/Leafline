@@ -182,14 +182,6 @@ internal fun BookSearchSheet(
                         { Icon(Icons.Default.Check, contentDescription = null) }
                     } else null
                 )
-                FilterChip(
-                    selected = options.regex,
-                    onClick = { options = options.copy(regex = !options.regex) },
-                    label = { Text(stringResource(R.string.book_search_regex)) },
-                    leadingIcon = if (options.regex) {
-                        { Icon(Icons.Default.Check, contentDescription = null) }
-                    } else null
-                )
                 if (currentChapterHref != null) {
                     val isChapterScoped = options.chapterHref != null
                     FilterChip(
