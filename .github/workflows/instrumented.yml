@@ -15,8 +15,11 @@ on:
 permissions:
   contents: read
 
+# Each merge to main gets its own run, so a failure points at the merge that caused
+# it and quick merges never cancel each other into an untested gap. Nightly and
+# manual runs still replace an older run on the same ref.
 concurrency:
-  group: instrumented-${{ github.ref }}
+  group: instrumented-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
