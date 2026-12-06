@@ -32,8 +32,6 @@ data class BookEntity(
     val lastReadAtEpochMillis: Long? = null,
     val readingStatus: String = "unread",
     val rating: Int? = null,
-    /** Unused since version 13 moved every tag into a collection; kept empty because dropping a column rebuilds the table. */
-    val tags: List<String> = emptyList(),
     val series: String? = null,
     val seriesIndex: Float? = null
 ) {

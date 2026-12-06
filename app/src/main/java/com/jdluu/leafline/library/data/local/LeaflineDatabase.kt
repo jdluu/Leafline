@@ -18,7 +18,7 @@ import com.google.gson.JsonParseException
         BookCollectionCrossRef::class,
         ReadingSessionEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -172,8 +172,8 @@ abstract class LeaflineDatabase : RoomDatabase() {
         /**
          * Tags and collections did the same job, so every tag becomes a collection.
          * A tag joins the collection that already has its name, ignoring case and a
-         * leading `#`; otherwise a collection is made for it. The `tags` column stays,
-         * emptied, because dropping a column means rebuilding the table.
+         * leading `#`; otherwise a collection is made for it. The emptied `tags` column
+         * goes in version 14.
          */
         fun tagsToCollectionsMigration(now: () -> Long = System::currentTimeMillis) = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -219,6 +219,35 @@ abstract class LeaflineDatabase : RoomDatabase() {
 
         val MIGRATION_12_13 = tagsToCollectionsMigration()
 
+        /**
+         * Drops the `tags` column that version 13 emptied. SQLite before Android 14
+         * cannot drop a column, so the table is rebuilt with the same columns, key,
+         * and indexes, minus `tags`.
+         */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val columns = "`stableId`, `title`, `authors`, `language`, `description`, `publisher`, " +
+                    "`publishedAtEpochMillis`, `filePath`, `fileHash`, `addedAtEpochMillis`, `pageCount`, " +
+                    "`lastLocatorJson`, `coverPath`, `koreaderHash`, `lastReadAtEpochMillis`, " +
+                    "`readingStatus`, `rating`, `series`, `seriesIndex`"
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `books_new` (`stableId` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`authors` TEXT NOT NULL, `language` TEXT, `description` TEXT, `publisher` TEXT, " +
+                        "`publishedAtEpochMillis` INTEGER, `filePath` TEXT NOT NULL, `fileHash` TEXT NOT NULL, " +
+                        "`addedAtEpochMillis` INTEGER, `pageCount` INTEGER, `lastLocatorJson` TEXT, " +
+                        "`coverPath` TEXT, `koreaderHash` TEXT, `lastReadAtEpochMillis` INTEGER, " +
+                        "`readingStatus` TEXT NOT NULL, `rating` INTEGER, `series` TEXT, `seriesIndex` REAL, " +
+                        "PRIMARY KEY(`stableId`))"
+                )
+                db.execSQL("INSERT INTO `books_new` ($columns) SELECT $columns FROM `books`")
+                db.execSQL("DROP TABLE `books`")
+                db.execSQL("ALTER TABLE `books_new` RENAME TO `books`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_fileHash` ON `books` (`fileHash`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_lastReadAtEpochMillis` ON `books` (`lastReadAtEpochMillis`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_readingStatus` ON `books` (`readingStatus`)")
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -231,7 +260,8 @@ abstract class LeaflineDatabase : RoomDatabase() {
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
-            MIGRATION_12_13
+            MIGRATION_12_13,
+            MIGRATION_13_14
         )
 
         fun build(context: Context): LeaflineDatabase {
