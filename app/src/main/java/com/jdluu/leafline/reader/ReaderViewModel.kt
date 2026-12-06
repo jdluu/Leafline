@@ -111,6 +111,10 @@ class ReaderViewModel : ViewModel() {
         _uiState.update { it.copy(toolbarVisible = visible) }
     }
 
+    fun setBookIsRightToLeft(rightToLeft: Boolean) {
+        _uiState.update { it.copy(bookIsRightToLeft = rightToLeft) }
+    }
+
     fun toggleToolbar() {
         _uiState.update { it.copy(toolbarVisible = !it.toolbarVisible) }
     }

@@ -45,6 +45,8 @@ data class ReaderUiState(
     /** The contents entry last opened from the contents or the chapter buttons. */
     val chosenTocHref: String? = null,
     val toolbarVisible: Boolean = false,
+    /** True when the open book reads right to left, as the navigator resolved it. */
+    val bookIsRightToLeft: Boolean = false,
     val isDrawerOpen: Boolean = false,
     val settingsSheetVisible: Boolean = false,
     val highlightTintSheetVisible: Boolean = false,

@@ -379,4 +379,14 @@ class ReaderViewModelTest {
         assertFalse(viewModel.uiState.value.exportSheetVisible)
         assertNull(viewModel.uiState.value.exportSheetData)
     }
+
+    @Test
+    fun `reading direction starts left to right and follows the navigator`() {
+        assertFalse(viewModel.uiState.value.bookIsRightToLeft)
+        viewModel.setBookIsRightToLeft(true)
+        assertTrue(viewModel.uiState.value.bookIsRightToLeft)
+        // Opening the toolbar must not reset what the navigator reported.
+        viewModel.toggleToolbar()
+        assertTrue(viewModel.uiState.value.bookIsRightToLeft)
+    }
 }
