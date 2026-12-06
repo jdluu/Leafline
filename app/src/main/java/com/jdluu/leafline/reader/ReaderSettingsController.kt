@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Owns the reader settings state and the submission and persistence order the
  * settings sheet and quick controls rely on. UI reads [settings] and drives
- * transitions through [submit], [submitBrightness], and [toggleSepia].
+ * transitions through [submit], and [submitBrightness].
  *
  * The Readium navigator and window brightness calls stay behind injected
  * callbacks: mapping the pure [com.jdluu.leafline.reader.theme.ReaderTheme]
@@ -55,11 +55,6 @@ class ReaderSettingsController(
         _settings.value = updated
         applyWindowBrightness(updated.brightness)
         save(updated)
-    }
-
-    /** Toggles the sepia quick control and routes the result through [submit]. */
-    fun toggleSepia() {
-        submit(toggleSepia(_settings.value))
     }
 
     /** Cycles through the available minimal HUD display modes and routes through [submit]. */

@@ -1044,7 +1044,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onSettingsChange = { settings -> settingsController.submit(settings) },
                                 onBrightnessChange = { value -> settingsController.submitBrightness(value) },
                                 onBrightnessReset = { settingsController.submitBrightness(null) },
-                                onToggleSepia = { settingsController.toggleSepia() },
                                 onOpenSearch = { viewModel.setSearchSheetVisible(true) },
                                 onDismissSearch = { viewModel.setSearchSheetVisible(false) },
                                 currentChapterTitle = resolvedChapterTitle,

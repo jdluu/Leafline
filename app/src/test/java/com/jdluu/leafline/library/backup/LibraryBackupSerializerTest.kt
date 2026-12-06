@@ -256,7 +256,6 @@ class LibraryBackupSerializerTest {
                     tapZoneLayout = "RIGHT_HANDED",
                     pageTurnAnimation = "NONE",
                     brightness = 0.6f,
-                    preSepiaTheme = "LIGHT",
                     reduceMotion = true,
                     previewFootnotes = false,
                     keepScreenOn = false,

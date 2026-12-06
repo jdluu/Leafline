@@ -87,6 +87,8 @@ internal fun ReaderSettingsSheet(
     settings: ReaderSettings,
     onSettingsChange: (ReaderSettings) -> Unit,
     onDismiss: () -> Unit,
+    onBrightnessChange: (Float) -> Unit = {},
+    onBrightnessReset: () -> Unit = {},
     customFonts: List<CustomFont> = emptyList(),
     onImportFont: () -> Unit = {},
     onDeleteFont: (CustomFont) -> Unit = {}
@@ -169,6 +171,14 @@ internal fun ReaderSettingsSheet(
                     )
                 }
             }
+
+            Text(stringResource(R.string.reader_brightness), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+            BrightnessControl(
+                brightness = settings.brightness,
+                onBrightnessChange = onBrightnessChange,
+                onReset = onBrightnessReset,
+                modifier = Modifier.padding(bottom = Spacing.sm)
+            )
 
             Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(

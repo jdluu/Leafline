@@ -117,7 +117,6 @@ class LibraryBackupManagerTest {
                     publisherStyles = false
                 ),
                 theme = ReaderTheme.SEPIA,
-                preSepiaTheme = ReaderTheme.LIGHT,
                 tapZoneConfig = TapZoneConfig(
                     leftZone = TapZoneAction.NEXT_PAGE,
                     centerZone = TapZoneAction.TOGGLE_MENU,

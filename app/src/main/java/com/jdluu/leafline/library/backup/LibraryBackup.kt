@@ -90,7 +90,6 @@ data class ReaderPreferencesBackup(
     val tapZoneLayout: String? = null,
     val pageTurnAnimation: String? = null,
     val brightness: Float? = null,
-    val preSepiaTheme: String? = null,
     val reduceMotion: Boolean? = null,
     val previewFootnotes: Boolean? = null,
     val keepScreenOn: Boolean? = null,

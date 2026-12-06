@@ -48,7 +48,6 @@ class ReaderPreferencesStoreTest {
         assertEquals(TapZoneConfig.DEFAULT, loaded.tapZoneConfig)
         assertEquals(PageTurnAnimation.SLIDE, loaded.pageTurnAnimation)
         assertNull(loaded.brightness)
-        assertNull(loaded.preSepiaTheme)
         assertEquals(true, loaded.previewFootnotes)
         assertEquals(true, loaded.keepScreenOn)
         assertEquals(ReaderOrientation.AUTO, loaded.orientation)
@@ -85,7 +84,6 @@ class ReaderPreferencesStoreTest {
                 ),
                 pageTurnAnimation = PageTurnAnimation.NONE,
                 brightness = 0.42f,
-                preSepiaTheme = ReaderTheme.LIGHT,
                 previewFootnotes = false,
                 keepScreenOn = false,
                 orientation = ReaderOrientation.PORTRAIT,
@@ -113,7 +111,6 @@ class ReaderPreferencesStoreTest {
         assertEquals(TapZoneAction.TOGGLE_MENU, loaded.tapZoneConfig.rightZone)
         assertEquals(PageTurnAnimation.NONE, loaded.pageTurnAnimation)
         assertEquals(0.42f, loaded.brightness!!)
-        assertEquals(ReaderTheme.LIGHT, loaded.preSepiaTheme)
         assertEquals(false, loaded.previewFootnotes)
         assertEquals(false, loaded.keepScreenOn)
         assertEquals(ReaderOrientation.PORTRAIT, loaded.orientation)
@@ -158,7 +155,6 @@ class ReaderPreferencesStoreTest {
         assertEquals(TapZoneConfig.DEFAULT, loaded.tapZoneConfig)
         assertEquals(PageTurnAnimation.SLIDE, loaded.pageTurnAnimation)
         assertNull(loaded.brightness)
-        assertNull(loaded.preSepiaTheme)
         assertEquals(true, loaded.previewFootnotes)
     }
 
@@ -365,29 +361,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(true, loaded.scroll)
     }
 
-    @Test
-    fun `stored sepia restore theme of sepia falls back to unset`() {
-        val preferences =
-            context.getSharedPreferences(ReaderPreferencesStore.PREFS_NAME, Context.MODE_PRIVATE)
-        preferences.edit()
-            .putString("reader_pre_sepia_theme", "SEPIA")
-            .commit()
-        val store = ReaderPreferencesStore.fromContext(context)
 
-        assertNull(store.load().preSepiaTheme)
-    }
-
-    @Test
-    fun `unknown stored sepia restore theme falls back to unset`() {
-        val preferences =
-            context.getSharedPreferences(ReaderPreferencesStore.PREFS_NAME, Context.MODE_PRIVATE)
-        preferences.edit()
-            .putString("reader_pre_sepia_theme", "AMBER")
-            .commit()
-        val store = ReaderPreferencesStore.fromContext(context)
-
-        assertNull(store.load().preSepiaTheme)
-    }
 
     @Test
     fun `reduce motion defaults to initialReduceMotion on first load`() {
