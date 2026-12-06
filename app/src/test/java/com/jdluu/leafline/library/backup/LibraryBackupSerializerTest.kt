@@ -230,8 +230,6 @@ class LibraryBackupSerializerTest {
                 libraryLayout = "LIST",
                 librarySort = "TITLE",
                 librarySortAscending = false,
-                dailyGoalMinutes = 35,
-                booksGoalTarget = 24,
                 opdsFeeds = listOf(
                     OpdsFeedBackup(
                         id = "feed-1",
@@ -284,8 +282,6 @@ class LibraryBackupSerializerTest {
         assertEquals("LIST", prefs.libraryLayout)
         assertEquals("TITLE", prefs.librarySort)
         assertEquals(false, prefs.librarySortAscending)
-        assertEquals(35, prefs.dailyGoalMinutes)
-        assertEquals(24, prefs.booksGoalTarget)
         assertEquals(1, prefs.opdsFeeds.size)
         assertEquals("https://catalog.example.org/opds", prefs.opdsFeeds.single().url)
 

@@ -10,8 +10,6 @@ import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.LibrarySortStore
-import com.jdluu.leafline.library.ReadingGoalStore
-import com.jdluu.leafline.library.ReadingGoals
 import com.jdluu.leafline.library.data.local.BookEntity
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
 import com.jdluu.leafline.library.data.local.ReadingSessionDao
@@ -105,8 +103,6 @@ class LibraryBackupManagerTest {
         val srcSort = LibrarySortStore(freshPrefs("src_sort"))
         srcSort.save(LibrarySort.AUTHOR)
         srcSort.saveAscending(false)
-        val srcGoals = ReadingGoalStore(freshPrefs("src_goals"))
-        srcGoals.saveGoals(ReadingGoals(dailyMinutes = 40, booksTarget = 20))
         val srcReaderPrefs = ReaderPreferencesStore(freshPrefs("src_reader"))
         srcReaderPrefs.save(
             ReaderSettings(
@@ -157,7 +153,6 @@ class LibraryBackupManagerTest {
             appearanceStore = srcAppearance,
             libraryLayoutStore = srcLayout,
             librarySortStore = srcSort,
-            readingGoalStore = srcGoals,
             readerPreferencesStore = srcReaderPrefs,
             opdsFeedStore = srcOpds
         )
@@ -194,7 +189,6 @@ class LibraryBackupManagerTest {
         val dstAppearance = AppearanceStore(freshPrefs("dst_app"))
         val dstLayout = LibraryLayoutStore(freshPrefs("dst_layout"))
         val dstSort = LibrarySortStore(freshPrefs("dst_sort"))
-        val dstGoals = ReadingGoalStore(freshPrefs("dst_goals"))
         val dstReaderPrefs = ReaderPreferencesStore(freshPrefs("dst_reader"))
         val dstOpds = OpdsFeedStore(freshPrefs("dst_opds"), cipher = TestSecretCipher())
         dstOpds.addCustomFeed(
@@ -215,7 +209,6 @@ class LibraryBackupManagerTest {
             appearanceStore = dstAppearance,
             libraryLayoutStore = dstLayout,
             librarySortStore = dstSort,
-            readingGoalStore = dstGoals,
             readerPreferencesStore = dstReaderPrefs,
             opdsFeedStore = dstOpds
         )
@@ -235,7 +228,6 @@ class LibraryBackupManagerTest {
         assertEquals(LibraryLayout.LIST, dstLayout.load())
         assertEquals(LibrarySort.AUTHOR, dstSort.load())
         assertEquals(false, dstSort.loadAscending(true))
-        assertEquals(ReadingGoals(dailyMinutes = 40, booksTarget = 20), dstGoals.loadGoals())
 
         val restoredReader = dstReaderPrefs.load()
         assertEquals(ReaderTheme.SEPIA, restoredReader.theme)
@@ -321,7 +313,7 @@ class LibraryBackupManagerTest {
                 activeDurationMillis = 10L
             )
         ),
-        preferences = BackupPreferences(dailyGoalMinutes = 45)
+        preferences = BackupPreferences(libraryLayout = "LIST")
     )
 
     private suspend fun insertUnratedBook() {
@@ -344,7 +336,7 @@ class LibraryBackupManagerTest {
 
     private fun managerWith(
         sessions: ReadingSessionDao,
-        goals: ReadingGoalStore,
+        layout: LibraryLayoutStore,
         inTransaction: suspend (suspend () -> Unit) -> Unit = { block -> targetDb.withTransaction { block() } }
     ) = LibraryBackupManager(
         bookDao = targetDb.bookDao(),
@@ -353,31 +345,31 @@ class LibraryBackupManagerTest {
         annotationDao = targetDb.annotationDao(),
         readingSessionDao = sessions,
         inTransaction = inTransaction,
-        readingGoalStore = goals
+        libraryLayoutStore = layout
     )
 
     @Test
     fun `a restore that fails partway changes nothing`() = runTest {
         insertUnratedBook()
-        val goals = ReadingGoalStore(freshPrefs("goals_fail"))
+        val layout = LibraryLayoutStore(freshPrefs("layout_fail"))
         val failing = object : ReadingSessionDao by targetDb.readingSessionDao() {
             override suspend fun getAll(): List<ReadingSessionEntity> = error("disk full")
         }
 
-        val result = runCatching { managerWith(failing, goals).restoreBackup(ratedBackup) }
+        val result = runCatching { managerWith(failing, layout).restoreBackup(ratedBackup) }
 
         assertTrue(result.isFailure)
         assertEquals(null, targetDb.bookDao().getBookByStableId("hash:b")!!.rating)
         assertEquals(null, targetDb.collectionDao().getCollectionByName("Shelf"))
-        assertEquals(ReadingGoals(), goals.loadGoals())
+        assertEquals(LibraryLayout.GRID, layout.load())
     }
 
     @Test
     fun `closing the sheet during a restore does not stop it`() = runTest {
         insertUnratedBook()
-        val goals = ReadingGoalStore(freshPrefs("goals_cancel"))
+        val layout = LibraryLayoutStore(freshPrefs("layout_cancel"))
         lateinit var restore: Job
-        val manager = managerWith(targetDb.readingSessionDao(), goals) { block ->
+        val manager = managerWith(targetDb.readingSessionDao(), layout) { block ->
             restore.cancel()
             targetDb.withTransaction { block() }
         }
@@ -388,6 +380,6 @@ class LibraryBackupManagerTest {
 
         assertEquals(4, targetDb.bookDao().getBookByStableId("hash:b")!!.rating)
         assertEquals(1, targetDb.readingSessionDao().getAll().size)
-        assertEquals(45, goals.loadGoals().dailyMinutes)
+        assertEquals(LibraryLayout.LIST, layout.load())
     }
 }

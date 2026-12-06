@@ -106,8 +106,6 @@ object LibraryBackupSerializer {
         prefs.libraryLayout?.let { obj.put("libraryLayout", it) }
         prefs.librarySort?.let { obj.put("librarySort", it) }
         prefs.librarySortAscending?.let { obj.put("librarySortAscending", it) }
-        prefs.dailyGoalMinutes?.let { obj.put("dailyGoalMinutes", it) }
-        prefs.booksGoalTarget?.let { obj.put("booksGoalTarget", it) }
         if (prefs.opdsFeeds.isNotEmpty()) {
             val feedsArray = JSONArray()
             prefs.opdsFeeds.forEach { feed ->
@@ -333,8 +331,6 @@ object LibraryBackupSerializer {
             libraryLayout = obj.optNullableString("libraryLayout"),
             librarySort = obj.optNullableString("librarySort"),
             librarySortAscending = obj.optNullableBoolean("librarySortAscending"),
-            dailyGoalMinutes = obj.optNullableInt("dailyGoalMinutes"),
-            booksGoalTarget = obj.optNullableInt("booksGoalTarget"),
             opdsFeeds = opdsFeeds,
             readerPreferences = obj.optJSONObject("readerPreferences")?.let(::deserializeReaderPreferences)
         )

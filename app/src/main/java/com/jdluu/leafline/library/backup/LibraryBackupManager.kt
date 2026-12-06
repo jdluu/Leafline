@@ -6,8 +6,6 @@ import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.LibrarySortStore
-import com.jdluu.leafline.library.ReadingGoalStore
-import com.jdluu.leafline.library.ReadingGoals
 import com.jdluu.leafline.library.data.local.AnnotationDao
 import com.jdluu.leafline.library.data.local.AnnotationEntity
 import com.jdluu.leafline.library.data.local.BookCollectionCrossRef
@@ -65,7 +63,6 @@ class LibraryBackupManager(
     private val appearanceStore: AppearanceStore? = null,
     private val libraryLayoutStore: LibraryLayoutStore? = null,
     private val librarySortStore: LibrarySortStore? = null,
-    private val readingGoalStore: ReadingGoalStore? = null,
     private val readerPreferencesStore: ReaderPreferencesStore? = null,
     private val opdsFeedStore: OpdsFeedStore? = null
 ) {
@@ -160,7 +157,6 @@ class LibraryBackupManager(
         if (appearanceStore == null &&
             libraryLayoutStore == null &&
             librarySortStore == null &&
-            readingGoalStore == null &&
             readerPreferencesStore == null &&
             opdsFeedStore == null
         ) {
@@ -168,7 +164,6 @@ class LibraryBackupManager(
         }
 
         val loadedSort = librarySortStore?.load()
-        val loadedGoals = readingGoalStore?.loadGoals()
         val readerPrefs = readerPreferencesStore?.load()?.let { settings ->
             val epub = settings.epub
             ReaderPreferencesBackup(
@@ -221,8 +216,6 @@ class LibraryBackupManager(
             } else {
                 null
             },
-            dailyGoalMinutes = loadedGoals?.dailyMinutes,
-            booksGoalTarget = loadedGoals?.booksTarget,
             opdsFeeds = opdsFeeds,
             readerPreferences = readerPrefs
         )
@@ -482,17 +475,6 @@ class LibraryBackupManager(
                 librarySortStore.saveAscending(ascending)
                 restoredAnyPreference = true
             }
-        }
-
-        if (readingGoalStore != null && (prefs.dailyGoalMinutes != null || prefs.booksGoalTarget != null)) {
-            val current = readingGoalStore.loadGoals()
-            readingGoalStore.saveGoals(
-                ReadingGoals(
-                    dailyMinutes = (prefs.dailyGoalMinutes ?: current.dailyMinutes).coerceAtLeast(1),
-                    booksTarget = (prefs.booksGoalTarget ?: current.booksTarget).coerceAtLeast(1)
-                )
-            )
-            restoredAnyPreference = true
         }
 
         if (opdsFeedStore != null && prefs.opdsFeeds.isNotEmpty()) {
