@@ -141,6 +141,7 @@
     <string name="import_file_empty">The file is empty</string>
     <string name="import_no_epub_found">No EPUB files found</string>
     <string name="import_not_epub">Not an EPUB that Leafline can read</string>
+    <string name="import_drm_protected">Protected by DRM, which Leafline can\'t open</string>
     <string name="import_progress">%1$s (%2$d of %3$d)</string>
     <string name="import_save_failed">Could not be saved on this device</string>
     <string name="import_stage_books">Importing books…</string>
@@ -270,6 +271,7 @@
     <string name="opds_download_failed_generic">Download failed</string>
     <string name="opds_download_no_link">No download URL available</string>
     <string name="opds_download_not_epub">Could not parse downloaded EPUB file</string>
+    <string name="opds_download_drm_protected">This book is protected by DRM, which Leafline can\'t open</string>
     <string name="opds_downloading">Downloading… %1$s%%</string>
     <string name="opds_failed_to_load_catalog">Failed to load catalog</string>
     <string name="opds_feed_books">Books (%1$s)</string>
@@ -325,6 +327,7 @@
     <string name="reader_current_section">Current chapter</string>
     <string name="reader_epub_not_found">EPUB file not found</string>
     <string name="reader_epub_open_failed">Failed to open EPUB: %1$s</string>
+    <string name="reader_drm_protected">This book is protected by DRM, which Leafline can\'t open.</string>
     <string name="reader_expand_section">Expand %1$s</string>
     <string name="reader_fallback_title">Reading</string>
     <string name="reader_finish_read_next">Finish, read next</string>

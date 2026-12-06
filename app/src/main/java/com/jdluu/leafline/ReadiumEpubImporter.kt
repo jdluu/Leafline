@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.services.isRestricted
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
@@ -48,6 +49,10 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
             val publication = publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
                 return@withContext null
             }
+            if (publication.isRestricted) {
+                runCatching { publication.close() }
+                throw DrmProtectedEpubException()
+            }
             try {
                 val book = BookMetadataMapper.map(
                     metadata = publication.metadata,
@@ -68,6 +73,8 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
                 runCatching { publication.close() }
             }
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: DrmProtectedEpubException) {
             throw e
         } catch (_: Exception) {
             null

@@ -104,5 +104,5 @@ sealed interface DownloadStatus {
 }
 
 /** Why a catalog download did not reach the library. The catalog screen puts it into words. */
-enum class DownloadFailure { NO_LINK, NOT_EPUB, FAILED
+enum class DownloadFailure { NO_LINK, NOT_EPUB, DRM_PROTECTED, FAILED
 }
