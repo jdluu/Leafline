@@ -408,7 +408,12 @@ private fun OpdsBookTile(
                 DownloadStatus.Idle -> {
                     if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {
                         // Every card has this button, so TalkBack names the book it gets.
-                        val getLabel = stringResource(R.string.opds_feed_get_epub_for, book.title)
+                        // The author too: catalogs often hold several books with one title.
+                        val getLabel = if (book.author.isNullOrBlank()) {
+                            stringResource(R.string.opds_feed_get_epub_for, book.title)
+                        } else {
+                            stringResource(R.string.opds_feed_get_epub_for_by, book.title, book.author)
+                        }
                         OutlinedButton(
                             onClick = onDownloadClick,
                             modifier = Modifier
