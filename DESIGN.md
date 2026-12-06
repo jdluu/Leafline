@@ -277,14 +277,13 @@ These are non-negotiable, same as the quality bar for the app:
   setting that needs a form stays collapsed behind its row until opened. Rows do
   not end in filled buttons: one emphasized button per screen would outrank
   every other decision sharing the screen.
-- Theme previews. The appearance choice is a miniature page drawn in each
-  scheme's own surface, on-surface, and primary tones: three text rules and one
-  accent mark, geometry only and no lettering, so a large system font scale
-  cannot distort or clip it. The system-following option is a full-width row
-  rather than a tile, because it inherits the device's scheme instead of owning
-  fixed colors. Selection pairs a 2dp primary outline with a check mark beside
-  the name; an unselected tile keeps a 1dp outline edge so a dark preview stays
-  distinguishable from the page behind it.
+- Theme choice. The app scheme is a radio list, one row per scheme with its
+  name and a one-line summary, the way the phone's own settings offer it. A
+  small page swatch ends each row, the scheme's surface with a primary rule
+  across it and a 1dp outline edge; square corners keep it from reading as a
+  second radio button, and Dark and OLED stay distinguishable without a
+  preview card. The system-following option heads the list and shows the
+  scheme in use right now.
 
 ## Anti-patterns
 
