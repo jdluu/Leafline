@@ -387,16 +387,24 @@ fun tapZoneAction(zone: TapZone, config: TapZoneConfig): TapZoneAction {
  * [TapZoneAction.NONE] leaves such taps unconsumed so the navigator webview
  * keeps default handling; vertical pan gestures remain the way to move through
  * the content. Menu toggles and none keep working unchanged.
+ *
+ * In a right-to-left publication the next page lies to the left, the way a swipe
+ * already turns it, so [rightToLeft] swaps the two page turns.
  */
 fun effectiveTapZoneAction(
     zone: TapZone,
     config: TapZoneConfig,
-    scrollModeOn: Boolean
+    scrollModeOn: Boolean,
+    rightToLeft: Boolean = false
 ): TapZoneAction {
     val action = tapZoneAction(zone, config)
-    if (!scrollModeOn) return action
     return when (action) {
-        TapZoneAction.PREVIOUS_PAGE, TapZoneAction.NEXT_PAGE -> TapZoneAction.NONE
+        TapZoneAction.PREVIOUS_PAGE, TapZoneAction.NEXT_PAGE -> when {
+            scrollModeOn -> TapZoneAction.NONE
+            !rightToLeft -> action
+            action == TapZoneAction.NEXT_PAGE -> TapZoneAction.PREVIOUS_PAGE
+            else -> TapZoneAction.NEXT_PAGE
+        }
         else -> action
     }
 }

@@ -27,22 +27,27 @@ object HardwareKeyNavigator {
      * @param volumeKeyNavigation Whether volume rocker buttons should be used for page turning.
      * @param invertVolumeKeys When true, volume up advances forward and volume down goes backward.
      * @param isTtsSpeaking When true, volume keys are reserved for audio level adjustments.
+     * @param rightToLeft When true, the left arrow turns forward, matching where the next page lies.
      */
     fun resolveDirection(
         keyCode: Int,
         volumeKeyNavigation: Boolean = true,
         invertVolumeKeys: Boolean = false,
-        isTtsSpeaking: Boolean = false
+        isTtsSpeaking: Boolean = false,
+        rightToLeft: Boolean = false
     ): PageNavigationDirection? {
+        val leftArrow = if (rightToLeft) PageNavigationDirection.FORWARD else PageNavigationDirection.BACKWARD
+        val rightArrow = if (rightToLeft) PageNavigationDirection.BACKWARD else PageNavigationDirection.FORWARD
         // Dedicated page turn keys and remotes (always active in paginated mode)
         when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> return leftArrow
+            KeyEvent.KEYCODE_DPAD_RIGHT -> return rightArrow
+
             KeyEvent.KEYCODE_PAGE_DOWN,
-            KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_BUTTON_R1 -> return PageNavigationDirection.FORWARD
 
             KeyEvent.KEYCODE_PAGE_UP,
-            KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_BUTTON_L1 -> return PageNavigationDirection.BACKWARD
         }

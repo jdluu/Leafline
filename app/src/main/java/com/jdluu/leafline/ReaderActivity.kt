@@ -1143,7 +1143,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 keyCode = keyCode,
                 volumeKeyNavigation = settings.volumeKeyNavigation,
                 invertVolumeKeys = settings.invertVolumeKeys,
-                isTtsSpeaking = isTtsSpeaking
+                isTtsSpeaking = isTtsSpeaking,
+                rightToLeft = tapZoneHandler.isRightToLeft()
             )
 
             if (direction != null) {
