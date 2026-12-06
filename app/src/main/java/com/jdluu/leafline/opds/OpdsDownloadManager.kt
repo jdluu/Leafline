@@ -90,7 +90,7 @@ class OpdsDownloadManager(
                     }
                 },
                 onFailure = { error ->
-                    val failure = DownloadStatus.Error(DownloadFailure.FAILED, error.message)
+                    val failure = DownloadStatus.Error(DownloadFailure.FAILED, opdsFailureMessage(error))
                     _downloadStatuses.value = _downloadStatuses.value + (book.id to failure)
                     onError(failure)
                 }

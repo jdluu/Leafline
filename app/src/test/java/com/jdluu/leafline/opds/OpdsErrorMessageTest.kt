@@ -77,4 +77,42 @@ class OpdsErrorMessageTest {
         assertEquals("Download failed: Catalog not found", detail)
         assertEquals("HTTP 404", code)
     }
+
+    @Test
+    fun `an unknown host is named in plain words, not the exception text`() {
+        val message = opdsFailureMessage(
+            java.net.UnknownHostException("Unable to resolve host \"x.invalid\": No address associated with hostname")
+        )
+        assertEquals("Couldn't find this server. Check the address and your connection.", message)
+    }
+
+    @Test
+    fun `a timeout asks the reader to try again`() {
+        val message = opdsFailureMessage(java.net.SocketTimeoutException("timeout"))
+        assertTrue(message!!.contains("too long", ignoreCase = true))
+    }
+
+    @Test
+    fun `a refused connection points at the server being unreachable`() {
+        val message = opdsFailureMessage(java.net.ConnectException("Failed to connect to /192.168.1.5:8083"))
+        assertTrue(message!!.startsWith("Couldn't reach the server"))
+    }
+
+    @Test
+    fun `an untrusted certificate says why Leafline did not connect`() {
+        val message = opdsFailureMessage(javax.net.ssl.SSLHandshakeException("PKIX path building failed"))
+        assertTrue(message!!.contains("certificate", ignoreCase = true))
+    }
+
+    @Test
+    fun `a wrapped network failure is still recognized`() {
+        val wrapped = java.io.IOException("call failed", java.net.UnknownHostException("x"))
+        assertTrue(opdsFailureMessage(wrapped)!!.startsWith("Couldn't find this server"))
+    }
+
+    @Test
+    fun `an HTTP message is passed through unchanged`() {
+        val http = opdsHttpErrorMessage(404, "")
+        assertEquals(http, opdsFailureMessage(IllegalStateException(http)))
+    }
 }

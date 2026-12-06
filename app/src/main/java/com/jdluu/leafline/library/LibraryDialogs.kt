@@ -2,6 +2,7 @@ package com.jdluu.leafline.library
 
 import androidx.compose.ui.platform.LocalResources
 import com.jdluu.leafline.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,8 +80,10 @@ internal fun BatchDeleteBooksDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.library_delete_books)) },
-        text = { Text(stringResource(R.string.library_remove_books_from_your_library_this, selectedCount.toString())) },
+        title = {
+            Text(stringResource(if (selectedCount == 1) R.string.library_delete_book else R.string.library_delete_books))
+        },
+        text = { Text(pluralStringResource(R.plurals.library_remove_books_confirm, selectedCount, selectedCount)) },
         confirmButton = {
             TextButton(onClick = onConfirmDelete) {
                 Text(stringResource(R.string.library_delete), color = MaterialTheme.colorScheme.error)

@@ -386,7 +386,7 @@ private fun RescanSummaryRow(
                 text = if (total == 0 && failureCount == 0) {
                     stringResource(R.string.library_no_epubs_found_to_rescan)
                 } else {
-                    stringResource(R.string.library_rescan_complete_file_s, total.toString())
+                    pluralStringResource(R.plurals.library_rescan_complete_files, total, total)
                 },
                 style = MaterialTheme.typography.titleSmall
             )
@@ -397,7 +397,7 @@ private fun RescanSummaryRow(
                         if (totals.updated > 0) add(stringResource(R.string.rescan_updated, totals.updated))
                         if (totals.skipped > 0) add(stringResource(R.string.rescan_unchanged, totals.skipped))
                         if (totals.failedFiles > 0) add(stringResource(R.string.rescan_failed, totals.failedFiles))
-                        if (failureCount > 0) add(stringResource(R.string.library_folder_s_unreachable, failureCount.toString()))
+                        if (failureCount > 0) add(pluralStringResource(R.plurals.library_folders_unreachable, failureCount, failureCount))
                     }.joinToString(stringResource(R.string.list_separator)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
