@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.library.data.BookTextSettings
+
 data class BookBackup(
     val stableId: String,
     val title: String,
@@ -13,7 +15,9 @@ data class BookBackup(
     val lastReadAtEpochMillis: Long? = null,
     val series: String? = null,
     val seriesIndex: Float? = null,
-    val koreaderHash: String? = null
+    val koreaderHash: String? = null,
+    /** The book's own text settings; absent when it follows the shared ones or in older backups. */
+    val textSettings: BookTextSettings? = null
 )
 
 data class CollectionBackup(

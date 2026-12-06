@@ -10,6 +10,8 @@ import com.jdluu.leafline.library.data.local.AnnotationDao
 import com.jdluu.leafline.library.data.local.AnnotationEntity
 import com.jdluu.leafline.library.data.local.BookCollectionCrossRef
 import com.jdluu.leafline.library.data.local.BookDao
+import com.jdluu.leafline.library.data.local.BookTextSettingsDao
+import com.jdluu.leafline.library.data.local.BookTextSettingsEntity
 import com.jdluu.leafline.library.data.local.BookmarkDao
 import com.jdluu.leafline.library.data.local.BookmarkEntity
 import com.jdluu.leafline.library.data.local.CollectionDao
@@ -64,7 +66,9 @@ class LibraryBackupManager(
     private val libraryLayoutStore: LibraryLayoutStore? = null,
     private val librarySortStore: LibrarySortStore? = null,
     private val readerPreferencesStore: ReaderPreferencesStore? = null,
-    private val opdsFeedStore: OpdsFeedStore? = null
+    private val opdsFeedStore: OpdsFeedStore? = null,
+    /** Books' own text settings; null means none are exported or restored. */
+    private val bookTextSettingsDao: BookTextSettingsDao? = null
 ) {
 
     suspend fun createBackup(): LibraryBackup = withContext(Dispatchers.IO) {
@@ -94,6 +98,10 @@ class LibraryBackupManager(
             )
         }
 
+        val textSettings = bookTextSettingsDao?.getAll()
+            ?.associate { it.bookStableId to it.toDomain() }
+            .orEmpty()
+
         val books = allBooks.map { entity ->
             BookBackup(
                 stableId = entity.stableId,
@@ -105,7 +113,8 @@ class LibraryBackupManager(
                 lastReadAtEpochMillis = entity.lastReadAtEpochMillis,
                 series = entity.series,
                 seriesIndex = entity.seriesIndex,
-                koreaderHash = entity.koreaderHash
+                koreaderHash = entity.koreaderHash,
+                textSettings = textSettings[entity.stableId]
             )
         }
 
@@ -316,6 +325,13 @@ class LibraryBackupManager(
                 }
                 if (restoredSeries != localBook.series || restoredSeriesIndex != localBook.seriesIndex) {
                     bookDao.setSeries(localBook.stableId, restoredSeries, restoredSeriesIndex)
+                }
+
+                // Restore the book's own text settings unless it already has some here.
+                if (bookTextSettingsDao != null && backupBook.textSettings != null &&
+                    bookTextSettingsDao.get(localBook.stableId) == null
+                ) {
+                    bookTextSettingsDao.upsert(BookTextSettingsEntity.from(localBook.stableId, backupBook.textSettings))
                 }
             }
         }

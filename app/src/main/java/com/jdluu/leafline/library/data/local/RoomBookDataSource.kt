@@ -77,6 +77,7 @@ class RoomBookDataSource(
             database.annotationDao().deleteForBook(stableId)
             database.collectionDao().removeBookFromAllCollections(stableId)
             database.readingSessionDao().deleteForBook(stableId)
+            database.bookTextSettingsDao().deleteForBook(stableId)
             database.bookDao().delete(stableId)
         }
     }

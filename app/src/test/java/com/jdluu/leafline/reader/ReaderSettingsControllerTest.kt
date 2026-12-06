@@ -1,11 +1,15 @@
 package com.jdluu.leafline.reader
 
 import app.cash.turbine.test
+import com.jdluu.leafline.library.data.BookTextSettings
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
 
 /**
@@ -24,6 +28,7 @@ class ReaderSettingsControllerTest {
         val orientationValues = mutableListOf<ReaderOrientation>()
         val themeBackgroundValues = mutableListOf<ReaderTheme?>()
         val persisted = mutableListOf<ReaderSettings>()
+        val bookText = mutableListOf<BookTextSettings?>()
         val controller = ReaderSettingsController(
             initialSettings = initial,
             submitToNavigator = { submitted += it; ordering += "navigator" },
@@ -31,7 +36,8 @@ class ReaderSettingsControllerTest {
             applyKeepScreenOn = { keepScreenOnValues += it; ordering += "keepScreenOn" },
             applyOrientation = { orientationValues += it; ordering += "orientation" },
             applyThemeBackground = { themeBackgroundValues += it; ordering += "themeBackground" },
-            save = { persisted += it; ordering += "save" }
+            save = { persisted += it; ordering += "save" },
+            saveBookText = { bookText += it; ordering += "bookText" }
         )
     }
 
@@ -111,6 +117,80 @@ class ReaderSettingsControllerTest {
     }
 
 
+
+    @Test
+    fun `a book with its own text settings opens with them and saves nothing`() {
+        val harness = Harness(initial = ReaderSettings(epub = EpubPreferences(fontSize = 1.0)))
+
+        harness.controller.useBookText(BookTextSettings(fontSize = 1.6))
+
+        assertTrue(harness.controller.bookTextActive.value)
+        assertEquals(1.6, harness.controller.settings.value.epub.fontSize!!, 0.0)
+        assertEquals(1.6, harness.submitted.single().epub.fontSize!!, 0.0)
+        assertTrue(harness.persisted.isEmpty())
+        assertTrue(harness.bookText.isEmpty())
+    }
+
+    @Test
+    fun `a book without its own settings keeps the shared ones`() {
+        val harness = Harness()
+
+        harness.controller.useBookText(null)
+
+        assertFalse(harness.controller.bookTextActive.value)
+        assertTrue(harness.submitted.isEmpty())
+    }
+
+    @Test
+    fun `text changes to a book with its own settings leave the shared text alone`() {
+        val shared = ReaderSettings(epub = EpubPreferences(fontSize = 1.0))
+        val harness = Harness(initial = shared)
+        harness.controller.useBookText(BookTextSettings(fontSize = 1.6))
+
+        val current = harness.controller.settings.value
+        harness.controller.submit(current.copy(theme = ReaderTheme.DARK, epub = current.epub.copy(fontSize = 1.8)))
+
+        assertEquals(1.8, harness.bookText.single()!!.fontSize!!, 0.0)
+        val saved = harness.persisted.single()
+        assertEquals(1.0, saved.epub.fontSize!!, 0.0)
+        assertEquals(ReaderTheme.DARK, saved.theme)
+    }
+
+    @Test
+    fun `keeping settings for this book saves the current text for it`() {
+        val harness = Harness(initial = ReaderSettings(epub = EpubPreferences(fontSize = 1.2)))
+
+        harness.controller.setBookTextActive(true)
+
+        assertTrue(harness.controller.bookTextActive.value)
+        assertEquals(BookTextSettings(fontSize = 1.2), harness.bookText.single())
+        assertTrue(harness.persisted.isEmpty())
+    }
+
+    @Test
+    fun `handing the book back forgets its settings and restores the shared text`() {
+        val harness = Harness(initial = ReaderSettings(epub = EpubPreferences(fontSize = 1.0)))
+        harness.controller.useBookText(BookTextSettings(fontSize = 1.6))
+
+        harness.controller.setBookTextActive(false)
+
+        assertFalse(harness.controller.bookTextActive.value)
+        assertEquals(listOf(null as BookTextSettings?), harness.bookText)
+        assertEquals(1.0, harness.controller.settings.value.epub.fontSize!!, 0.0)
+        assertEquals(1.0, harness.submitted.last().epub.fontSize!!, 0.0)
+    }
+
+    @Test
+    fun `brightness changes while a book has its own text save the shared text`() {
+        val harness = Harness(initial = ReaderSettings(epub = EpubPreferences(fontSize = 1.0)))
+        harness.controller.useBookText(BookTextSettings(fontSize = 1.6))
+
+        harness.controller.submitBrightness(0.5f)
+
+        val saved = harness.persisted.single()
+        assertEquals(1.0, saved.epub.fontSize!!, 0.0)
+        assertEquals(0.5f, saved.brightness!!)
+    }
 
     @Test
     fun `cycleMinimalHudMode cycles sequentially through all modes`() {

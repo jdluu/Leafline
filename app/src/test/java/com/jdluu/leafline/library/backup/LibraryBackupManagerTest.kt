@@ -10,7 +10,9 @@ import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.LibrarySortStore
+import com.jdluu.leafline.library.data.BookTextSettings
 import com.jdluu.leafline.library.data.local.BookEntity
+import com.jdluu.leafline.library.data.local.BookTextSettingsEntity
 import com.jdluu.leafline.library.data.local.CollectionEntity
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
 import com.jdluu.leafline.library.data.local.ReadingSessionDao
@@ -345,8 +347,30 @@ class LibraryBackupManagerTest {
         annotationDao = targetDb.annotationDao(),
         readingSessionDao = sessions,
         inTransaction = inTransaction,
-        libraryLayoutStore = layout
+        libraryLayoutStore = layout,
+        bookTextSettingsDao = targetDb.bookTextSettingsDao()
     )
+
+    @Test
+    fun `a book's own text settings travel through a backup and never replace local ones`() = runTest {
+        insertUnratedBook()
+        val text = BookTextSettings(fontFamily = "serif", fontSize = 1.4, scroll = true, columnCount = "ONE")
+        targetDb.bookTextSettingsDao().upsert(BookTextSettingsEntity.from("hash:b", text))
+        val manager = managerWith(targetDb.readingSessionDao(), LibraryLayoutStore(freshPrefs("layout_text")))
+
+        val json = ByteArrayOutputStream().also { manager.exportBackup(it) }.toString(Charsets.UTF_8.name())
+        val parsed = LibraryBackupSerializer.deserialize(json)
+        assertEquals(text, parsed.books.single().textSettings)
+
+        targetDb.bookTextSettingsDao().deleteForBook("hash:b")
+        manager.restoreBackup(parsed)
+        assertEquals(text, targetDb.bookTextSettingsDao().get("hash:b")!!.toDomain())
+
+        val local = BookTextSettings(fontSize = 0.8)
+        targetDb.bookTextSettingsDao().upsert(BookTextSettingsEntity.from("hash:b", local))
+        manager.restoreBackup(parsed)
+        assertEquals(local, targetDb.bookTextSettingsDao().get("hash:b")!!.toDomain())
+    }
 
     @Test
     fun `tags in an older backup are restored as collections`() = runTest {

@@ -17,6 +17,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 
 - EPUB 2 and 3, as pages or as a continuous scroll, with right-to-left and vertical Japanese text.
 - Type size, line height, margins, columns, and hyphenation. OpenDyslexic, Accessible DfA, and iA Writer Duospace are available, or you can import a font file.
+- Give one book its own font, size, spacing, and layout with This book only. Every other book keeps your usual settings.
 - Light, Sepia, Dark, and E-Ink pages, or Auto to follow the app's theme.
 - Read full screen, without the status and navigation bars, if you turn it on.
 - Turn pages with edge taps, volume keys, a keyboard, or a gamepad. You choose what each tap zone does. In right-to-left books, the left edge and the left arrow turn forward.

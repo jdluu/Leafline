@@ -90,7 +90,9 @@ internal fun ReaderSettingsSheet(
     onBrightnessReset: () -> Unit = {},
     customFonts: List<CustomFont> = emptyList(),
     onImportFont: () -> Unit = {},
-    onDeleteFont: (CustomFont) -> Unit = {}
+    onDeleteFont: (CustomFont) -> Unit = {},
+    bookTextActive: Boolean = false,
+    onBookTextActiveChange: ((Boolean) -> Unit)? = null
 ) {
     val stringRes = LocalResources.current
     val preferences = settings.epub
@@ -146,6 +148,9 @@ internal fun ReaderSettingsSheet(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
+            if (onBookTextActiveChange != null && tab != ReaderSettingsTab.CONTROLS) {
+                BookTextOnlyRow(bookTextActive, onBookTextActiveChange)
+            }
             if (tab == ReaderSettingsTab.TEXT) {
 
             Text(stringResource(R.string.reader_settings_theme), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
@@ -872,6 +877,38 @@ internal fun ReaderSettingsSheet(
 }
 
 /** The reader settings sheet's sections, by what they change. */
+/**
+ * Keeps the text and layout settings for the open book alone. Theme, brightness,
+ * and controls stay shared, so the row shows only on the tabs it governs.
+ */
+@Composable
+private fun BookTextOnlyRow(active: Boolean, onActiveChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .toggleable(value = active, role = Role.Switch, onValueChange = onActiveChange)
+    ) {
+        Text(
+            stringResource(R.string.reader_settings_this_book_only),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(checked = active, onCheckedChange = null)
+    }
+    Text(
+        text = if (active) {
+            stringResource(R.string.reader_settings_this_book_only_on)
+        } else {
+            stringResource(R.string.reader_settings_this_book_only_off)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, bottom = Spacing.sm)
+    )
+}
+
 internal enum class ReaderSettingsTab(@StringRes val label: Int) {
     TEXT(R.string.reader_settings_tab_text),
     LAYOUT(R.string.reader_settings_tab_layout),
