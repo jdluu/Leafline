@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.rescan.RescanTargetFile
@@ -18,7 +19,7 @@ sealed interface SafStageResult {
 }
 
 /** Why a picked file could not join the library. The library screen puts it into words. */
-enum class StageFailure { COPY_FAILED, CANNOT_OPEN, EMPTY, NOT_EPUB, SAVE_FAILED, IMPORT_FAILED }
+enum class StageFailure { COPY_FAILED, CANNOT_OPEN, EMPTY, NOT_EPUB, DRM_PROTECTED, SAVE_FAILED, IMPORT_FAILED }
 
 /**
  * Stages a SAF-selected EPUB stream into a temporary file, hashes and parses it,
@@ -88,6 +89,9 @@ object SafEpubStager {
         } catch (e: CancellationException) {
             staged.delete()
             throw e
+        } catch (_: DrmProtectedEpubException) {
+            staged.delete()
+            SafStageResult.Failed(displayName, StageFailure.DRM_PROTECTED)
         } catch (e: Exception) {
             staged.delete()
             SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, e.message)
