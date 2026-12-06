@@ -80,10 +80,10 @@ object BookMetadataMapper {
     }
 
     /**
-     * A book whose metadata has no title takes the name of the file it was imported
-     * from: "my_family_recipes.epub" tells a reader far more than "Untitled". Import
-     * stages every file under a temporary name, so the importer cannot see the real
-     * one; callers that know it apply it here.
+     * A book whose metadata has no title takes the name it arrived under: the picked
+     * file's name ("my_family_recipes.epub" tells a reader far more than "Untitled"),
+     * or the catalog entry's title for a download. Import stages every file under a
+     * temporary name, so the importer cannot see either; callers that know it apply it here.
      */
     fun withFileNameTitle(book: LibraryBook, fileName: String): LibraryBook {
         if (book.title != UNTITLED) return book
