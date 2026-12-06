@@ -154,7 +154,11 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                     SyncStatus(stringRes.getString(R.string.sync_auth_failed), success = false)
                 }
             } catch (e: Exception) {
-                SyncStatus(stringRes.getString(R.string.sync_unreachable, e.message.orEmpty()), success = false)
+                SyncStatus(
+                    com.jdluu.leafline.knownNetworkFailure(e)
+                        ?: stringRes.getString(R.string.sync_unreachable, e.message.orEmpty()),
+                    success = false
+                )
             }
             testing = false
         }
