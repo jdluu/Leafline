@@ -34,28 +34,11 @@ internal fun opdsHttpErrorMessage(
 }
 
 /**
- * The sentence a reader sees when a catalog request fails. Network failures arrive as
- * Java exceptions whose own text ("Unable to resolve host ...: No address associated
- * with hostname") is meant for a log, so the common ones are named in plain words.
- * Anything else, including the HTTP messages above, keeps its own text.
+ * The sentence a reader sees when a catalog request fails: a common network failure
+ * in plain words, or else the error's own text, which for HTTP errors is written above.
  */
-internal fun opdsFailureMessage(error: Throwable): String? {
-    var cause: Throwable? = error
-    while (cause != null) {
-        when (cause) {
-            is java.net.UnknownHostException ->
-                return "Couldn't find this server. Check the address and your connection."
-            is java.net.SocketTimeoutException ->
-                return "The server took too long to answer. Try again."
-            is java.net.ConnectException, is java.net.NoRouteToHostException ->
-                return "Couldn't reach the server. Check that it's running and that this phone can reach it."
-            is javax.net.ssl.SSLHandshakeException, is javax.net.ssl.SSLPeerUnverifiedException ->
-                return "The server's security certificate isn't trusted, so Leafline didn't connect."
-        }
-        cause = cause.cause?.takeIf { it !== cause }
-    }
-    return error.message
-}
+internal fun opdsFailureMessage(error: Throwable): String? =
+    com.jdluu.leafline.knownNetworkFailure(error) ?: error.message
 
 /**
  * Splits the trailing "(HTTP nnn)" off a message. The code is real information for a
