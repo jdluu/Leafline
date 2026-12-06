@@ -441,6 +441,7 @@
     <string name="reader_settings_reduce_motion">Reduce motion</string>
     <string name="reader_settings_right_zone">Right zone</string>
     <string name="reader_settings_screen_orientation">Screen orientation</string>
+    <string name="reader_settings_fixed_layout_note">This book has a fixed layout. Its pages keep the publisher\'s fonts, spacing, and margins, so only the theme around the page and the brightness change here.</string>
     <string name="reader_settings_this_book_only">This book only</string>
     <string name="reader_settings_this_book_only_on">Font, size, spacing, margins, and layout changes stay with this book. Theme and brightness are shared.</string>
     <string name="reader_settings_this_book_only_off">Changes apply to every book that has no settings of its own.</string>
