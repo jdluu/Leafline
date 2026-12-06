@@ -88,8 +88,4 @@ class RoomBookDataSource(
     override suspend fun setRating(stableId: String, rating: Int?) {
         database.bookDao().setRating(stableId, rating)
     }
-
-    override suspend fun setTags(stableId: String, tags: List<String>) {
-        database.bookDao().setTags(stableId, tags)
-    }
 }

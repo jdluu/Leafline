@@ -26,14 +26,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -41,7 +39,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -89,7 +86,6 @@ internal fun BookDetailSheet(
     book: LibraryBook,
     collections: List<Collection>,
     bookCollectionIds: Set<Long>,
-    availableTags: List<String> = emptyList(),
     nextInSeries: LibraryBook? = null,
     onSelectBook: ((LibraryBook) -> Unit)? = null,
     onOpenNextInSeries: ((LibraryBook) -> Unit)? = null,
@@ -97,8 +93,7 @@ internal fun BookDetailSheet(
     onDelete: () -> Unit,
     onSetReadingStatus: (ReadingStatus) -> Unit,
     onSetRating: (Int?) -> Unit,
-    onAddTag: (String) -> Unit,
-    onRemoveTag: (String) -> Unit,
+    onAddToNewCollection: (String) -> Unit,
     onAddToCollection: (Long) -> Unit,
     onRemoveFromCollection: (Long) -> Unit,
     onOpen: () -> Unit,
@@ -109,7 +104,6 @@ internal fun BookDetailSheet(
 ) {
     var optimisticStatus by remember(book.stableId, book.readingStatus) { mutableStateOf(book.readingStatus) }
     var optimisticRating by remember(book.stableId, book.rating) { mutableStateOf(book.rating) }
-    var optimisticTags by remember(book.stableId, book.tags) { mutableStateOf(book.tags) }
     var optimisticCollectionIds by remember(book.stableId, bookCollectionIds) { mutableStateOf(bookCollectionIds) }
     var optimisticTitle by remember(book.stableId, book.title) { mutableStateOf(book.title) }
     var optimisticAuthors by remember(book.stableId, book.authors) { mutableStateOf(book.authors) }
@@ -492,117 +486,60 @@ internal fun BookDetailSheet(
 
             Spacer(Modifier.height(Spacing.sm))
 
-            // Tags
-            Text(stringResource(R.string.book_detail_tags), style = MaterialTheme.typography.titleSmall)
+            // Collections: the book's groupings, plus a field to start a new one.
+            Text(stringResource(R.string.book_detail_collections), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(Spacing.xs))
-
-            if (optimisticTags.isNotEmpty()) {
+            if (collections.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    optimisticTags.forEach { tag ->
-                        InputChip(
-                            selected = true,
+                    collections.forEach { collection ->
+                        val isMember = collection.id in optimisticCollectionIds
+                        FilterChip(
+                            selected = isMember,
                             onClick = {
-                                optimisticTags = optimisticTags - tag
-                                onRemoveTag(tag)
+                                optimisticCollectionIds = if (isMember) {
+                                    optimisticCollectionIds - collection.id
+                                } else {
+                                    optimisticCollectionIds + collection.id
+                                }
+                                if (isMember) onRemoveFromCollection(collection.id)
+                                else onAddToCollection(collection.id)
                             },
-                            label = { Text("#$tag") },
-                            trailingIcon = {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.book_detail_remove_tag, tag.toString()),
-                                    modifier = Modifier.size(16.dp) // touch-target-ok: decorative chip icon
-                                )
-                            }
+                            label = { Text(collection.name) }
                         )
                     }
                 }
                 Spacer(Modifier.height(Spacing.xs))
             }
 
-            var newTagInput by remember { mutableStateOf("") }
+            var newCollectionInput by remember { mutableStateOf("") }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 LeaflineTextField(
-                    value = newTagInput,
-                    onValueChange = { newTagInput = it },
-                    placeholder = stringResource(R.string.book_detail_add_a_tag),
+                    value = newCollectionInput,
+                    onValueChange = { newCollectionInput = it },
+                    placeholder = stringResource(R.string.book_detail_new_collection),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(Spacing.xs))
                 IconButton(
                     onClick = {
-                        val trimmed = newTagInput.trim()
-                        if (trimmed.isNotEmpty() && !optimisticTags.any { it.equals(trimmed, ignoreCase = true) }) {
-                            optimisticTags = optimisticTags + trimmed
-                            onAddTag(trimmed)
-                            newTagInput = ""
+                        val trimmed = newCollectionInput.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onAddToNewCollection(trimmed)
+                            newCollectionInput = ""
                         }
                     },
-                    enabled = newTagInput.isNotBlank(),
+                    enabled = newCollectionInput.isNotBlank(),
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.book_detail_add_tag))
-                }
-            }
-
-            val unassignedLibraryTags = availableTags.filterNot { tag ->
-                optimisticTags.any { it.equals(tag, ignoreCase = true) }
-            }
-            if (unassignedLibraryTags.isNotEmpty()) {
-                Spacer(Modifier.height(Spacing.xs))
-                Text(
-                    stringResource(R.string.book_detail_suggested),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                ) {
-                    unassignedLibraryTags.take(8).forEach { tag ->
-                        AssistChip(
-                            onClick = {
-                                optimisticTags = optimisticTags + tag
-                                onAddTag(tag)
-                            },
-                            label = { Text("+$tag") }
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(Spacing.sm))
-
-            // Collection management
-            if (collections.isNotEmpty()) {
-                Text(stringResource(R.string.book_detail_collections), style = MaterialTheme.typography.labelMedium)
-                Spacer(Modifier.height(4.dp))
-                collections.forEach { collection ->
-                    val isMember = collection.id in optimisticCollectionIds
-                    FilterChip(
-                        selected = isMember,
-                        onClick = {
-                            optimisticCollectionIds = if (isMember) {
-                                optimisticCollectionIds - collection.id
-                            } else {
-                                optimisticCollectionIds + collection.id
-                            }
-                            if (isMember) onRemoveFromCollection(collection.id)
-                            else onAddToCollection(collection.id)
-                        },
-                        label = { Text(collection.name) },
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    )
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.book_detail_add_to_new_collection))
                 }
             }
 

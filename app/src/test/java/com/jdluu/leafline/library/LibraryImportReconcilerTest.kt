@@ -49,7 +49,6 @@ class LibraryImportReconcilerTest {
                 lastReadAtEpochMillis = 42L,
                 readingStatus = ReadingStatus.READING,
                 rating = 4,
-                tags = listOf("austen"),
                 series = "Novels"
             )
         )
@@ -60,7 +59,6 @@ class LibraryImportReconcilerTest {
         assertEquals("{\"href\":\"ch3\"}", stored.lastLocatorJson)
         assertEquals(ReadingStatus.READING, stored.readingStatus)
         assertEquals(4, stored.rating)
-        assertEquals(listOf("austen"), stored.tags)
         assertEquals("Novels", stored.series)
         assertEquals("/files/a_1700000000.epub", stored.filePath)
         assertEquals(1, repository.getAllBooks().first().size)
@@ -85,7 +83,7 @@ class LibraryImportReconcilerTest {
     @Test
     fun reimportKeepsDetailsTheReaderEdited() = runTest {
         repository.addBook(
-            imported("urn:a", "h1", "/files/a.epub").copy(title = "My title", authors = listOf("Me"), tags = listOf("t"))
+            imported("urn:a", "h1", "/files/a.epub").copy(title = "My title", authors = listOf("Me"))
         )
 
         reconciler.addOrReconcile(imported("urn:a", "h1", "/files/b.epub"))
@@ -93,7 +91,6 @@ class LibraryImportReconcilerTest {
 
         assertEquals("My title", stored.title)
         assertEquals(listOf("Me"), stored.authors)
-        assertEquals(listOf("t"), stored.tags)
     }
 
     @Test

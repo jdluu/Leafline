@@ -389,7 +389,58 @@ class LeaflineDatabaseMigrationTest {
     }
 
     @Test
-    fun fullMigrationChain1To12_preservesDataAndPassesRoomSchemaValidation() = runTest {
+    fun migration12To13_turnsTagsIntoCollections() {
+        val db = createRawDatabase(12) { db ->
+            db.execSQL(
+                "CREATE TABLE books (" +
+                    "stableId TEXT NOT NULL PRIMARY KEY, " +
+                    "tags TEXT NOT NULL DEFAULT '[]')"
+            )
+            db.execSQL(
+                "CREATE TABLE collections (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT NOT NULL, " +
+                    "createdAtEpochMillis INTEGER NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE TABLE book_collection_cross_ref (" +
+                    "collectionId INTEGER NOT NULL, " +
+                    "bookStableId TEXT NOT NULL, " +
+                    "PRIMARY KEY(collectionId, bookStableId))"
+            )
+            db.execSQL("INSERT INTO collections (name, createdAtEpochMillis) VALUES ('Favorites', 1)")
+            db.execSQL("INSERT INTO book_collection_cross_ref VALUES (1, 'book-a')")
+            db.execSQL("INSERT INTO books VALUES ('book-a', '[\"favorites\",\"Sci-Fi\"]')")
+            db.execSQL("INSERT INTO books VALUES ('book-b', '[\"#sci-fi\",\"  \"]')")
+            db.execSQL("INSERT INTO books VALUES ('book-c', '[]')")
+            db.execSQL("INSERT INTO books VALUES ('book-d', 'not json')")
+        }
+
+        LeaflineDatabase.tagsToCollectionsMigration(now = { 42L }).migrate(db)
+
+        val collections = mutableListOf<Triple<Long, String, Long>>()
+        db.query("SELECT id, name, createdAtEpochMillis FROM collections ORDER BY id").use { cursor ->
+            while (cursor.moveToNext()) collections += Triple(cursor.getLong(0), cursor.getString(1), cursor.getLong(2))
+        }
+        // "favorites" joins the existing collection; both Sci-Fi spellings share one new one.
+        assertEquals(listOf(Triple(1L, "Favorites", 1L), Triple(2L, "Sci-Fi", 42L)), collections)
+
+        val members = mutableListOf<Pair<Long, String>>()
+        db.query("SELECT collectionId, bookStableId FROM book_collection_cross_ref ORDER BY collectionId, bookStableId").use { cursor ->
+            while (cursor.moveToNext()) members += cursor.getLong(0) to cursor.getString(1)
+        }
+        assertEquals(listOf(1L to "book-a", 2L to "book-a", 2L to "book-b"), members)
+
+        db.query("SELECT DISTINCT tags FROM books").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("[]", cursor.getString(0))
+            assertEquals(1, cursor.count)
+        }
+        db.close()
+    }
+
+    @Test
+    fun fullMigrationChain1To13_preservesDataAndPassesRoomSchemaValidation() = runTest {
         val db = createRawDatabase(1) { db ->
             db.execSQL(
                 "CREATE TABLE books (" +
@@ -416,11 +467,11 @@ class LeaflineDatabaseMigrationTest {
             )
         }
 
-        // Apply every migration in sequence from 1 up to 12
+        // Apply every migration in sequence from 1 up to 13
         LeaflineDatabase.ALL_MIGRATIONS.forEach { migration ->
             migration.migrate(db)
         }
-        db.version = 12
+        db.version = 13
         db.close()
 
         // Open with Room to verify that Room's internal schema validator accepts the migrated database!

@@ -33,8 +33,7 @@ class InMemoryBookDataSource : BookDataSource {
                 val lowerQuery = normalized.lowercase()
                 all.filter { book ->
                     book.title.lowercase().contains(lowerQuery) ||
-                        book.authors.any { author -> author.lowercase().contains(lowerQuery) } ||
-                        book.tags.any { tag -> tag.lowercase().contains(lowerQuery) }
+                        book.authors.any { author -> author.lowercase().contains(lowerQuery) }
                 }
             }
         }
@@ -109,15 +108,6 @@ class InMemoryBookDataSource : BookDataSource {
         mutex.withLock {
             books[stableId]?.let { current ->
                 books[stableId] = current.copy(rating = rating)
-                refreshFlow()
-            }
-        }
-    }
-
-    override suspend fun setTags(stableId: String, tags: List<String>) {
-        mutex.withLock {
-            books[stableId]?.let { current ->
-                books[stableId] = current.copy(tags = tags)
                 refreshFlow()
             }
         }

@@ -31,21 +31,18 @@ class ImportedBookReconcilerTest {
     }
 
     @Test
-    fun `matching content preserves user rating and tags`() {
+    fun `matching content preserves user rating`() {
         val existing = book(stableId = "legacy-id").copy(
-            rating = 5,
-            tags = listOf("favorite", "sci-fi")
+            rating = 5
         )
         val imported = book(stableId = "new-id").copy(
-            rating = null,
-            tags = emptyList()
+            rating = null
         )
 
         val result = ImportedBookReconciler.merge(existing, imported)
 
         assertNotNull(result)
         assertEquals(5, result?.rating)
-        assertEquals(listOf("favorite", "sci-fi"), result?.tags)
     }
 
     @Test

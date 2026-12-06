@@ -4,6 +4,7 @@ data class BookBackup(
     val stableId: String,
     val title: String,
     val authors: List<String>,
+    /** Read from backups made before tags became collections; never written now. */
     val tags: List<String> = emptyList(),
     val rating: Int? = null,
     val readingStatus: String? = null,
@@ -143,7 +144,6 @@ data class LibraryBackup(
 
 data class BackupRestoreSummary(
     val booksMatched: Int = 0,
-    val tagsUpdated: Int = 0,
     val collectionsRestored: Int = 0,
     val bookmarksRestored: Int = 0,
     val annotationsRestored: Int = 0,

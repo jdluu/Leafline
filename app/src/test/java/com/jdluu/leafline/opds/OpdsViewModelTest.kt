@@ -63,7 +63,6 @@ class OpdsViewModelTest {
         override suspend fun getBookIdsForCollection(collectionId: Long): List<String> = emptyList()
         override suspend fun setReadingStatus(stableId: String, status: ReadingStatus) {}
         override suspend fun setRating(stableId: String, rating: Int?) {}
-        override suspend fun setTags(stableId: String, tags: List<String>) {}
     }
 
     private class FakeOpdsClient : OpdsClient() {

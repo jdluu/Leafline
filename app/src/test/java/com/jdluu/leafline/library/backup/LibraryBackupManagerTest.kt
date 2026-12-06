@@ -11,6 +11,7 @@ import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.LibrarySortStore
 import com.jdluu.leafline.library.data.local.BookEntity
+import com.jdluu.leafline.library.data.local.CollectionEntity
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
 import com.jdluu.leafline.library.data.local.ReadingSessionDao
 import com.jdluu.leafline.library.data.local.ReadingSessionEntity
@@ -346,6 +347,24 @@ class LibraryBackupManagerTest {
         inTransaction = inTransaction,
         libraryLayoutStore = layout
     )
+
+    @Test
+    fun `tags in an older backup are restored as collections`() = runTest {
+        insertUnratedBook()
+        val shelfId = targetDb.collectionDao().insert(CollectionEntity(name = "Sci-Fi", createdAtEpochMillis = 1L))
+        val backup = LibraryBackup(
+            books = listOf(
+                BookBackup(stableId = "hash:b", title = "Book", authors = emptyList(), tags = listOf("sci-fi", "Classic"))
+            )
+        )
+
+        managerWith(targetDb.readingSessionDao(), LibraryLayoutStore(freshPrefs("layout_tags"))).restoreBackup(backup)
+
+        val collections = targetDb.collectionDao().getCollectionsForBook("hash:b").map { it.name }.sorted()
+        assertEquals(listOf("Classic", "Sci-Fi"), collections)
+        assertEquals(2, targetDb.collectionDao().getAllCollectionsList().size)
+        assertEquals(shelfId, targetDb.collectionDao().getCollectionByName("Sci-Fi")!!.id)
+    }
 
     @Test
     fun `a restore that fails partway changes nothing`() = runTest {

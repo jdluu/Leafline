@@ -93,11 +93,11 @@ class RescanEngineTest {
     }
 
     @Test
-    fun `a replaced file keeps edits, rating and tags and releases the old copy`() = runBlocking {
+    fun `a replaced file keeps edits and rating and releases the old copy`() = runBlocking {
         val updated = mutableListOf<LibraryBook>()
         val released = mutableListOf<String>()
         val prior = book("identifier:urn:a:hash:h1", filePath = "/files/a.epub", fileHash = "h1")
-            .copy(title = "My title", rating = 5, tags = listOf("t"), koreaderHash = "ko-1")
+            .copy(title = "My title", rating = 5, koreaderHash = "ko-1")
         val engine = RescanEngine(
             loadExisting = { null },
             persistAdded = {},
@@ -118,7 +118,6 @@ class RescanEngineTest {
         val kept = updated.single()
         assertEquals("My title", kept.title)
         assertEquals(5, kept.rating)
-        assertEquals(listOf("t"), kept.tags)
         assertEquals("Press", kept.publisher)
         assertEquals("ko-2", kept.koreaderHash)
         assertEquals("/files/a-2.epub", kept.filePath)

@@ -161,54 +161,13 @@ class LibraryViewModel(
     private val _readingStatusFilter = MutableStateFlow<ReadingStatus?>(null)
     val readingStatusFilter: StateFlow<ReadingStatus?> = _readingStatusFilter.asStateFlow()
 
-    /** All distinct tags currently in the library, sorted alphabetically. */
-    val allTags: StateFlow<List<String>> = sharedAllBooks
-        .map { list ->
-            list.flatMap { it.tags }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .sorted()
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    /** Map of lowercase tag name to count of books bearing that tag. */
-    val tagCounts: StateFlow<Map<String, Int>> = sharedAllBooks
-        .map { list ->
-            val counts = mutableMapOf<String, Int>()
-            list.forEach { book ->
-                book.tags.forEach { rawTag ->
-                    val tag = rawTag.trim()
-                    if (tag.isNotEmpty()) {
-                        val key = tag.lowercase()
-                        counts[key] = (counts[key] ?: 0) + 1
-                    }
-                }
-            }
-            counts
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyMap()
-        )
-
-    /** Currently selected tag filter (null = show all). */
-    private val _selectedTag = MutableStateFlow<String?>(null)
-    val selectedTag: StateFlow<String?> = _selectedTag.asStateFlow()
-
     private data class LibraryFilterCriteria(
         val sort: LibrarySort,
         val sortAscending: Boolean,
         val collectionId: Long?,
         val bookIds: Set<String>?,
         val statusFilter: ReadingStatus?,
-        val progressFilter: ProgressFilter,
-        val tagFilter: String?
+        val progressFilter: ProgressFilter
     )
 
     private val filterCriteria: Flow<LibraryFilterCriteria> =
@@ -218,8 +177,7 @@ class LibraryViewModel(
             _selectedCollection,
             collectionBookIds,
             _readingStatusFilter,
-            _progressFilter,
-            _selectedTag
+            _progressFilter
         ) { array ->
             @Suppress("UNCHECKED_CAST")
             LibraryFilterCriteria(
@@ -228,8 +186,7 @@ class LibraryViewModel(
                 collectionId = array[2] as Long?,
                 bookIds = array[3] as Set<String>?,
                 statusFilter = array[4] as ReadingStatus?,
-                progressFilter = array[5] as ProgressFilter,
-                tagFilter = array[6] as String?
+                progressFilter = array[5] as ProgressFilter
             )
         }
 
@@ -250,12 +207,7 @@ class LibraryViewModel(
             } else {
                 byStatus.filter { criteria.progressFilter.matches(it) }
             }
-            val byTag = if (criteria.tagFilter == null) {
-                byProgress
-            } else {
-                byProgress.filter { book -> book.tags.any { it.equals(criteria.tagFilter, ignoreCase = true) } }
-            }
-            criteria.sort.sorted(byTag, criteria.sortAscending)
+            criteria.sort.sorted(byProgress, criteria.sortAscending)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -392,72 +344,16 @@ class LibraryViewModel(
         _readingStatusFilter.value = status
     }
 
-    fun selectTag(tag: String?) {
-        _selectedTag.value = tag
-    }
-
     fun clearAllFilters() {
         _query.value = ""
         _selectedCollection.value = null
         _readingStatusFilter.value = null
         _progressFilter.value = ProgressFilter.ALL
-        _selectedTag.value = null
     }
 
     fun setRating(stableId: String, rating: Int?) {
         viewModelScope.launch {
             repository.setRating(stableId, rating)
-        }
-    }
-
-    fun setTags(stableId: String, tags: List<String>) {
-        viewModelScope.launch {
-            repository.setTags(stableId, tags)
-        }
-    }
-
-    fun addTag(stableId: String, tag: String) {
-        val trimmed = tag.trim()
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            val book = repository.getBookByStableId(stableId) ?: return@launch
-            if (!book.tags.any { it.equals(trimmed, ignoreCase = true) }) {
-                repository.setTags(stableId, book.tags + trimmed)
-            }
-        }
-    }
-
-    fun removeTag(stableId: String, tag: String) {
-        viewModelScope.launch {
-            val book = repository.getBookByStableId(stableId) ?: return@launch
-            repository.setTags(stableId, book.tags.filterNot { it.equals(tag, ignoreCase = true) })
-        }
-    }
-
-    fun addTagToBooks(stableIds: Set<String>, tag: String) {
-        val trimmed = tag.trim().removePrefix("#")
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            stableIds.forEach { stableId ->
-                val book = repository.getBookByStableId(stableId) ?: return@forEach
-                if (!book.tags.any { it.equals(trimmed, ignoreCase = true) }) {
-                    repository.setTags(stableId, book.tags + trimmed)
-                }
-            }
-        }
-    }
-
-    fun removeTagFromBooks(stableIds: Set<String>, tag: String) {
-        val trimmed = tag.trim().removePrefix("#")
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            stableIds.forEach { stableId ->
-                val book = repository.getBookByStableId(stableId) ?: return@forEach
-                val remaining = book.tags.filterNot { it.equals(trimmed, ignoreCase = true) }
-                if (remaining.size != book.tags.size) {
-                    repository.setTags(stableId, remaining)
-                }
-            }
         }
     }
 
@@ -515,6 +411,21 @@ class LibraryViewModel(
     fun renameCollection(id: Long, name: String) {
         viewModelScope.launch {
             repository.renameCollection(id, name)
+        }
+    }
+
+    /**
+     * Adds the book to the collection named [name], making it first when none
+     * has that name. Names match ignoring case, so "sci-fi" joins "Sci-Fi".
+     */
+    fun addBookToNewCollection(bookStableId: String, name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val existing = repository.getAllCollections().first()
+                .firstOrNull { it.name.trim().equals(trimmed, ignoreCase = true) }
+            val collectionId = existing?.id ?: repository.createCollection(trimmed)
+            repository.addBookToCollection(collectionId, bookStableId)
         }
     }
 
