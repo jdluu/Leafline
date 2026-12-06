@@ -3,6 +3,7 @@ package com.jdluu.leafline.library.backup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -310,5 +311,25 @@ class LibraryBackupSerializerTest {
         assertEquals(null, restored.preferences)
         assertEquals(null, restored.books.single().series)
         assertEquals(null, restored.books.single().koreaderHash)
+    }
+
+    @Test
+    fun `files that are not backups are refused`() {
+        val notBackups = listOf(
+            "",
+            "not json at all",
+            "{}",
+            """{"books":[]}""",
+            """{"version":1}""",
+            """{"title":"My notes","highlights":[]}"""
+        )
+        for (text in notBackups) {
+            try {
+                LibraryBackupSerializer.deserialize(text)
+                fail("expected \"$text\" to be refused")
+            } catch (expected: NotABackupException) {
+                // refused
+            }
+        }
     }
 }

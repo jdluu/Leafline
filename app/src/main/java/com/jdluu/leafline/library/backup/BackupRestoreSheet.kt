@@ -108,6 +108,9 @@ fun BackupRestoreSheet(
                     restoreSummary = summary
                     onBackupRestored()
                     statusMessage = stringRes.getString(R.string.backup_restore_backup_restored_successfully)
+                } catch (e: NotABackupException) {
+                    restoreSummary = null
+                    statusMessage = stringRes.getString(R.string.backup_restore_not_a_backup)
                 } catch (e: Exception) {
                     statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, (e.localizedMessage ?: "Unknown error").toString())
                 } finally {
