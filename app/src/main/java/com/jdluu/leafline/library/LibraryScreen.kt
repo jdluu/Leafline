@@ -158,6 +158,7 @@ fun LibraryScreen(
             } else {
                 LibraryMainTopBar(
                     layout = layout,
+                    libraryIsEmpty = libraryIsEmpty,
                     progressFilter = progressFilter,
                     onToggleSearch = {
                         if (isSearchActive) {

@@ -185,7 +185,7 @@
     <string name="library_folder_added">Library folder added</string>
     <string name="library_folder_s_unreachable">%1$s folder(s) unreachable</string>
     <string name="library_folder_unreachable">Folder unreachable</string>
-    <string name="library_import_an_epub_to_start_reading">Import an EPUB to start reading. Folder scanning lives in the menu.</string>
+    <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone to start reading.</string>
     <string name="library_import_epub">Import EPUB</string>
     <string name="library_import_problems">Import problems</string>
     <string name="library_loading_library">Loading library</string>
