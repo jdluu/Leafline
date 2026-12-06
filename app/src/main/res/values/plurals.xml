@@ -68,4 +68,24 @@
         <item quantity="one">%d catalog added</item>
         <item quantity="other">%d catalogs added</item>
     </plurals>
+    <plurals name="library_folders_unreachable">
+        <item quantity="one">%d folder unreachable</item>
+        <item quantity="other">%d folders unreachable</item>
+    </plurals>
+    <plurals name="library_remove_books_confirm">
+        <item quantity="one">Remove %d book from your library? This cannot be undone.</item>
+        <item quantity="other">Remove %d books from your library? This cannot be undone.</item>
+    </plurals>
+    <plurals name="library_rescan_complete_files">
+        <item quantity="one">Rescan complete: %d file</item>
+        <item quantity="other">Rescan complete: %d files</item>
+    </plurals>
+    <plurals name="notes_export_books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <plurals name="notes_export_highlight_count">
+        <item quantity="one">%d highlight</item>
+        <item quantity="other">%d highlights</item>
+    </plurals>
 </resources>
