@@ -440,7 +440,64 @@ class LeaflineDatabaseMigrationTest {
     }
 
     @Test
-    fun fullMigrationChain1To13_preservesDataAndPassesRoomSchemaValidation() = runTest {
+    fun migration13To14_dropsTagsAndKeepsEverythingElse() {
+        val db = createRawDatabase(13) { db ->
+            db.execSQL(
+                "CREATE TABLE `books` (`stableId` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                    "`authors` TEXT NOT NULL, `language` TEXT, `description` TEXT, `publisher` TEXT, " +
+                    "`publishedAtEpochMillis` INTEGER, `filePath` TEXT NOT NULL, `fileHash` TEXT NOT NULL, " +
+                    "`addedAtEpochMillis` INTEGER, `pageCount` INTEGER, `lastLocatorJson` TEXT, " +
+                    "`coverPath` TEXT, `koreaderHash` TEXT, `lastReadAtEpochMillis` INTEGER, " +
+                    "`readingStatus` TEXT NOT NULL DEFAULT 'unread', `rating` INTEGER, " +
+                    "`tags` TEXT NOT NULL DEFAULT '[]', `series` TEXT, `seriesIndex` REAL, " +
+                    "PRIMARY KEY(`stableId`))"
+            )
+            db.execSQL(
+                "INSERT INTO books VALUES ('book-a', 'Title', '[\"Ann\"]', 'en', 'About', 'Pub', 5, " +
+                    "'/a.epub', 'hash-a', 6, 300, '{\"href\":\"a\"}', '/c.png', 'ko-a', 7, 'reading', 4, " +
+                    "'[]', 'Series', 2.5)"
+            )
+        }
+
+        LeaflineDatabase.MIGRATION_13_14.migrate(db)
+
+        val columns = mutableListOf<String>()
+        db.query("PRAGMA table_info(books)").use { cursor ->
+            while (cursor.moveToNext()) columns += cursor.getString(cursor.getColumnIndexOrThrow("name"))
+        }
+        assertTrue("tags" !in columns)
+        assertEquals(19, columns.size)
+
+        db.query(
+            "SELECT stableId, title, authors, fileHash, lastLocatorJson, koreaderHash, " +
+                "readingStatus, rating, series, seriesIndex FROM books"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("book-a", cursor.getString(0))
+            assertEquals("Title", cursor.getString(1))
+            assertEquals("[\"Ann\"]", cursor.getString(2))
+            assertEquals("hash-a", cursor.getString(3))
+            assertEquals("{\"href\":\"a\"}", cursor.getString(4))
+            assertEquals("ko-a", cursor.getString(5))
+            assertEquals("reading", cursor.getString(6))
+            assertEquals(4, cursor.getInt(7))
+            assertEquals("Series", cursor.getString(8))
+            assertEquals(2.5, cursor.getDouble(9), 0.0)
+        }
+
+        val indexes = mutableListOf<String>()
+        db.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'books' AND name LIKE 'index_%'").use { cursor ->
+            while (cursor.moveToNext()) indexes += cursor.getString(0)
+        }
+        assertEquals(
+            listOf("index_books_fileHash", "index_books_lastReadAtEpochMillis", "index_books_readingStatus"),
+            indexes.sorted()
+        )
+        db.close()
+    }
+
+    @Test
+    fun fullMigrationChain1To14_preservesDataAndPassesRoomSchemaValidation() = runTest {
         val db = createRawDatabase(1) { db ->
             db.execSQL(
                 "CREATE TABLE books (" +
@@ -467,11 +524,11 @@ class LeaflineDatabaseMigrationTest {
             )
         }
 
-        // Apply every migration in sequence from 1 up to 13
+        // Apply every migration in sequence from 1 up to 14
         LeaflineDatabase.ALL_MIGRATIONS.forEach { migration ->
             migration.migrate(db)
         }
-        db.version = 13
+        db.version = 14
         db.close()
 
         // Open with Room to verify that Room's internal schema validator accepts the migrated database!
@@ -488,7 +545,6 @@ class LeaflineDatabaseMigrationTest {
         assertEquals("Acme Publishing", book.publisher)
         assertEquals(320, book.pageCount)
         assertEquals("unread", book.readingStatus)
-        assertEquals(emptyList<String>(), book.tags)
         assertNull(book.rating)
         assertNull(book.coverPath)
         assertNull(book.lastLocatorJson)
