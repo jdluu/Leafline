@@ -82,17 +82,6 @@ class BookSearcher(
                     return@withLock
                 }
 
-                if (options.regex) {
-                    val regexError = BookSearchQuery.validateRegex(query)
-                    if (regexError != null) {
-                        _state.value = BookSearchState(
-                            query = query,
-                            options = options,
-                            status = BookSearchStatus.Failed("Invalid regular expression: $regexError")
-                        )
-                        return@withLock
-                    }
-                }
 
                 job = scope.launch {
                     runSearch(query, options)
