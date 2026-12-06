@@ -353,12 +353,14 @@ internal fun ReaderSettingsSheet(
                 }) {
                     Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.reader_settings_decrease_page_margins))
                 }
+                val pageMarginValue = "%.2f".format(preferences.pageMargins ?: PAGE_MARGINS_DEFAULT)
+                val pageMarginDescription = stringResource(R.string.reader_settings_page_margin_value, pageMarginValue)
                 Text(
-                    text = "%.2f".format(preferences.pageMargins ?: PAGE_MARGINS_DEFAULT),
+                    text = pageMarginValue,
                     modifier = Modifier
                         .padding(horizontal = Padding.compact)
                         .semantics {
-                            contentDescription = "Page margin: ${"%.2f".format(preferences.pageMargins ?: PAGE_MARGINS_DEFAULT)}"
+                            contentDescription = pageMarginDescription
                         }
                 )
                 IconButton(onClick = {
@@ -394,12 +396,14 @@ internal fun ReaderSettingsSheet(
                 }) {
                     Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.reader_settings_decrease_line_height))
                 }
+                val lineHeightValue = "%.1f".format(preferences.lineHeight ?: 1.2)
+                val lineHeightDescription = stringResource(R.string.reader_settings_line_height_value, lineHeightValue)
                 Text(
-                    text = "%.1f".format(preferences.lineHeight ?: 1.2),
+                    text = lineHeightValue,
                     modifier = Modifier
                         .padding(horizontal = Padding.compact)
                         .semantics {
-                            contentDescription = "Line height: ${"%.1f".format(preferences.lineHeight ?: 1.2)}"
+                            contentDescription = lineHeightDescription
                         }
                 )
                 IconButton(onClick = {
@@ -875,11 +879,11 @@ internal enum class ReaderSettingsTab(@StringRes val label: Int) {
 }
 
 /** Offered actions for a configurable tap zone in the settings sheet. */
-internal val TAP_ZONE_ACTION_OPTIONS: List<Pair<TapZoneAction, String>> = listOf(
-    TapZoneAction.PREVIOUS_PAGE to "Previous page",
-    TapZoneAction.NEXT_PAGE to "Next page",
-    TapZoneAction.TOGGLE_MENU to "Toggle menu",
-    TapZoneAction.NONE to "None"
+internal val TAP_ZONE_ACTION_OPTIONS: List<Pair<TapZoneAction, Int>> = listOf(
+    TapZoneAction.PREVIOUS_PAGE to R.string.tap_zone_action_previous_page,
+    TapZoneAction.NEXT_PAGE to R.string.tap_zone_action_next_page,
+    TapZoneAction.TOGGLE_MENU to R.string.tap_zone_action_toggle_menu,
+    TapZoneAction.NONE to R.string.tap_zone_action_none
 )
 
 @Composable
@@ -891,14 +895,16 @@ internal fun TapZoneActionRow(
     Column(modifier = Modifier.padding(top = 8.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         FlowRow(modifier = Modifier.padding(top = 4.dp)) {
-            TAP_ZONE_ACTION_OPTIONS.forEach { (action, optionLabel) ->
+            TAP_ZONE_ACTION_OPTIONS.forEach { (action, optionLabelRes) ->
+                val optionLabel = stringResource(optionLabelRes)
+                val optionDescription = stringResource(R.string.reader_settings_tap_zone_option, label, optionLabel)
                 FilterChip(
                     selected = selected == action,
                     onClick = { onSelect(action) },
                     label = { Text(optionLabel) },
                     modifier = Modifier
                         .padding(end = Spacing.xs)
-                        .semantics { contentDescription = "$label: $optionLabel" }
+                        .semantics { contentDescription = optionDescription }
                 )
             }
         }

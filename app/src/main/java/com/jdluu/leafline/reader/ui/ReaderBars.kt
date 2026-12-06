@@ -81,6 +81,8 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import kotlin.math.roundToInt
 import org.readium.r2.shared.publication.Link
+import com.jdluu.leafline.library.percentReadLabel
+import com.jdluu.leafline.library.timeLeftLabel
 
 /** The reader's brightness slider and the chip that hands brightness back to the phone. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,7 +222,7 @@ internal fun QuickControls(
                             val next = speedOptions[(idx + 1) % speedOptions.size]
                             onTtsRateChange(next)
                         },
-                        label = { Text("${ttsRate}x") },
+                        label = { Text(stringResource(R.string.reader_tts_rate, ttsRate.toString())) },
                         modifier = Modifier.semantics {
                             role = Role.Button
                             contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
@@ -301,7 +303,7 @@ internal fun QuickControls(
                             val next = speedOptions[(idx + 1) % speedOptions.size]
                             onTtsRateChange(next)
                         },
-                        label = { Text("${ttsRate}x") },
+                        label = { Text(stringResource(R.string.reader_tts_rate, ttsRate.toString())) },
                         modifier = Modifier.semantics {
                             role = Role.Button
                             contentDescription = stringRes.getString(R.string.reader_text_to_speech_speed_x, ttsRate.toString())
@@ -617,11 +619,11 @@ internal fun ReaderBottomBar(
     val percent = remember(currentLocatorJson) {
         ReadingProgressMath.percentageFromLocator(currentLocatorJson)
     }
-    val label = remember(currentLocatorJson) {
-        ReadingProgressMath.progressLabel(currentLocatorJson)
+    val label = remember(currentLocatorJson, stringRes) {
+        ReadingProgressMath.roundedPercent(currentLocatorJson)?.let { percentReadLabel(it, stringRes) }
     }
-    val remaining = remember(percent, readingPace) {
-        readingPace.remainingLabel(percent)
+    val remaining = remember(percent, readingPace, stringRes) {
+        readingPace.remainingMinutes(percent)?.let { timeLeftLabel(it, stringRes) }
     }
     val displayText = remember(label, remaining, currentChapterTitle) {
         val chapter = currentChapterTitle?.trim()?.takeIf { it.isNotBlank() }?.let(::isolateBidi)
@@ -788,8 +790,8 @@ internal fun MinimalReadingFooter(
             it.roundToInt()
         }
     }
-    val remainingTime = remember(percent, readingPace) {
-        percent?.let { readingPace.remainingLabel(it.toDouble()) }
+    val remainingTime = remember(percent, readingPace, stringRes) {
+        percent?.let { readingPace.remainingMinutes(it.toDouble()) }?.let { timeLeftLabel(it, stringRes) }
     }
     val displayText = remember(currentChapterTitle, percent, remainingTime, mode) {
         formatMinimalFooterText(currentChapterTitle, percent, remainingTime, mode)

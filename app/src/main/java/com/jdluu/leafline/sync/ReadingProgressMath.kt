@@ -34,11 +34,9 @@ object ReadingProgressMath {
     }
 
     /**
-     * Returns a display label like "42% read" derived from a locator JSON
-     * payload, or null when the locator is missing or invalid.
+     * The whole percentage read for a locator JSON payload, or null when the
+     * locator is missing or invalid. The UI words it ("42% read").
      */
-    fun progressLabel(locatorJson: String?): String? {
-        val percent = percentageFromLocator(locatorJson) ?: return null
-        return "${Math.round(percent)}% read"
-    }
+    fun roundedPercent(locatorJson: String?): Int? =
+        percentageFromLocator(locatorJson)?.let { Math.round(it).toInt() }
 }

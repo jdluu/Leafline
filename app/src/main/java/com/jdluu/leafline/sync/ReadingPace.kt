@@ -19,23 +19,14 @@ data class ReadingPace(val progressPercent: Double, val activeMillis: Long) {
     )
 
     /**
-     * "~N min left" for a reader at [currentPercent], or null while there is not yet
-     * enough reading to say anything honest.
+     * Minutes left for a reader at [currentPercent], or null while there is not yet
+     * enough reading to say anything honest. The UI words it ("~30 min left").
      */
-    fun remainingLabel(currentPercent: Double?): String? {
+    fun remainingMinutes(currentPercent: Double?): Long? {
         if (currentPercent == null || currentPercent >= FULL_PERCENT || currentPercent < 0.0) return null
         if (activeMillis < MIN_ACTIVE_MILLIS || progressPercent < MIN_PROGRESS_PERCENT) return null
         val millisPerPercent = activeMillis / progressPercent
-        val remainingMinutes = ((FULL_PERCENT - currentPercent) * millisPerPercent).toLong() / 60_000L
-        return when {
-            remainingMinutes < 1L -> "< 1 min left"
-            remainingMinutes < 60L -> "~$remainingMinutes min left"
-            else -> {
-                val hours = remainingMinutes / 60L
-                val mins = remainingMinutes % 60L
-                if (mins == 0L) "~${hours}h left" else "~${hours}h ${mins}m left"
-            }
-        }
+        return ((FULL_PERCENT - currentPercent) * millisPerPercent).toLong() / 60_000L
     }
 
     companion object {

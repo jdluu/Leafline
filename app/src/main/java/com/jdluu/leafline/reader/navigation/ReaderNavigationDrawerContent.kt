@@ -90,6 +90,8 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
+import androidx.compose.ui.res.pluralStringResource
+import com.jdluu.leafline.library.percentReadLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,7 +242,7 @@ private fun TocTabContent(
                 )
                 if (tocLinks.isNotEmpty()) {
                     Text(
-                        text = if (tocLinks.size == 1) stringResource(R.string.reader_navigation_drawer_1_section) else "${tocLinks.size} sections",
+                        text = pluralStringResource(R.plurals.reader_navigation_drawer_section_count, tocLinks.size, tocLinks.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -355,7 +357,7 @@ private fun BookmarkTabContent(
         LazyColumn(modifier = modifier.fillMaxSize()) {
             item {
                 Text(
-                    text = if (bookmarks.size == 1) stringResource(R.string.reader_navigation_drawer_1_bookmark) else "${bookmarks.size} bookmarks",
+                    text = pluralStringResource(R.plurals.reader_navigation_drawer_bookmark_count, bookmarks.size, bookmarks.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Padding.screen, vertical = Spacing.xs)
@@ -390,7 +392,7 @@ private fun BookmarkTabContent(
                         }
                     }
                 ) {
-                    val progressLabel = ReadingProgressMath.progressLabel(bookmark.locatorJson)
+                    val progressLabel = ReadingProgressMath.roundedPercent(bookmark.locatorJson)?.let { percentReadLabel(it, LocalResources.current) }
                     val title = bookmark.label
                         ?: LocatorIdentity.displayTitle(bookmark.locatorJson)
                         ?: stringResource(R.string.reader_navigation_drawer_bookmark)
