@@ -216,6 +216,7 @@
     <string name="library_status_filter">Status filter: %1$s</string>
     <string name="library_top_add_selected_to_collection">Add selected to collection</string>
     <string name="library_top_backup_restore">Backup &amp; restore</string>
+    <string name="library_top_delete_book">Delete book</string>
     <string name="library_top_delete_books">Delete books</string>
     <string name="library_top_exit_selection">Exit selection</string>
     <string name="library_top_export_notes">Export notes</string>
