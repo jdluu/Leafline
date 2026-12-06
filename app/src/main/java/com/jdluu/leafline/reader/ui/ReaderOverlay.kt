@@ -511,7 +511,7 @@ internal fun JumpNoticeBanner(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.reader_overlay_back_to) + notice.sourceDescription,
+                text = stringResource(R.string.reader_overlay_back_to_source, notice.sourceDescription),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

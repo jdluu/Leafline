@@ -21,7 +21,7 @@ class ReadingPaceTest {
         // 10% in 60 minutes: the remaining 80% takes 8 hours.
         val pace = ReadingPace.fromSessions(listOf(session(0.10, 0.20, 60)))
 
-        assertEquals("~8h left", pace.remainingLabel(20.0))
+        assertEquals(480L, pace.remainingMinutes(20.0))
     }
 
     @Test
@@ -30,7 +30,7 @@ class ReadingPaceTest {
         val pace = ReadingPace.fromSessions(listOf(session(0.0, 0.28, 1)))
 
         assertEquals(ReadingPace.NONE, pace)
-        assertNull(pace.remainingLabel(28.0))
+        assertNull(pace.remainingMinutes(28.0))
     }
 
     @Test
@@ -53,22 +53,22 @@ class ReadingPaceTest {
 
     @Test
     fun tooLittleReadingGivesNoEstimate() {
-        assertNull(ReadingPace(0.4, 10 * 60_000L).remainingLabel(10.0))
-        assertNull(ReadingPace(5.0, 30_000L).remainingLabel(10.0))
+        assertNull(ReadingPace(0.4, 10 * 60_000L).remainingMinutes(10.0))
+        assertNull(ReadingPace(5.0, 30_000L).remainingMinutes(10.0))
     }
 
     @Test
     fun finishedOrUnknownPositionGivesNoEstimate() {
         val pace = ReadingPace(10.0, 60 * 60_000L)
-        assertNull(pace.remainingLabel(100.0))
-        assertNull(pace.remainingLabel(null))
+        assertNull(pace.remainingMinutes(100.0))
+        assertNull(pace.remainingMinutes(null))
     }
 
     @Test
-    fun labelsUseMinutesUnderAnHour() {
+    fun remainingMinutesFollowThePace() {
         // 1% per minute: 30% left is 30 minutes.
-        assertEquals("~30 min left", ReadingPace(10.0, 10 * 60_000L).remainingLabel(70.0))
-        assertEquals("< 1 min left", ReadingPace(10.0, 10 * 60_000L).remainingLabel(99.9))
-        assertEquals("~1h 30m left", ReadingPace(10.0, 10 * 60_000L).remainingLabel(10.0))
+        assertEquals(30L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(70.0))
+        assertEquals(0L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(99.9))
+        assertEquals(90L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(10.0))
     }
 }

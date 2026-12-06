@@ -48,65 +48,65 @@ class ReadingProgressMathTest {
     }
 
     @Test
-    fun `progressLabel returns percent read for valid midpoint`() {
+    fun `roundedPercent returns whole percent for valid midpoint`() {
         val locator = """{"locations":{"totalProgression":0.4235}}"""
-        assertEquals("42% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(42, ReadingProgressMath.roundedPercent(locator))
     }
 
     @Test
-    fun `progressLabel returns zero percent for start of book`() {
+    fun `roundedPercent returns zero percent for start of book`() {
         val locator = """{"locations":{"totalProgression":0.0}}"""
-        assertEquals("0% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(0, ReadingProgressMath.roundedPercent(locator))
     }
 
     @Test
-    fun `progressLabel returns one hundred percent for end of book`() {
+    fun `roundedPercent returns one hundred percent for end of book`() {
         val locator = """{"locations":{"totalProgression":1.0}}"""
-        assertEquals("100% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(100, ReadingProgressMath.roundedPercent(locator))
     }
 
     @Test
-    fun `progressLabel clamps negative to zero`() {
+    fun `roundedPercent clamps negative to zero`() {
         val locator = """{"locations":{"progression":-0.5}}"""
-        assertEquals("0% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(0, ReadingProgressMath.roundedPercent(locator))
     }
 
     @Test
-    fun `progressLabel clamps above one to one hundred`() {
+    fun `roundedPercent clamps above one to one hundred`() {
         val locator = """{"locations":{"progression":1.8}}"""
-        assertEquals("100% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(100, ReadingProgressMath.roundedPercent(locator))
     }
 
     @Test
-    fun `progressLabel returns null for null input`() {
-        assertNull(ReadingProgressMath.progressLabel(null))
+    fun `roundedPercent returns null for null input`() {
+        assertNull(ReadingProgressMath.roundedPercent(null))
     }
 
     @Test
-    fun `progressLabel returns null for blank input`() {
-        assertNull(ReadingProgressMath.progressLabel(""))
-        assertNull(ReadingProgressMath.progressLabel("   "))
+    fun `roundedPercent returns null for blank input`() {
+        assertNull(ReadingProgressMath.roundedPercent(""))
+        assertNull(ReadingProgressMath.roundedPercent("   "))
     }
 
     @Test
-    fun `progressLabel returns null for malformed json`() {
-        assertNull(ReadingProgressMath.progressLabel("not json"))
+    fun `roundedPercent returns null for malformed json`() {
+        assertNull(ReadingProgressMath.roundedPercent("not json"))
     }
 
     @Test
-    fun `progressLabel returns null when locations object missing`() {
-        assertNull(ReadingProgressMath.progressLabel("""{"href":"/a.xhtml"}"""))
+    fun `roundedPercent returns null when locations object missing`() {
+        assertNull(ReadingProgressMath.roundedPercent("""{"href":"/a.xhtml"}"""))
     }
 
     @Test
-    fun `progressLabel returns null when progression values missing`() {
-        assertNull(ReadingProgressMath.progressLabel("""{"locations":{}}"""))
+    fun `roundedPercent returns null when progression values missing`() {
+        assertNull(ReadingProgressMath.roundedPercent("""{"locations":{}}"""))
     }
 
     @Test
-    fun `progressLabel rounds to nearest integer`() {
+    fun `roundedPercent rounds to nearest integer`() {
         val locator = """{"locations":{"totalProgression":0.426}}"""
-        assertEquals("43% read", ReadingProgressMath.progressLabel(locator))
+        assertEquals(43, ReadingProgressMath.roundedPercent(locator))
     }
 
         }

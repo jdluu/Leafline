@@ -1,6 +1,8 @@
 package com.jdluu.leafline.library
 
 import com.jdluu.leafline.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
@@ -239,7 +241,7 @@ fun BookGridTile(
                     ) {
                         Icon(
                             Icons.Default.Star,
-                            contentDescription = "${book.rating} stars",
+                            contentDescription = pluralStringResource(R.plurals.library_rating_stars, book.rating, book.rating),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(14.dp) // touch-target-ok: decorative star icon
                         )
@@ -355,7 +357,7 @@ internal fun ContinueReadingTile(book: LibraryBook, onClick: () -> Unit) {
         ?.div(ReadingProgressMath.FULL_PERCENT)
         ?.coerceIn(0.0, 1.0)
         ?.toFloat()
-    val progressLabel = ReadingProgressMath.progressLabel(book.lastLocatorJson)
+    val progressLabel = ReadingProgressMath.roundedPercent(book.lastLocatorJson)?.let { percentReadLabel(it, LocalResources.current) }
 
     Card(
         modifier = Modifier

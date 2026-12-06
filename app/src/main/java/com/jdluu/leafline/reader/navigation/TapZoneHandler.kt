@@ -19,6 +19,7 @@ import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.shared.publication.Locator
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.jdluu.leafline.R
 
 /**
  * Turns navigator taps into tap-zone actions and tracks reading position
@@ -142,9 +143,9 @@ class TapZoneHandler(
         lastPercent = percent
 
         val message = when {
-            percent >= 0 -> "$percent percent"
+            percent >= 0 -> context.getString(R.string.reader_announce_percent, percent)
             locator.title?.isNotBlank() == true -> locator.title!!
-            else -> "Page changed"
+            else -> context.getString(R.string.reader_announce_page_changed)
         }
 
         announceJob?.cancel()

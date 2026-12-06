@@ -71,6 +71,7 @@ import com.jdluu.leafline.theme.IconSize
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Loading surface shown until the library store has produced its first book
@@ -156,7 +157,7 @@ internal fun CollectionManagementSheet(
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                                 Text(
-                                    if (count == 1) stringResource(R.string.library_1_book) else "$count books",
+                                    pluralStringResource(R.plurals.library_book_count, count, count),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
