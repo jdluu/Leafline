@@ -403,7 +403,6 @@ fun LeaflineApp(activity: MainActivity) {
                             viewModel = libraryViewModel,
                             foldersViewModel = libraryFolderViewModel,
                             folderRescanViewModel = folderRescanViewModel,
-                            backupManager = activity.appContainer.backupManager,
                             notesExporter = activity.appContainer.notesExporter,
                             listState = libraryListState,
                             gridState = libraryGridState,
@@ -414,11 +413,6 @@ fun LeaflineApp(activity: MainActivity) {
                             onReselectFolder = { uri ->
                                 pendingReplaceFolderUri = uri
                                 addLibraryFolderLauncher.launch(null)
-                            },
-                            onBackupRestored = {
-                                appearance = appearanceStore.load()
-                                libraryViewModel.reloadPreferences()
-                                opdsViewModel.reloadFeeds()
                             },
                             onOpenBook = openReaderOrAsk
                         )
@@ -436,6 +430,12 @@ fun LeaflineApp(activity: MainActivity) {
                                 appearanceStore.save(selected)
                             },
                             notesExporter = activity.appContainer.notesExporter,
+                            backupManager = activity.appContainer.backupManager,
+                            onBackupRestored = {
+                                appearance = appearanceStore.load()
+                                libraryViewModel.reloadPreferences()
+                                opdsViewModel.reloadFeeds()
+                            },
                             scrollState = settingsScrollState
                         )
                         null -> {}
