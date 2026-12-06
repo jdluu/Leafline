@@ -93,7 +93,10 @@ internal fun ReaderSettingsSheet(
     onImportFont: () -> Unit = {},
     onDeleteFont: (CustomFont) -> Unit = {},
     bookTextActive: Boolean = false,
-    onBookTextActiveChange: ((Boolean) -> Unit)? = null
+    onBookTextActiveChange: ((Boolean) -> Unit)? = null,
+    // A fixed-layout book keeps the publisher's pages as drawn, so type, spacing, margins,
+    // and columns cannot change them. Only theme, brightness, and page turning still apply.
+    fixedLayout: Boolean = false
 ) {
     val stringRes = LocalResources.current
     val preferences = settings.epub
@@ -117,6 +120,8 @@ internal fun ReaderSettingsSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ) {
         var tab by rememberSaveable { mutableStateOf(ReaderSettingsTab.TEXT) }
+        val visibleTabs = ReaderSettingsTab.entries.filter { !fixedLayout || it != ReaderSettingsTab.LAYOUT }
+        if (tab !in visibleTabs) tab = ReaderSettingsTab.TEXT
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -130,11 +135,11 @@ internal fun ReaderSettingsSheet(
             // One flat list of about 25 controls made every visit a scroll hunt. Group
             // them by what they change: the text, the page layout, and how pages turn.
             PrimaryTabRow(
-                selectedTabIndex = tab.ordinal,
+                selectedTabIndex = visibleTabs.indexOf(tab),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.padding(bottom = Spacing.sm)
             ) {
-                ReaderSettingsTab.entries.forEach { entry ->
+                visibleTabs.forEach { entry ->
                     Tab(
                         selected = tab == entry,
                         onClick = { tab = entry },
@@ -151,7 +156,7 @@ internal fun ReaderSettingsSheet(
                     .fillMaxWidth()
                     .verticalScroll(sectionScroll)
             ) {
-            if (onBookTextActiveChange != null && tab != ReaderSettingsTab.CONTROLS) {
+            if (onBookTextActiveChange != null && !fixedLayout && tab != ReaderSettingsTab.CONTROLS) {
                 BookTextOnlyRow(bookTextActive, onBookTextActiveChange)
             }
             if (tab == ReaderSettingsTab.TEXT) {
@@ -187,6 +192,14 @@ internal fun ReaderSettingsSheet(
                 modifier = Modifier.padding(bottom = Spacing.sm)
             )
 
+            if (fixedLayout) {
+                Text(
+                    stringResource(R.string.reader_settings_fixed_layout_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = Spacing.sm)
+                )
+            } else {
             Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
             Row(
                 modifier = Modifier
@@ -426,6 +439,7 @@ internal fun ReaderSettingsSheet(
                 }) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.reader_settings_increase_line_height))
                 }
+            }
             }
 
             }

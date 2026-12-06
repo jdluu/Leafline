@@ -113,6 +113,7 @@ import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
@@ -210,6 +211,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * already reports the book as loaded, so the overlay needs its own signal.
      */
     private var readerReady by mutableStateOf(false)
+    /** A fixed-layout book keeps its publisher's pages, so the settings sheet offers less. */
+    private var fixedLayout by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
     private val snackbarHostState = SnackbarHostState()
@@ -752,6 +755,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     tableOfContents = pub.tableOfContents,
                     readingOrder = pub.readingOrder
                 )
+                fixedLayout = pub.metadata.layout == Layout.FIXED
                 readerReady = true
             } catch (e: CancellationException) {
                 // Rotation or leaving the screen, not a broken book.
@@ -1098,6 +1102,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onBrightnessReset = { settingsController.submitBrightness(null) },
                                 bookTextActive = bookTextActive,
                                 onBookTextActiveChange = if (uiState.bookStableId != null) settingsController::setBookTextActive else null,
+                                fixedLayout = fixedLayout,
                                 onOpenSearch = { viewModel.setSearchSheetVisible(true) },
                                 onDismissSearch = { viewModel.setSearchSheetVisible(false) },
                                 currentChapterTitle = resolvedChapterTitle,
