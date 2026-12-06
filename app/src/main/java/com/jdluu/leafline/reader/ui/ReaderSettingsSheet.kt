@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -142,11 +143,13 @@ internal fun ReaderSettingsSheet(
                 }
             }
 
-            // The tabs stay put; only the selected section scrolls.
+            // The tabs stay put; only the selected section scrolls, and each tab opens
+            // at its top instead of where the previous tab was left.
+            val sectionScroll = remember(tab) { ScrollState(0) }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(sectionScroll)
             ) {
             if (onBookTextActiveChange != null && tab != ReaderSettingsTab.CONTROLS) {
                 BookTextOnlyRow(bookTextActive, onBookTextActiveChange)
