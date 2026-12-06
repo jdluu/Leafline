@@ -325,10 +325,7 @@ class OpdsViewModel(
         _uiState.value = OpdsUiState.NoCatalogs
     }
 
-    fun isBookInLibrary(book: OpdsBook): Boolean {
-        val normalizedTitle = book.title.trim().lowercase()
-        return libraryBooks.value.any { it.title.trim().lowercase() == normalizedTitle }
-    }
+    fun isBookInLibrary(book: OpdsBook): Boolean = OpdsLibraryMatch.isInLibrary(book, libraryBooks.value)
 
     fun reloadFeeds() {
         _feedSources.value = feedStore.loadFeeds()
