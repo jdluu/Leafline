@@ -163,7 +163,7 @@ class OpdsViewModel(
                     _uiState.value = OpdsUiState.Success(feed)
                 },
                 onFailure = { error ->
-                    _uiState.value = OpdsUiState.Error(error.message, searching = true)
+                    _uiState.value = OpdsUiState.Error(opdsFailureMessage(error), searching = true)
                 }
             )
         }
@@ -238,7 +238,7 @@ class OpdsViewModel(
                         )
                     },
                     onFailure = { error ->
-                        _paginationError.value = LoadMoreError(error.message)
+                        _paginationError.value = LoadMoreError(opdsFailureMessage(error))
                     }
                 )
             } finally {
@@ -268,7 +268,7 @@ class OpdsViewModel(
                     _uiState.value = OpdsUiState.Success(feed)
                 },
                 onFailure = { error ->
-                    _uiState.value = OpdsUiState.Error(error.message)
+                    _uiState.value = OpdsUiState.Error(opdsFailureMessage(error))
                 }
             )
         }
