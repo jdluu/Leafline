@@ -28,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -152,7 +151,6 @@ internal fun LibrarySelectionTopBar(
 internal fun LibraryMainTopBar(
     layout: LibraryLayout,
     libraryIsEmpty: Boolean,
-    progressFilter: ProgressFilter,
     onToggleSearch: () -> Unit,
     onOpenSortSheet: () -> Unit,
     onToggleLayout: () -> Unit,
@@ -186,23 +184,10 @@ internal fun LibraryMainTopBar(
                 IconButton(onClick = onToggleSearch) {
                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.library_top_search_library))
                 }
-                // A progress filter hides books, and the sheet is the only place it is
-                // shown, so the button itself has to say when one is on: the accent tint
-                // plus the spoken description, never the tint alone.
-                val progressFilterActive = progressFilter != ProgressFilter.ALL
                 IconButton(onClick = onOpenSortSheet) {
                     Icon(
                         Icons.AutoMirrored.Filled.Sort,
-                        contentDescription = if (progressFilterActive) {
-                            stringResource(R.string.library_top_sort_and_filter_library_progress_filter, stringResource(progressFilter.labelRes).toString())
-                        } else {
-                            stringResource(R.string.library_top_sort_and_filter_library)
-                        },
-                        tint = if (progressFilterActive) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            LocalContentColor.current
-                        }
+                        contentDescription = stringResource(R.string.library_top_sort_and_filter_library)
                     )
                 }
                 IconButton(onClick = onToggleLayout) {

@@ -6,7 +6,6 @@ import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibrarySort
-import com.jdluu.leafline.library.ProgressFilter
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.Collection
@@ -377,39 +376,6 @@ class LibraryViewModelTest {
         org.junit.Assert.assertFalse(viewModel.sortAscending.value)
     }
 
-    @Test
-    fun `setProgressFilter filters books according to reading progress`() = runTest(dispatcher) {
-        val locatorMid = """{"locations":{"progression":0.5},"href":"c1.html"}"""
-        val locatorDone = """{"locations":{"progression":1.0},"href":"c1.html"}"""
-        val bookUnread = testBook("b1", "/p1", "h1")
-        val bookReading = testBook("b2", "/p2", "h2", lastLocatorJson = locatorMid, readingStatus = ReadingStatus.READING)
-        val bookFinished = testBook("b3", "/p3", "h3", lastLocatorJson = locatorDone, readingStatus = ReadingStatus.FINISHED)
-        val repository = FakeLibraryRepository(books = flowOf(listOf(bookUnread, bookReading, bookFinished)))
-        val viewModel = LibraryViewModel(repository)
-
-        val emissions = mutableListOf<List<LibraryBook>>()
-        val job = launch {
-            viewModel.sortedBooks.collect { emissions += it }
-        }
-        advanceUntilIdle()
-        assertEquals(3, emissions.last().size)
-
-        viewModel.setProgressFilter(ProgressFilter.IN_PROGRESS)
-        advanceUntilIdle()
-        assertEquals(1, emissions.last().size)
-        assertEquals("b2", emissions.last().first().stableId)
-
-        viewModel.setProgressFilter(ProgressFilter.FINISHED)
-        advanceUntilIdle()
-        assertEquals(1, emissions.last().size)
-        assertEquals("b3", emissions.last().first().stableId)
-
-        viewModel.setProgressFilter(ProgressFilter.ALL)
-        advanceUntilIdle()
-        assertEquals(3, emissions.last().size)
-
-        job.cancel()
-    }
 
     @Test
     fun `renameCollection calls repository renameCollection`() = runTest(dispatcher) {
@@ -564,7 +530,6 @@ class LibraryViewModelTest {
             viewModel.setQuery("nonexistent")
             viewModel.selectCollection(7L)
             viewModel.setReadingStatusFilter(ReadingStatus.FINISHED)
-            viewModel.setProgressFilter(ProgressFilter.IN_PROGRESS)
             advanceUntilIdle()
 
             assertTrue(viewModel.sortedBooks.value.isEmpty())
@@ -575,7 +540,6 @@ class LibraryViewModelTest {
             assertEquals("", viewModel.query.value)
             assertNull(viewModel.selectedCollection.value)
             assertNull(viewModel.readingStatusFilter.value)
-            assertEquals(ProgressFilter.ALL, viewModel.progressFilter.value)
             assertEquals(listOf("b1"), viewModel.sortedBooks.value.map { it.stableId })
 
             collectJob.cancel()

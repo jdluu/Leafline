@@ -75,7 +75,6 @@ fun LibraryScreen(
     val isLibraryLoaded by viewModel.isLibraryLoaded.collectAsStateWithLifecycle()
     val currentSort by viewModel.sort.collectAsStateWithLifecycle()
     val currentSortAscending by viewModel.sortAscending.collectAsStateWithLifecycle()
-    val progressFilter by viewModel.progressFilter.collectAsStateWithLifecycle()
     val collectionCounts by viewModel.collectionCounts.collectAsStateWithLifecycle()
     var renameCollectionTarget by remember { mutableStateOf<Collection?>(null) }
     var renameCollectionName by remember { mutableStateOf("") }
@@ -170,7 +169,6 @@ fun LibraryScreen(
                 LibraryMainTopBar(
                     layout = layout,
                     libraryIsEmpty = libraryIsEmpty,
-                    progressFilter = progressFilter,
                     onToggleSearch = {
                         if (isSearchActive) {
                             viewModel.setQuery("")
@@ -227,10 +225,8 @@ fun LibraryScreen(
                 LibrarySortSheet(
                     selected = currentSort,
                     ascending = currentSortAscending,
-                    progressFilter = progressFilter,
                     onSelectSort = { viewModel.setSort(it) },
                     onToggleDirection = { viewModel.toggleSortDirection() },
-                    onSelectProgress = { viewModel.setProgressFilter(it) },
                     onDismiss = { showSortSheet = false }
                 )
             }
@@ -238,8 +234,7 @@ fun LibraryScreen(
             val activeFilterCount = listOf(
                 query.isNotBlank(),
                 selectedCollection != null,
-                readingStatusFilter != null,
-                progressFilter != ProgressFilter.ALL
+                readingStatusFilter != null
             ).count { it }
 
             if (books.isEmpty()) {
@@ -277,12 +272,6 @@ fun LibraryScreen(
                         body = stringResource(R.string.library_status_filter, (stringResource(readingStatusFilter!!.labelRes)).toString()),
                         actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setReadingStatusFilter(null) }
-                    )
-                    progressFilter != ProgressFilter.ALL -> LeaflineEmptyState(
-                        title = stringResource(R.string.library_no_books_in_this_range),
-                        body = stringResource(R.string.library_progress_filter, stringResource(progressFilter.labelRes).toString()),
-                        actionLabel = stringResource(R.string.library_clear_filter),
-                        onAction = { viewModel.setProgressFilter(ProgressFilter.ALL) }
                     )
                     else -> LeaflineEmptyState(
                         title = stringResource(R.string.library_your_library_awaits),

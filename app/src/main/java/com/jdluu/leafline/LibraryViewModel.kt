@@ -11,7 +11,6 @@ import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySortStore
 import com.jdluu.leafline.library.ReadingStatus
-import com.jdluu.leafline.library.ProgressFilter
 import com.jdluu.leafline.library.cover.CoverLoader
 import com.jdluu.leafline.library.data.Collection
 import com.jdluu.leafline.library.data.LibraryRepository
@@ -104,8 +103,6 @@ class LibraryViewModel(
     )
     val sortAscending: StateFlow<Boolean> = _sortAscending.asStateFlow()
 
-    private val _progressFilter = MutableStateFlow(ProgressFilter.ALL)
-    val progressFilter: StateFlow<ProgressFilter> = _progressFilter.asStateFlow()
 
     private val _layout = MutableStateFlow(layoutStore?.load() ?: LibraryLayout.GRID)
     val layout: StateFlow<LibraryLayout> = _layout.asStateFlow()
@@ -166,8 +163,7 @@ class LibraryViewModel(
         val sortAscending: Boolean,
         val collectionId: Long?,
         val bookIds: Set<String>?,
-        val statusFilter: ReadingStatus?,
-        val progressFilter: ProgressFilter
+        val statusFilter: ReadingStatus?
     )
 
     private val filterCriteria: Flow<LibraryFilterCriteria> =
@@ -176,17 +172,14 @@ class LibraryViewModel(
             _sortAscending,
             _selectedCollection,
             collectionBookIds,
-            _readingStatusFilter,
-            _progressFilter
-        ) { array ->
-            @Suppress("UNCHECKED_CAST")
+            _readingStatusFilter
+        ) { sort, sortAscending, collectionId, bookIds, statusFilter ->
             LibraryFilterCriteria(
-                sort = array[0] as LibrarySort,
-                sortAscending = array[1] as Boolean,
-                collectionId = array[2] as Long?,
-                bookIds = array[3] as Set<String>?,
-                statusFilter = array[4] as ReadingStatus?,
-                progressFilter = array[5] as ProgressFilter
+                sort = sort,
+                sortAscending = sortAscending,
+                collectionId = collectionId,
+                bookIds = bookIds,
+                statusFilter = statusFilter
             )
         }
 
@@ -202,12 +195,7 @@ class LibraryViewModel(
             } else {
                 byCollection.filter { it.readingStatus == criteria.statusFilter }
             }
-            val byProgress = if (criteria.progressFilter == ProgressFilter.ALL) {
-                byStatus
-            } else {
-                byStatus.filter { criteria.progressFilter.matches(it) }
-            }
-            criteria.sort.sorted(byProgress, criteria.sortAscending)
+            criteria.sort.sorted(byStatus, criteria.sortAscending)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -279,10 +267,6 @@ class LibraryViewModel(
         sortStore?.saveAscending(next)
     }
 
-    fun setProgressFilter(filter: ProgressFilter) {
-        _progressFilter.value = filter
-    }
-
     fun setLayout(layout: LibraryLayout) {
         if (_layout.value == layout) return
         _layout.value = layout
@@ -348,7 +332,6 @@ class LibraryViewModel(
         _query.value = ""
         _selectedCollection.value = null
         _readingStatusFilter.value = null
-        _progressFilter.value = ProgressFilter.ALL
     }
 
     fun setRating(stableId: String, rating: Int?) {

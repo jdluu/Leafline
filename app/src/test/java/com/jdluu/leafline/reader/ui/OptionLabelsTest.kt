@@ -1,7 +1,6 @@
 package com.jdluu.leafline.reader.ui
 
 import com.jdluu.leafline.library.LibrarySort
-import com.jdluu.leafline.library.ProgressFilter
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.reader.ReaderStylePreset
 import com.jdluu.leafline.reader.navigation.ReaderNavigationTab
@@ -22,7 +21,6 @@ class OptionLabelsTest {
     @Test
     fun libraryOptionsHaveTheirOwnNames() {
         assertDistinct(LibrarySort.entries.map { it.libraryLabelRes })
-        assertDistinct(ProgressFilter.entries.map { it.libraryLabelRes })
         assertDistinct(ReadingStatus.entries.map { it.libraryLabelRes })
     }
 
