@@ -405,7 +405,7 @@ internal fun BookDetailSheet(
                     MetadataRow(stringResource(R.string.book_detail_time_read), formatReadingDuration(stats.activeDurationMillis, LocalResources.current))
                     val estimatedRemaining = readingPace.remainingMinutes(
                         ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
-                    )?.let { timeLeftLabel(it, LocalResources.current) }
+                    )?.let { estimatedDurationLabel(it, LocalResources.current) }
                     if (estimatedRemaining != null) {
                         MetadataRow(stringResource(R.string.book_detail_time_left), estimatedRemaining)
                     }

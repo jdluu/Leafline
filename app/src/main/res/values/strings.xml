@@ -608,6 +608,7 @@
     <string name="tap_zone_action_none">None</string>
     <string name="reader_tts_rate">%1$s×</string>
     <string name="settings_version_unknown">unknown</string>
+    <string name="duration_about">~%1$s</string>
     <string name="time_left_under_a_minute">&lt; 1 min left</string>
     <string name="time_left_minutes">~%1$d min left</string>
     <string name="time_left_hours">~%1$dh left</string>
