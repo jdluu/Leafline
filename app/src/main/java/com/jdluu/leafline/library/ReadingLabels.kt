@@ -27,6 +27,17 @@ internal fun formatReadingDuration(durationMillis: Long, resources: Resources): 
     }
 }
 
+/**
+ * An estimate on its own, for a row already labelled "Time left": "~30 min",
+ * "~1h 30m", or "< 1 min".
+ */
+internal fun estimatedDurationLabel(minutes: Long, resources: Resources): String =
+    if (minutes < 1L) {
+        resources.getString(R.string.duration_under_a_minute)
+    } else {
+        resources.getString(R.string.duration_about, formatReadingDuration(minutes * 60_000L, resources))
+    }
+
 /** Estimated time to the end of the book: "< 1 min left", "~30 min left", "~1h 30m left". */
 internal fun timeLeftLabel(remainingMinutes: Long, resources: Resources): String {
     val hours = (remainingMinutes / 60L).toInt()
