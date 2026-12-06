@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
@@ -416,42 +414,7 @@ internal fun BookDetailSheet(
                     if (estimatedRemaining != null) {
                         MetadataRow(stringResource(R.string.book_detail_time_left), estimatedRemaining)
                     }
-                    MetadataRow(stringResource(R.string.book_detail_sessions), "${stats.sessionCount}")
-                    val avgMillis = stats.activeDurationMillis / stats.sessionCount
-                    MetadataRow(stringResource(R.string.book_detail_average_session), formatReadingDuration(avgMillis))
                 }
-            }
-
-            Spacer(Modifier.height(Spacing.sm))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(Spacing.sm))
-
-            // File details are for troubleshooting sync and duplicates, not for reading,
-            // so they stay folded until asked for.
-            var showTechnical by remember(book.stableId) { mutableStateOf(false) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(
-                        onClickLabel = if (showTechnical) stringResource(R.string.book_detail_hide_technical_details) else stringResource(R.string.book_detail_show_technical_details)
-                    ) { showTechnical = !showTechnical }
-            ) {
-                Text(
-                    stringResource(R.string.book_detail_technical_details),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = if (showTechnical) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null
-                )
-            }
-            if (showTechnical) {
-                MetadataRow(stringResource(R.string.book_detail_file), java.io.File(book.filePath).name)
-                MetadataRow(stringResource(R.string.book_detail_hash), book.fileHash.take(12) + "…")
-                book.koreaderHash?.let { MetadataRow(stringResource(R.string.book_detail_koreader_hash), it.take(12) + "…") }
             }
 
             Spacer(Modifier.height(Spacing.sm))
