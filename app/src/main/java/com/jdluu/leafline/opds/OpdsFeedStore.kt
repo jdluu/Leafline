@@ -82,7 +82,7 @@ class OpdsFeedStore internal constructor(
         password: String? = null,
         authToken: String? = null
     ): OpdsFeedSource {
-        val trimmedTitle = title.trim().ifEmpty { "Custom Catalog" }
+        val trimmedTitle = title.trim().ifEmpty { "Custom catalog" }
         val trimmedUrl = url.trim()
 
         val currentCustom = loadCustomFeedsOnly().toMutableList()
