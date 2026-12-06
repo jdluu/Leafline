@@ -2,6 +2,7 @@ package com.jdluu.leafline.export.ui
 
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -201,11 +202,19 @@ fun NotesExportSheet(
                         val subtitle = if (isBatch) {
                             val booksCount = batchBooksData?.size ?: 0
                             val highlightsCount = batchBooksData?.sumOf { it.annotations.size } ?: 0
-                            stringResource(R.string.notes_export_books_highlights, booksCount.toString(), highlightsCount.toString())
+                            stringResource(
+                                R.string.notes_export_subtitle,
+                                pluralStringResource(R.plurals.notes_export_books, booksCount, booksCount),
+                                pluralStringResource(R.plurals.notes_export_highlight_count, highlightsCount, highlightsCount)
+                            )
                         } else {
                             val title = singleBookData?.book?.title.orEmpty()
                             val count = singleBookData?.annotations?.size ?: 0
-                            stringResource(R.string.notes_export_highlights, title.toString(), count.toString())
+                            stringResource(
+                                R.string.notes_export_subtitle,
+                                title,
+                                pluralStringResource(R.plurals.notes_export_highlight_count, count, count)
+                            )
                         }
                         if (!hasNothingToExport) {
                             Text(
