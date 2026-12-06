@@ -22,7 +22,6 @@ class LibraryBackupSerializerTest {
                     stableId = "book-1",
                     title = "The Time Machine",
                     authors = listOf("H.G. Wells"),
-                    tags = listOf("Sci-Fi", "Classic"),
                     rating = 5,
                     readingStatus = "READING",
                     lastLocatorJson = """{"href":"chapter1.html","locations":{"progression":0.42}}"""
@@ -31,7 +30,6 @@ class LibraryBackupSerializerTest {
                     stableId = "book-2",
                     title = "War of the Worlds",
                     authors = listOf("H.G. Wells"),
-                    tags = listOf("Sci-Fi"),
                     rating = null,
                     readingStatus = null,
                     lastLocatorJson = null
@@ -77,7 +75,8 @@ class LibraryBackupSerializerTest {
         assertEquals("book-1", book1.stableId)
         assertEquals("The Time Machine", book1.title)
         assertEquals(listOf("H.G. Wells"), book1.authors)
-        assertEquals(listOf("Sci-Fi", "Classic"), book1.tags)
+        assertEquals(emptyList<String>(), book1.tags)
+        assert(!json.contains("\"tags\""))
         assertEquals(5, book1.rating)
         assertEquals("READING", book1.readingStatus)
         assertEquals("""{"href":"chapter1.html","locations":{"progression":0.42}}""", book1.lastLocatorJson)
@@ -327,5 +326,15 @@ class LibraryBackupSerializerTest {
                 // refused
             }
         }
+    }
+
+    @Test
+    fun `tags in a backup from an older build are still read`() {
+        val json = """{"version":3,"exportedAt":1,"appVersion":"1.0","books":[""" +
+            """{"stableId":"book-1","title":"T","authors":[],"tags":["Sci-Fi","Classic"]}]}"""
+
+        val restored = LibraryBackupSerializer.deserialize(json)
+
+        assertEquals(listOf("Sci-Fi", "Classic"), restored.books.single().tags)
     }
 }

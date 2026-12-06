@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  * and the escape character itself with [ESCAPE_CHAR], so a query is matched
  * literally rather than as a wildcard.
  *
- * Authors and tags live in JSON array columns, so a query is also matched in
+ * Authors live in a JSON array column, so a query is also matched in
  * its JSON-encoded form, and in the HTML-escaped form older rows were written
  * with (`O'Brien` stored as `O'Brien`).
  */
@@ -41,7 +41,7 @@ object BookSearchPattern {
     }
 }
 
-/** Searches titles, series, authors, and tags for [query], matched literally. */
+/** Searches titles, series, and authors for [query], matched literally. */
 fun BookDao.searchBooks(query: String): Flow<List<BookEntity>> = searchBooksMatching(
     pattern = BookSearchPattern.plain(query),
     jsonPattern = BookSearchPattern.json(query),

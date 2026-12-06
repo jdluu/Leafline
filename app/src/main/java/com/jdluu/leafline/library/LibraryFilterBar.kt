@@ -34,7 +34,7 @@ import com.jdluu.leafline.theme.Spacing
 
 /**
  * Reusable filter and search header for the library view.
- * Encapsulates search bar, collection filters, reading status chips, and tag chips.
+ * Encapsulates search bar, collection filters, and reading status chips.
  * The progress filter lives in the sort and filter menu instead: it filtered the same
  * reading state as the status chips, so showing both rows asked the reader to tell
  * "Unread" from "Not started".
@@ -51,10 +51,6 @@ fun LibraryFilterBar(
     onSelectCollection: (Long?) -> Unit,
     readingStatusFilter: ReadingStatus?,
     onSelectReadingStatus: (ReadingStatus?) -> Unit,
-    allTags: List<String>,
-    selectedTag: String?,
-    tagCounts: Map<String, Int> = emptyMap(),
-    onSelectTag: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val stringRes = LocalResources.current
@@ -164,53 +160,6 @@ fun LibraryFilterBar(
                         onClick = { onSelectReadingStatus(status) },
                         label = {
                             Text(stringResource(status.labelRes))
-                        }
-                    )
-                }
-            }
-        }
-
-        if (allTags.isNotEmpty()) {
-            LazyRow(
-                modifier = Modifier.padding(horizontal = Padding.screen, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-            ) {
-                item {
-                    FilterChip(
-                        selected = selectedTag == null,
-                        onClick = { onSelectTag(null) },
-                        label = { Text(stringResource(R.string.library_filter_bar_all_tags)) },
-                        modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.library_filter_bar_all_tags) }
-                    )
-                }
-                items(allTags, key = { it }) { tag ->
-                    val isSelected = selectedTag.equals(tag, ignoreCase = true)
-                    val count = tagCounts[tag.trim().lowercase()] ?: 0
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            onSelectTag(if (isSelected) null else tag)
-                        },
-                        label = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text("#$tag")
-                                if (count > 0) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.15f)
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    ) {
-                                        Text(
-                                            text = "$count",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
-                            }
                         }
                     )
                 }

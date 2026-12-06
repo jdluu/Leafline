@@ -20,7 +20,6 @@ class NotesExportFormatterTest {
         rating = 5,
         readingStatus = ReadingStatus.FINISHED,
         pageCount = 688,
-        tags = listOf("sci-fi", "classic"),
         lastLocatorJson = """{"locations":{"totalProgression":1.0}}""",
         lastReadAtEpochMillis = 1700000000000L
     )
@@ -103,7 +102,6 @@ class NotesExportFormatterTest {
         assertTrue(md.contains("authors:\n  - \"Frank Herbert\""))
         assertTrue(md.contains("reading_status: finished"))
         assertTrue(md.contains("rating: 5"))
-        assertTrue(md.contains("tags:\n  - \"sci-fi\"\n  - \"classic\""))
         assertTrue(md.contains("collections:\n  - \"Favorites\"\n  - \"Sci-Fi Masterpieces\""))
         assertTrue(md.contains("# Dune"))
         assertTrue(md.contains("### Chapter One"))
@@ -276,7 +274,6 @@ class NotesExportFormatterTest {
         assertTrue(card1[3].contains("book_dune"))
         assertTrue(card1[3].contains("color_yellow"))
         assertTrue(card1[3].contains("collection_favorites"))
-        assertTrue(card1[3].contains("sci-fi"))
 
         // Card without note
         val card2 = lines[4].split('\t')
@@ -287,7 +284,7 @@ class NotesExportFormatterTest {
 
     @Test
     fun formatBatchAnkiTsvCombinesDecksWithTags() {
-        val book2 = LibraryBook(stableId = "book-99", title = "Foundation", authors = listOf("Isaac Asimov"), tags = listOf("classic"))
+        val book2 = LibraryBook(stableId = "book-99", title = "Foundation", authors = listOf("Isaac Asimov"))
         val annot = Annotation(id = 10, bookId = "book-99", locatorJson = """{"text":{"exact":"Violence is the last refuge"}}""", colorHex = "#5543A047", note = null, createdAt = 1000L)
         val book2Data = BookExportData(book2, listOf(annot), listOf("Sci-Fi"))
 

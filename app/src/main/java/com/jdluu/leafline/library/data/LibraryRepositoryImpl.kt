@@ -66,10 +66,6 @@ class LibraryRepositoryImpl(
         dataSource.setRating(stableId, rating)
     }
 
-    override suspend fun setTags(stableId: String, tags: List<String>) = withContext(ioDispatcher) {
-        dataSource.setTags(stableId, tags)
-    }
-
     // -- Collections --
 
     override fun getAllCollections(): Flow<List<Collection>> {

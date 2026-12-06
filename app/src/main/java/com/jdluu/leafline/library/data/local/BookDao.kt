@@ -24,7 +24,6 @@ interface BookDao {
             "WHERE title LIKE :pattern ESCAPE '\\' " +
             "OR series LIKE :pattern ESCAPE '\\' " +
             "OR authors LIKE :jsonPattern ESCAPE '\\' OR authors LIKE :legacyJsonPattern ESCAPE '\\' " +
-            "OR tags LIKE :jsonPattern ESCAPE '\\' OR tags LIKE :legacyJsonPattern ESCAPE '\\' " +
             "ORDER BY addedAtEpochMillis DESC"
     )
     fun searchBooksMatching(
@@ -69,9 +68,6 @@ interface BookDao {
 
     @Query("UPDATE books SET rating = :rating WHERE stableId = :stableId")
     suspend fun setRating(stableId: String, rating: Int?)
-
-    @Query("UPDATE books SET tags = :tags WHERE stableId = :stableId")
-    suspend fun setTags(stableId: String, tags: List<String>)
 
     @Query("UPDATE books SET series = :series, seriesIndex = :seriesIndex WHERE stableId = :stableId")
     suspend fun setSeries(stableId: String, series: String?, seriesIndex: Float?)

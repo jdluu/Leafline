@@ -121,30 +121,13 @@ class BookDaoTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun searchBooks_matches_tags_case_insensitively() = runTest {
-        bookDao.insert(entity(stableId = "book-1", title = "Dune", authors = listOf("Frank Herbert")))
-        bookDao.insert(entity(stableId = "book-2", title = "Emma", authors = listOf("Jane Austen")))
-
-        bookDao.setTags("book-1", listOf("Sci-Fi", "Epic"))
-        bookDao.setTags("book-2", listOf("Romance", "Classic"))
-
-        val results = bookDao.searchBooks("sci-fi").first()
-
-        assertEquals(1, results.size)
-        assertEquals("book-1", results[0].stableId)
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun setRating_and_setTags_persist_correctly() = runTest {
+    fun setRating_persists_correctly() = runTest {
         bookDao.insert(entity(stableId = "book-1", title = "Dune", authors = listOf("Frank Herbert")))
 
         bookDao.setRating("book-1", 5)
-        bookDao.setTags("book-1", listOf("sci-fi", "masterpiece"))
 
         val book = bookDao.getBookByStableId("book-1")
         assertEquals(5, book?.rating)
-        assertEquals(listOf("sci-fi", "masterpiece"), book?.tags)
 
         bookDao.setRating("book-1", null)
         val cleared = bookDao.getBookByStableId("book-1")
@@ -153,13 +136,11 @@ class BookDaoTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun searchBooks_matches_apostrophe_in_author_and_tag() = runTest {
+    fun searchBooks_matches_apostrophe_in_author() = runTest {
         bookDao.insert(entity(stableId = "book-1", title = "At Swim-Two-Birds", authors = listOf("Flann O'Brien")))
         bookDao.insert(entity(stableId = "book-2", title = "Emma", authors = listOf("Jane Austen")))
-        bookDao.setTags("book-2", listOf("Readers' Choice"))
 
         assertEquals(listOf("book-1"), bookDao.searchBooks("o'brien").first().map { it.stableId })
-        assertEquals(listOf("book-2"), bookDao.searchBooks("readers' choice").first().map { it.stableId })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -168,13 +149,13 @@ class BookDaoTest {
         bookDao.insert(entity(stableId = "book-1", title = "At Swim-Two-Birds", authors = listOf("placeholder")))
         // The form Gson's default HTML-safe writer produced before the fix.
         database.openHelper.writableDatabase.execSQL(
-            "UPDATE books SET authors = ?, tags = ? WHERE stableId = 'book-1'",
-            arrayOf<Any>("[\"Flann O\\u0027Brien\"]", "[\"Tom \\u0026 Jerry\"]")
+            "UPDATE books SET authors = ? WHERE stableId = 'book-1'",
+            arrayOf<Any>("[\"Flann O\\u0027Brien\", \"Tom \\u0026 Jerry\"]")
         )
 
         assertEquals(listOf("book-1"), bookDao.searchBooks("O'Brien").first().map { it.stableId })
         assertEquals(listOf("book-1"), bookDao.searchBooks("tom & jerry").first().map { it.stableId })
-        assertEquals(listOf("Flann O'Brien"), bookDao.getBookByStableId("book-1")?.authors)
+        assertEquals(listOf("Flann O'Brien", "Tom & Jerry"), bookDao.getBookByStableId("book-1")?.authors)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
