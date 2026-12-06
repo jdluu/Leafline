@@ -486,10 +486,8 @@ internal fun BookCollectionPickerSheet(
 internal fun LibrarySortSheet(
     selected: LibrarySort,
     ascending: Boolean,
-    progressFilter: ProgressFilter,
     onSelectSort: (LibrarySort) -> Unit,
     onToggleDirection: () -> Unit,
-    onSelectProgress: (ProgressFilter) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -556,25 +554,6 @@ internal fun LibrarySortSheet(
                     )
                 }
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = Spacing.xs),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
-                Text(
-                    stringResource(R.string.library_progress_filter_2),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Column(modifier = Modifier.selectableGroup()) {
-                    ProgressFilter.entries.forEach { filter ->
-                        SheetOptionRow(
-                            label = stringResource(filter.labelRes),
-                            selected = filter == progressFilter,
-                            onClick = { onSelectProgress(filter) }
-                        )
-                    }
-                }
             }
 
             Button(

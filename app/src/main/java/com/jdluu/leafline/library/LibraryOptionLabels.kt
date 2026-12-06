@@ -16,17 +16,6 @@ val LibrarySort.labelRes: Int
         LibrarySort.SERIES -> R.string.library_sort_series
     }
 
-/** The short chip name of each progress range; five share one row, so they stay short. */
-@get:StringRes
-val ProgressFilter.labelRes: Int
-    get() = when (this) {
-        ProgressFilter.ALL -> R.string.progress_filter_all
-        ProgressFilter.UNREAD -> R.string.progress_filter_not_started
-        ProgressFilter.IN_PROGRESS -> R.string.progress_filter_in_progress
-        ProgressFilter.NEAR_FINISH -> R.string.progress_filter_almost_done
-        ProgressFilter.FINISHED -> R.string.reading_status_finished
-    }
-
 @get:StringRes
 val ReadingStatus.labelRes: Int
     get() = when (this) {

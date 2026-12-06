@@ -191,7 +191,6 @@
     <string name="library_loading_library">Loading library</string>
     <string name="library_new">New</string>
     <string name="library_new_collection">New collection</string>
-    <string name="library_no_books_in_this_range">No books in this range</string>
     <string name="library_no_books_match">No books match</string>
     <string name="library_no_books_match_these_filters">No books match these filters</string>
     <string name="library_no_books_with_this_status">No books with this status</string>
@@ -202,8 +201,6 @@
     <string name="library_ok">OK</string>
     <string name="library_order">Order</string>
     <string name="library_permission_lost_reselect_to_restore">Permission lost, reselect to restore</string>
-    <string name="library_progress_filter">Progress filter: %1$s</string>
-    <string name="library_progress_filter_2">Progress filter</string>
     <string name="library_remove">Remove %1$s</string>
     <string name="library_remove_books_from_your_library_this">Remove %1$s books from your library? This cannot be undone.</string>
     <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
@@ -217,7 +214,7 @@
     <string name="library_reselect">Reselect</string>
     <string name="library_saved_folders">Saved folders</string>
     <string name="library_show_all_books">Show all books</string>
-    <string name="library_sort_and_filter">Sort and filter</string>
+    <string name="library_sort_and_filter">Sort</string>
     <string name="library_sort_author">Author</string>
     <string name="library_sort_by">Sort by</string>
     <string name="library_sort_date_added">Date added</string>
@@ -239,8 +236,7 @@
     <string name="library_top_select_books">Select books</string>
     <string name="library_top_select_or_deselect_all">Select or deselect all</string>
     <string name="library_top_set_reading_status">Set reading status</string>
-    <string name="library_top_sort_and_filter_library">Sort and filter library</string>
-    <string name="library_top_sort_and_filter_library_progress_filter">Sort and filter library. Progress filter: %1$s</string>
+    <string name="library_top_sort_and_filter_library">Sort library</string>
     <string name="library_top_switch_to_grid_view">Switch to grid view</string>
     <string name="library_top_switch_to_list_view">Switch to list view</string>
     <string name="library_try_a_different_search_term">Try a different search term</string>
@@ -330,10 +326,6 @@
     <string name="opds_top_bar_tap_to_switch_catalog">Tap to switch catalog</string>
     <string name="opds_url_must_start_with_http_or">URL must start with http:// or https://</string>
     <string name="opds_username">Username</string>
-    <string name="progress_filter_all">All progress</string>
-    <string name="progress_filter_almost_done">Almost done</string>
-    <string name="progress_filter_in_progress">In progress</string>
-    <string name="progress_filter_not_started">Not started</string>
     <string name="reader_add_bookmark">Add bookmark</string>
     <string name="reader_back_to_previous_location">Back to previous location</string>
     <string name="reader_bookmarks">Bookmarks</string>
