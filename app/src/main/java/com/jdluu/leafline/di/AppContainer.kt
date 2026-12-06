@@ -22,7 +22,6 @@ import com.jdluu.leafline.hardcover.HardcoverConfigStorage
 import com.jdluu.leafline.hardcover.HardcoverSyncer
 import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibrarySortStore
-import com.jdluu.leafline.library.ReadingGoalStore
 import com.jdluu.leafline.library.data.AnnotationRepository
 import com.jdluu.leafline.library.data.AnnotationRepositoryImpl
 import com.jdluu.leafline.library.data.BookmarkRepository
@@ -207,7 +206,6 @@ class AppContainer(private val context: Context) {
             appearanceStore = AppearanceStore.fromContext(context),
             libraryLayoutStore = LibraryLayoutStore.fromContext(context),
             librarySortStore = LibrarySortStore.fromContext(context),
-            readingGoalStore = ReadingGoalStore.fromContext(context),
             readerPreferencesStore = ReaderPreferencesStore.fromContext(context),
             opdsFeedStore = opdsFeedStore
         )
