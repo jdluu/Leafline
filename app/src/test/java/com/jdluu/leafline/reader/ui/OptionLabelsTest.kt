@@ -4,7 +4,6 @@ import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.ProgressFilter
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.reader.ReaderStylePreset
-import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.navigation.ReaderNavigationTab
 import com.jdluu.leafline.theme.HIGHLIGHT_TINTS
 import com.jdluu.leafline.theme.HighlightTint
@@ -31,8 +30,6 @@ class OptionLabelsTest {
     fun readerOptionsHaveTheirOwnNames() {
         assertDistinct(ReaderNavigationTab.entries.map { it.titleRes })
         assertDistinct(ReaderStylePreset.entries.map { it.labelRes })
-        assertDistinct(TapZoneLayout.entries.map { it.labelRes })
-        assertDistinct(TapZoneLayout.entries.map { it.descriptionRes })
     }
 
     @Test
