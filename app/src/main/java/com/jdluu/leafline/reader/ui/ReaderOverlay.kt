@@ -198,6 +198,12 @@ internal fun ReaderOverlay(
     var sleepTimerSheetVisible by remember { mutableStateOf(false) }
     var selectedNavigationTab by remember { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
+    // Registered last so it wins: with the toolbar showing behind the drawer, Back
+    // used to hide that toolbar first, leaving the drawer open, and a second Back
+    // closed the book.
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { drawerState.close() }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
