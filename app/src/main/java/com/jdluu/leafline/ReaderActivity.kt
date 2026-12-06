@@ -99,6 +99,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.navigator.media.tts.AndroidTtsNavigatorFactory
 import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.HyperlinkNavigator
@@ -588,6 +589,15 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     onAnnouncement = { announcement -> viewModel.setPageAnnouncement(announcement) }
                 )
                 navigator?.addInputListener(tapZoneHandler.inputListener)
+                navigator?.let { activeNavigator ->
+                    // The reading direction is known only once the navigator has laid
+                    // the book out, and can change with the reader's settings.
+                    lifecycleScope.launch {
+                        activeNavigator.overflow.collect { overflow ->
+                            viewModel.setBookIsRightToLeft(overflow.readingProgression == ReadingProgression.RTL)
+                        }
+                    }
+                }
                 if (stableId != null && !sessionRestored) {
                     val initialProg = initialLocator?.locations?.totalProgression
                         ?: initialLocator?.locations?.progression
@@ -1074,8 +1084,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 bookReadingPace = historicalPace + (if (::sessionRecorder.isInitialized) sessionRecorder.currentPace() else ReadingPace.NONE),
                                 activeFootnote = uiState.activeFootnote,
                                 onDismissFootnote = { viewModel.setActiveFootnote(null) },
-                                // Read when the toolbar opens, the only time the slider shows.
-                                bookIsRightToLeft = remember(uiState.toolbarVisible) { tapZoneHandler.isRightToLeft() },
+                                bookIsRightToLeft = uiState.bookIsRightToLeft,
                                 canSkipPreviousChapter = chapterNav.canSkipPrevious,
                                 canSkipNextChapter = chapterNav.canSkipNext,
                                 onPreviousChapter = {

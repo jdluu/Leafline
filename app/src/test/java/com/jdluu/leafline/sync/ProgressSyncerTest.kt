@@ -109,7 +109,7 @@ class ReadingProgressMathTest {
         assertEquals(43, ReadingProgressMath.roundedPercent(locator))
     }
 
-        }
+}
 
 class ProgressSyncerTest {
 

@@ -507,7 +507,6 @@
     <string name="reading_insights_past_7_days">Past 7 Days</string>
     <string name="reading_insights_reading_insights">Reading Insights</string>
     <string name="reading_insights_today">Today</string>
-    <string name="reading_insights_total_across_sessions">Total: %1$s across %2$s sessions</string>
     <string name="reading_status_finished">Finished</string>
     <string name="reading_status_reading">Reading</string>
     <string name="reading_status_unread">Unread</string>

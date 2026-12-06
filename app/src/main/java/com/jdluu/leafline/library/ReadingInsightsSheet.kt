@@ -180,7 +180,7 @@ internal fun ReadingInsightsSheet(
             )
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = stringResource(R.string.reading_insights_total_across_sessions, (formatReadingDuration(pastSevenDaysStats.activeDurationMillis, stringRes)).toString(), pastSevenDaysStats.sessionCount.toString()),
+                text = pluralStringResource(R.plurals.reading_insights_total_across_sessions, pastSevenDaysStats.sessionCount, formatReadingDuration(pastSevenDaysStats.activeDurationMillis, stringRes), pastSevenDaysStats.sessionCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
