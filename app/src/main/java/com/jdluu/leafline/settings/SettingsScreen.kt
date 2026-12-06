@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.export.BookExportData
 import com.jdluu.leafline.export.NotesExporter
 import com.jdluu.leafline.export.ui.NotesExportSheet
+import com.jdluu.leafline.library.backup.BackupRestoreSheet
+import com.jdluu.leafline.library.backup.LibraryBackupManager
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
@@ -52,6 +55,8 @@ fun SettingsTab(
     appearance: ThemeMode,
     onAppearanceChange: (ThemeMode) -> Unit,
     notesExporter: NotesExporter? = null,
+    backupManager: LibraryBackupManager? = null,
+    onBackupRestored: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState()
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -74,8 +79,12 @@ fun SettingsTab(
             Spacer(Modifier.height(Spacing.lg))
             HardcoverSection()
             Spacer(Modifier.height(Spacing.lg))
-            if (notesExporter != null) {
-                ExportSection(notesExporter = notesExporter)
+            if (notesExporter != null || backupManager != null) {
+                YourDataSection(
+                    notesExporter = notesExporter,
+                    backupManager = backupManager,
+                    onBackupRestored = onBackupRestored
+                )
                 Spacer(Modifier.height(Spacing.lg))
             }
             AboutSection()
@@ -136,8 +145,45 @@ internal fun SettingsRow(
     }
 }
 
+/** Notes export and library backup: everything that takes the reader's data off the device. */
 @Composable
-private fun ExportSection(notesExporter: NotesExporter) {
+private fun YourDataSection(
+    notesExporter: NotesExporter?,
+    backupManager: LibraryBackupManager?,
+    onBackupRestored: () -> Unit
+) {
+    var showBackupSheet by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionHeading(stringResource(R.string.settings_your_data))
+        if (notesExporter != null) {
+            ExportNotesRow(notesExporter = notesExporter)
+        }
+        if (backupManager != null) {
+            SettingsRow(
+                title = stringResource(R.string.library_top_backup_restore),
+                summary = stringResource(R.string.settings_backup_summary),
+                onClick = { showBackupSheet = true },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.Default.SaveAlt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            )
+        }
+    }
+    if (showBackupSheet && backupManager != null) {
+        BackupRestoreSheet(
+            backupManager = backupManager,
+            onDismiss = { showBackupSheet = false },
+            onBackupRestored = onBackupRestored
+        )
+    }
+}
+
+@Composable
+private fun ExportNotesRow(notesExporter: NotesExporter) {
     val stringRes = LocalResources.current
     val scope = rememberCoroutineScope()
     var batchData by remember { mutableStateOf<List<BookExportData>?>(null) }
@@ -145,50 +191,47 @@ private fun ExportSection(notesExporter: NotesExporter) {
     var showExportSheet by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading(stringResource(R.string.settings_your_data))
-        SettingsRow(
-            title = stringResource(R.string.book_detail_export_notes_highlights),
-            summary = when {
-                isLoading -> stringResource(R.string.settings_preparing_u2026)
-                errorMessage != null ->
-                    stringRes.getString(R.string.settings_could_not_read_your_notes_tap, errorMessage.toString())
-                else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
-            },
-            onClick = {
-                if (!isLoading) {
-                    isLoading = true
-                    errorMessage = null
-                    scope.launch {
-                        try {
-                            batchData = notesExporter.getAllExportData(includeEmptyBooks = false)
-                            showExportSheet = true
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (e: Exception) {
-                            errorMessage = e.message ?: stringRes.getString(R.string.settings_unknown_error)
-                        } finally {
-                            isLoading = false
-                        }
+    SettingsRow(
+        title = stringResource(R.string.book_detail_export_notes_highlights),
+        summary = when {
+            isLoading -> stringResource(R.string.settings_preparing_u2026)
+            errorMessage != null ->
+                stringRes.getString(R.string.settings_could_not_read_your_notes_tap, errorMessage.toString())
+            else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
+        },
+        onClick = {
+            if (!isLoading) {
+                isLoading = true
+                errorMessage = null
+                scope.launch {
+                    try {
+                        batchData = notesExporter.getAllExportData(includeEmptyBooks = false)
+                        showExportSheet = true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (e: Exception) {
+                        errorMessage = e.message ?: stringRes.getString(R.string.settings_unknown_error)
+                    } finally {
+                        isLoading = false
                     }
                 }
-            },
-            trailing = {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp), // touch-target-ok: status indicator inside the row's 56dp target
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Download,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
-        )
-    }
+        },
+        trailing = {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp), // touch-target-ok: status indicator inside the row's 56dp target
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    )
 
     if (showExportSheet && batchData != null) {
         NotesExportSheet(

@@ -43,8 +43,6 @@ import com.jdluu.leafline.LibraryViewModel
 import com.jdluu.leafline.export.BookExportData
 import com.jdluu.leafline.export.NotesExporter
 import com.jdluu.leafline.export.ui.NotesExportSheet
-import com.jdluu.leafline.library.backup.BackupRestoreSheet
-import com.jdluu.leafline.library.backup.LibraryBackupManager
 import com.jdluu.leafline.library.data.Collection
 import com.jdluu.leafline.library.rescan.FolderRescanUiState
 import com.jdluu.leafline.library.rescan.FolderRescanViewModel
@@ -58,7 +56,6 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     foldersViewModel: LibraryFolderViewModel? = null,
     folderRescanViewModel: FolderRescanViewModel? = null,
-    backupManager: LibraryBackupManager? = null,
     notesExporter: NotesExporter? = null,
     listState: LazyListState = rememberLazyListState(),
     gridState: LazyGridState = rememberLazyGridState(),
@@ -67,7 +64,6 @@ fun LibraryScreen(
     onImportEpub: () -> Unit,
     onAddLibraryFolder: () -> Unit = {},
     onReselectFolder: (String) -> Unit = {},
-    onBackupRestored: () -> Unit = {},
     onOpenBook: (LibraryBook) -> Unit
 ) {
     val stringRes = LocalResources.current
@@ -99,7 +95,6 @@ fun LibraryScreen(
     var detailSheetBook by remember { mutableStateOf<LibraryBook?>(null) }
     var showDeleteConfirm by remember { mutableStateOf<LibraryBook?>(null) }
     var showFolderSheet by remember { mutableStateOf(false) }
-    var showBackupSheet by remember { mutableStateOf(false) }
     var showInsightsSheet by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedBookIds by remember { mutableStateOf(emptySet<String>()) }
@@ -164,7 +159,6 @@ fun LibraryScreen(
                 LibraryMainTopBar(
                     layout = layout,
                     progressFilter = progressFilter,
-                    hasBackupManager = backupManager != null,
                     onToggleSearch = {
                         if (isSearchActive) {
                             viewModel.setQuery("")
@@ -176,7 +170,6 @@ fun LibraryScreen(
                     onEnterSelectionMode = { selectionMode = true },
                     onOpenInsights = { showInsightsSheet = true },
                     onOpenCollections = { showCollectionSheet = true },
-                    onOpenBackup = { showBackupSheet = true },
                     onOpenFolders = {
                         foldersViewModel?.refresh()
                         showFolderSheet = true
@@ -446,14 +439,6 @@ fun LibraryScreen(
                 }
             },
             onDismiss = { renameCollectionTarget = null }
-        )
-    }
-
-    if (showBackupSheet && backupManager != null) {
-        BackupRestoreSheet(
-            backupManager = backupManager,
-            onDismiss = { showBackupSheet = false },
-            onBackupRestored = onBackupRestored
         )
     }
 

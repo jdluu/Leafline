@@ -558,6 +558,7 @@
     <string name="settings_leafline">Leafline %1$s</string>
     <string name="settings_markdown_obsidian_vault_readwise_anki_json">Markdown, Obsidian vault, Readwise, Anki, JSON, text</string>
     <string name="settings_preparing_u2026">Preparing\u2026</string>
+    <string name="settings_backup_summary">Save or restore notes, positions, collections, and settings</string>
     <string name="settings_settings">Settings</string>
     <string name="settings_unknown_error">unknown error</string>
     <string name="settings_your_data">Your data</string>
