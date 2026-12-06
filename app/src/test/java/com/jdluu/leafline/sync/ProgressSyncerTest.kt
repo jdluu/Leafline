@@ -281,6 +281,19 @@ class ProgressSyncerTest {
     }
 
     @Test
+    fun `a sync server that cannot be found is reported in plain words`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.failWith = java.net.UnknownHostException("Unable to resolve host \"sync.example\": No address associated with hostname")
+
+        val pushed = syncer().push(bookRef(), """{"locations":{"totalProgression":0.3}}""")
+        val pulled = syncer().pull(bookRef())
+
+        val plain = "Couldn't find this server. Check the address and your connection."
+        assertEquals(plain, (pushed as PushOutcome.Failure).message)
+        assertEquals(plain, (pulled as PullOutcome.Failure).message)
+    }
+
+    @Test
     fun `pull offers jump when remote timestamp newer`() = runTest {
         repository.addBook(libraryBook(koreaderHash = fileHash))
         api.remoteForHash[fileHash] = remoteProgress(

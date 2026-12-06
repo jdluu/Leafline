@@ -1,5 +1,6 @@
 package com.jdluu.leafline.hardcover
 
+import com.jdluu.leafline.knownNetworkFailure
 import com.jdluu.leafline.library.ReadingStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -125,7 +126,7 @@ class HardcoverSyncer(
                 else -> HardcoverPushOutcome.Failure(e.message ?: "Hardcover request failed")
             }
         } catch (e: Exception) {
-            HardcoverPushOutcome.Failure(e.message ?: "Hardcover request failed")
+            HardcoverPushOutcome.Failure(knownNetworkFailure(e) ?: e.message ?: "Hardcover request failed")
         }
     }
 }
