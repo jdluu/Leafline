@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -265,6 +266,12 @@ fun LeaflineApp(activity: MainActivity) {
     )
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    // Library is the start destination: Back from Explore or Settings returns to it
+    // instead of closing the app. Handlers inside each tab are registered later and
+    // still take Back first.
+    BackHandler(enabled = selectedTab != LeaflineTab.Library.ordinal) {
+        selectedTab = LeaflineTab.Library.ordinal
+    }
     val libraryListState = rememberLazyListState()
     val libraryGridState = rememberLazyGridState()
     var librarySearchActive by rememberSaveable { mutableStateOf(false) }
