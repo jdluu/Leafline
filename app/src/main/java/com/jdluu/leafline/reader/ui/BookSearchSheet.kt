@@ -327,6 +327,16 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
                     .heightIn(min = 2.dp)
                     .semantics { contentDescription = stringRes.getString(R.string.book_search_searching) }
             )
+            // Results stream in page by page on a long book, so say how many have
+            // turned up. Not a live region: it changes too often to announce.
+            if (state.results.isNotEmpty()) {
+                Text(
+                    text = pluralStringResource(R.plurals.book_search_match_count_so_far, state.results.size, state.results.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Spacing.sm)
+                )
+            }
         }
         is BookSearchStatus.Completed -> Text(
             text = if (status.resultCount == 0) stringResource(R.string.book_search_no_matches_found) else pluralStringResource(R.plurals.book_search_match_count, status.resultCount, status.resultCount),
