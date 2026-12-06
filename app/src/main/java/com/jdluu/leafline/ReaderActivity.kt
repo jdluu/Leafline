@@ -111,8 +111,10 @@ import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.services.isRestricted
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
@@ -210,6 +212,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * already reports the book as loaded, so the overlay needs its own signal.
      */
     private var readerReady by mutableStateOf(false)
+    /** A fixed-layout book keeps its publisher's pages, so the settings sheet offers less. */
+    private var fixedLayout by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
     private val snackbarHostState = SnackbarHostState()
@@ -414,6 +418,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         allowUserInteraction = true
                     ).getOrElse {
                         throw RuntimeException("Failed to open publication: $it")
+                    }
+                    // Imports refuse DRM books now, but older libraries can hold one. Stop here,
+                    // before the book is marked as being read, instead of failing in the navigator.
+                    if (openedPub.isRestricted) {
+                        runCatching { openedPub.close() }
+                        throw DrmProtectedEpubException()
                     }
                     book to openedPub
                 }
@@ -752,13 +762,19 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     tableOfContents = pub.tableOfContents,
                     readingOrder = pub.readingOrder
                 )
+                fixedLayout = pub.metadata.layout == Layout.FIXED
                 readerReady = true
             } catch (e: CancellationException) {
                 // Rotation or leaving the screen, not a broken book.
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to open publication", e)
-                Toast.makeText(this@ReaderActivity, getString(R.string.reader_epub_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                val message = if (e is DrmProtectedEpubException) {
+                    getString(R.string.reader_drm_protected)
+                } else {
+                    getString(R.string.reader_epub_open_failed, e.message.orEmpty())
+                }
+                Toast.makeText(this@ReaderActivity, message, Toast.LENGTH_LONG).show()
                 finish()
             }
         }
@@ -1098,6 +1114,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onBrightnessReset = { settingsController.submitBrightness(null) },
                                 bookTextActive = bookTextActive,
                                 onBookTextActiveChange = if (uiState.bookStableId != null) settingsController::setBookTextActive else null,
+                                fixedLayout = fixedLayout,
                                 onOpenSearch = { viewModel.setSearchSheetVisible(true) },
                                 onDismissSearch = { viewModel.setSearchSheetVisible(false) },
                                 currentChapterTitle = resolvedChapterTitle,

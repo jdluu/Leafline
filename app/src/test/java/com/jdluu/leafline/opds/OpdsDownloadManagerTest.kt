@@ -1,12 +1,14 @@
 package com.jdluu.leafline.opds
 
 import androidx.test.core.app.ApplicationProvider
+import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.data.InMemoryBookDataSource
 import com.jdluu.leafline.library.data.LibraryRepositoryImpl
+import com.jdluu.leafline.opds.model.DownloadFailure
 import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsBook
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +87,17 @@ class OpdsDownloadManagerTest {
         val status = download(manager(importer = { _, _ -> null }))
 
         assertTrue("Expected an error, was $status", status is DownloadStatus.Error)
+        assertTrue(repository.getAllBooks().first().isEmpty())
+        assertTrue(downloadedFiles().isEmpty())
+    }
+
+    @Test
+    fun `a DRM-protected download is reported as protected and removed`() = runBlocking {
+        server.enqueue(MockResponse().setBody("locked epub bytes"))
+
+        val status = download(manager(importer = { _, _ -> throw DrmProtectedEpubException() }))
+
+        assertEquals(DownloadStatus.Error(DownloadFailure.DRM_PROTECTED), status)
         assertTrue(repository.getAllBooks().first().isEmpty())
         assertTrue(downloadedFiles().isEmpty())
     }

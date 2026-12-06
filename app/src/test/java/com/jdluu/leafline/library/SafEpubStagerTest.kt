@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import java.io.ByteArrayInputStream
@@ -126,6 +127,28 @@ class SafEpubStagerTest {
         assertTrue(result is SafStageResult.Failed)
         assertEquals("original-bytes", existing.readText())
         assertEquals(listOf("book.epub"), filesDir.list()?.toList())
+    }
+
+    @Test
+    fun `a DRM-protected EPUB is refused as protected, not as unreadable, and leaves no file`() = runTest {
+        val drmImporter = object : EpubImporter {
+            override suspend fun importEpub(file: File, fileHash: String): LibraryBook? =
+                throw DrmProtectedEpubException()
+        }
+
+        val result = SafEpubStager.stageAndImport(
+            filesDir = filesDir,
+            displayName = "store-book.epub",
+            openStream = { ByteArrayInputStream("locked-bytes".toByteArray()) },
+            importer = drmImporter,
+            occupied = mutableMapOf()
+        )
+
+        assertEquals(
+            SafStageResult.Failed("store-book.epub", StageFailure.DRM_PROTECTED),
+            result
+        )
+        assertEquals(emptyList<String>(), filesDir.list()?.toList())
     }
 
     @Test

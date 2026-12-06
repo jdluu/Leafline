@@ -16,6 +16,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 ### Reading
 
 - EPUB 2 and 3, as pages or as a continuous scroll, with right-to-left and vertical Japanese text.
+- Fixed-layout books, such as picture books and comics, keep the publisher's pages. Their settings offer only the theme, brightness, and page turning.
 - Type size, line height, margins, columns, and hyphenation. OpenDyslexic, Accessible DfA, and iA Writer Duospace are available, or you can import a font file.
 - Give one book its own font, size, spacing, and layout with This book only. Every other book keeps your usual settings.
 - Light, Sepia, Dark, and E-Ink pages, or Auto to follow the app's theme.
@@ -36,6 +37,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 - Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later.
 - Organize with collections, ratings, reading status, and series. Batch actions work on several books at once.
 - Importing the same book again updates the existing entry.
+- Books locked with DRM, such as Adobe-protected store purchases, can't be opened. Leafline says so when you import one.
 - A Continue reading home screen widget shows the book you read last and opens it where you stopped.
 - Reading time and books finished over the last week, month, year, or all time, plus an estimate of the time left in a book.
 - Back up notes, positions, ratings, collections, and settings to a JSON file. The file doesn't contain the books, so import those before you restore. Passwords and tokens are never in it, and a catalog with a key in its address is left out.
