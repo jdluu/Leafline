@@ -46,4 +46,12 @@ class ReadingLabelsTest {
             resources.getQuantityString(com.jdluu.leafline.R.plurals.reading_insights_session_count, 1, "25 min", 1)
         )
     }
+
+    @Test
+    fun estimatesStandAloneWithoutRepeatingLeft() {
+        assertEquals("< 1 min", estimatedDurationLabel(0L, resources))
+        assertEquals("~30 min", estimatedDurationLabel(30L, resources))
+        assertEquals("~2h", estimatedDurationLabel(120L, resources))
+        assertEquals("~70h 30m", estimatedDurationLabel(70 * 60L + 30L, resources))
+    }
 }
