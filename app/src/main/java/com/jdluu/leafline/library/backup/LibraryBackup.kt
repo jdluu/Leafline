@@ -110,8 +110,6 @@ data class BackupPreferences(
     val libraryLayout: String? = null,
     val librarySort: String? = null,
     val librarySortAscending: Boolean? = null,
-    val dailyGoalMinutes: Int? = null,
-    val booksGoalTarget: Int? = null,
     val opdsFeeds: List<OpdsFeedBackup> = emptyList(),
     val readerPreferences: ReaderPreferencesBackup? = null
 )
