@@ -140,7 +140,6 @@ object LibraryBackupSerializer {
         reader.tapZoneLeft?.let { obj.put("tapZoneLeft", it) }
         reader.tapZoneCenter?.let { obj.put("tapZoneCenter", it) }
         reader.tapZoneRight?.let { obj.put("tapZoneRight", it) }
-        reader.tapZoneLayout?.let { obj.put("tapZoneLayout", it) }
         reader.pageTurnAnimation?.let { obj.put("pageTurnAnimation", it) }
         reader.brightness?.let { obj.put("brightness", it.toDouble()) }
         reader.reduceMotion?.let { obj.put("reduceMotion", it) }
@@ -354,7 +353,6 @@ object LibraryBackupSerializer {
             tapZoneLeft = obj.optNullableString("tapZoneLeft"),
             tapZoneCenter = obj.optNullableString("tapZoneCenter"),
             tapZoneRight = obj.optNullableString("tapZoneRight"),
-            tapZoneLayout = obj.optNullableString("tapZoneLayout"),
             pageTurnAnimation = obj.optNullableString("pageTurnAnimation"),
             brightness = obj.optNullableDouble("brightness")?.toFloat(),
             reduceMotion = obj.optNullableBoolean("reduceMotion"),

@@ -61,7 +61,7 @@ class TapZoneHandler(
             val settings = settingsProvider()
             val ratio = event.point.x / width
             val action = effectiveTapZoneAction(
-                tapZoneAt(ratio, settings.tapZoneConfig.layout),
+                tapZoneAt(ratio),
                 settings.tapZoneConfig,
                 settings.epub.scroll == true,
                 rightToLeft = isRightToLeft()

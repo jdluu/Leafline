@@ -66,7 +66,6 @@ import com.jdluu.leafline.reader.ReaderSettings
 import com.jdluu.leafline.reader.ReaderStylePreset
 import com.jdluu.leafline.reader.StyleMode
 import com.jdluu.leafline.reader.TapZoneAction
-import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.font.CustomFont
 import com.jdluu.leafline.reader.snapFontSize
 import com.jdluu.leafline.reader.snapPageMargins
@@ -551,36 +550,6 @@ internal fun ReaderSettingsSheet(
 
             if (tab == ReaderSettingsTab.CONTROLS) {
             Text(stringResource(R.string.reader_settings_tap_zones), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Text(
-                stringResource(R.string.reader_settings_zone_layout),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-            FlowRow(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
-                TapZoneLayout.values().forEach { layout ->
-                    FilterChip(
-                        selected = settings.tapZoneConfig.layout == layout,
-                        onClick = {
-                            onSettingsChange(
-                                settings.copy(
-                                    tapZoneConfig = settings.tapZoneConfig.copy(layout = layout)
-                                )
-                            )
-                        },
-                        label = { Text(stringResource(layout.labelRes)) },
-                        modifier = Modifier
-                            .padding(end = Spacing.xs)
-                            .semantics { contentDescription = stringRes.getString(R.string.reader_settings_zone_layout_2, stringRes.getString(layout.descriptionRes)) }
-                    )
-                }
-            }
-            Text(
-                stringResource(settings.tapZoneConfig.layout.descriptionRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = Spacing.xs)
-            )
-
             TapZoneActionRow(
                 label = stringResource(R.string.reader_settings_left_zone),
                 selected = settings.tapZoneConfig.leftZone,

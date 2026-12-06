@@ -25,7 +25,6 @@ import com.jdluu.leafline.reader.ReaderPreferencesStore
 import com.jdluu.leafline.reader.ReaderSettings
 import com.jdluu.leafline.reader.TapZoneAction
 import com.jdluu.leafline.reader.TapZoneConfig
-import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.ThemeMode
@@ -120,8 +119,7 @@ class LibraryBackupManagerTest {
                 tapZoneConfig = TapZoneConfig(
                     leftZone = TapZoneAction.NEXT_PAGE,
                     centerZone = TapZoneAction.TOGGLE_MENU,
-                    rightZone = TapZoneAction.PREVIOUS_PAGE,
-                    layout = TapZoneLayout.RIGHT_HANDED
+                    rightZone = TapZoneAction.PREVIOUS_PAGE
                 ),
                 pageTurnAnimation = PageTurnAnimation.NONE,
                 orientation = ReaderOrientation.PORTRAIT,
@@ -242,7 +240,6 @@ class LibraryBackupManagerTest {
         assertEquals(ReaderTheme.SEPIA, restoredReader.theme)
         assertEquals(FontFamily.SERIF, restoredReader.epub.fontFamily)
         assertEquals(1.4, restoredReader.epub.fontSize!!, 0.001)
-        assertEquals(TapZoneLayout.RIGHT_HANDED, restoredReader.tapZoneConfig.layout)
         assertEquals(MinimalHudMode.TIME_REMAINING, restoredReader.minimalHudMode)
         assertEquals(true, restoredReader.invertVolumeKeys)
         assertEquals(true, restoredReader.fullScreen)

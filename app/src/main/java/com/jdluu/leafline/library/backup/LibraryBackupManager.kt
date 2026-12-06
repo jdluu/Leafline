@@ -28,7 +28,6 @@ import com.jdluu.leafline.reader.ReaderSettings
 import com.jdluu.leafline.reader.StyleMode
 import com.jdluu.leafline.reader.TapZoneAction
 import com.jdluu.leafline.reader.TapZoneConfig
-import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.clampBrightness
 import com.jdluu.leafline.reader.fontFamilyFromStoredName
 import com.jdluu.leafline.reader.snapFontSize
@@ -185,7 +184,6 @@ class LibraryBackupManager(
                 tapZoneLeft = settings.tapZoneConfig.leftZone.name,
                 tapZoneCenter = settings.tapZoneConfig.centerZone.name,
                 tapZoneRight = settings.tapZoneConfig.rightZone.name,
-                tapZoneLayout = settings.tapZoneConfig.layout.name,
                 pageTurnAnimation = settings.pageTurnAnimation.name,
                 brightness = settings.brightness,
                 reduceMotion = settings.reduceMotion,
@@ -554,8 +552,7 @@ class LibraryBackupManager(
         val tapZones = TapZoneConfig(
             leftZone = backup.tapZoneLeft?.let { enumOrNull<TapZoneAction>(it) } ?: fallback.tapZoneConfig.leftZone,
             centerZone = backup.tapZoneCenter?.let { enumOrNull<TapZoneAction>(it) } ?: fallback.tapZoneConfig.centerZone,
-            rightZone = backup.tapZoneRight?.let { enumOrNull<TapZoneAction>(it) } ?: fallback.tapZoneConfig.rightZone,
-            layout = backup.tapZoneLayout?.let { enumOrNull<TapZoneLayout>(it) } ?: fallback.tapZoneConfig.layout
+            rightZone = backup.tapZoneRight?.let { enumOrNull<TapZoneAction>(it) } ?: fallback.tapZoneConfig.rightZone
         )
 
         val restoredTheme = backup.theme?.let { enumOrNull<ReaderTheme>(it) } ?: fallback.theme

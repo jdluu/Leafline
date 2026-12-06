@@ -70,7 +70,6 @@ class ReaderPreferencesStore(
             .putString(KEY_TAP_ZONE_LEFT, settings.tapZoneConfig.leftZone.name)
             .putString(KEY_TAP_ZONE_CENTER, settings.tapZoneConfig.centerZone.name)
             .putString(KEY_TAP_ZONE_RIGHT, settings.tapZoneConfig.rightZone.name)
-            .putString(KEY_TAP_ZONE_LAYOUT, settings.tapZoneConfig.layout.name)
             .remove(KEY_TAP_ZONES)
             .putString(KEY_PAGE_TURN_ANIMATION, settings.pageTurnAnimation.name)
             .putNullableFloat(KEY_BRIGHTNESS, settings.brightness)
@@ -130,13 +129,12 @@ class ReaderPreferencesStore(
     }
 
     /**
-     * Restores the per-zone tap actions and layout. Unknown stored names fall back to
+     * Restores the per-zone tap actions. Unknown stored names fall back to
      * default. Until per-zone keys exist, the superseded
      * [KEY_TAP_ZONES] preset migrates: a stored REVERSED preset becomes the
      * swapped side zones, anything else keeps the conventional defaults.
      */
     private fun loadTapZoneConfig(): TapZoneConfig {
-        val layout = enumFromName(KEY_TAP_ZONE_LAYOUT, TapZoneLayout.SYMMETRIC)
         val hasPerZoneKeys = preferences.contains(KEY_TAP_ZONE_LEFT) ||
             preferences.contains(KEY_TAP_ZONE_CENTER) ||
             preferences.contains(KEY_TAP_ZONE_RIGHT)
@@ -146,13 +144,12 @@ class ReaderPreferencesStore(
             } else {
                 TapZoneConfig.DEFAULT
             }
-            return base.copy(layout = layout)
+            return base
         }
         return TapZoneConfig(
             leftZone = enumFromName(KEY_TAP_ZONE_LEFT, TapZoneConfig.DEFAULT.leftZone),
             centerZone = enumFromName(KEY_TAP_ZONE_CENTER, TapZoneConfig.DEFAULT.centerZone),
-            rightZone = enumFromName(KEY_TAP_ZONE_RIGHT, TapZoneConfig.DEFAULT.rightZone),
-            layout = layout
+            rightZone = enumFromName(KEY_TAP_ZONE_RIGHT, TapZoneConfig.DEFAULT.rightZone)
         )
     }
 
@@ -233,7 +230,6 @@ class ReaderPreferencesStore(
         private const val KEY_TAP_ZONE_LEFT = "reader_tap_zone_left"
         private const val KEY_TAP_ZONE_CENTER = "reader_tap_zone_center"
         private const val KEY_TAP_ZONE_RIGHT = "reader_tap_zone_right"
-        private const val KEY_TAP_ZONE_LAYOUT = "reader_tap_zone_layout"
 
         /** Superseded single-key tap zone preset, migrated on load. */
         private const val KEY_TAP_ZONES = "reader_tap_zones"

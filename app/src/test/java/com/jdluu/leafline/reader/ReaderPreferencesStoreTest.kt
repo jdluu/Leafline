@@ -57,7 +57,6 @@ class ReaderPreferencesStoreTest {
         assertEquals(true, loaded.volumeKeyNavigation)
         assertEquals(false, loaded.invertVolumeKeys)
         assertEquals(false, loaded.fullScreen)
-        assertEquals(TapZoneLayout.SYMMETRIC, loaded.tapZoneConfig.layout)
     }
 
     @Test
@@ -79,8 +78,7 @@ class ReaderPreferencesStoreTest {
                 tapZoneConfig = TapZoneConfig(
                     leftZone = TapZoneAction.NEXT_PAGE,
                     centerZone = TapZoneAction.NONE,
-                    rightZone = TapZoneAction.TOGGLE_MENU,
-                    layout = TapZoneLayout.NARROW_EDGES
+                    rightZone = TapZoneAction.TOGGLE_MENU
                 ),
                 pageTurnAnimation = PageTurnAnimation.NONE,
                 brightness = 0.42f,
@@ -117,7 +115,6 @@ class ReaderPreferencesStoreTest {
         assertEquals(false, loaded.showMinimalHud)
         assertEquals(MinimalHudMode.TIME_REMAINING, loaded.minimalHudMode)
         assertEquals(true, loaded.hapticFeedback)
-        assertEquals(TapZoneLayout.NARROW_EDGES, loaded.tapZoneConfig.layout)
         assertEquals(false, loaded.volumeKeyNavigation)
         assertEquals(true, loaded.invertVolumeKeys)
         assertEquals(true, loaded.fullScreen)
