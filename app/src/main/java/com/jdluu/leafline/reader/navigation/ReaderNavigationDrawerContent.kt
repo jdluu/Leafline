@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -282,11 +283,12 @@ private fun TocTabContent(
                 )
             }
         } else {
+            val tocItemKeys = remember(visibleTocLinks) { uniqueTocItemKeys(visibleTocLinks.map { it.first }) }
             LazyColumn(state = tocListState, modifier = Modifier.fillMaxSize()) {
-                items(
+                itemsIndexed(
                     items = visibleTocLinks,
-                    key = { (link, _) -> tocLinkKey(link) }
-                ) { (link, depth) ->
+                    key = { index, _ -> tocItemKeys[index] }
+                ) { _, (link, depth) ->
                     val key = tocLinkKey(link)
                     val isCurrent = key == activeTocKey
                     val hasChildren = link.children.isNotEmpty()

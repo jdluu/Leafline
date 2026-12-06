@@ -12,6 +12,21 @@ fun tocLinkKey(link: Link, index: Int = -1): String {
 }
 
 /**
+ * Keys for a lazy list of [links]. Each is [tocLinkKey], plus a repeat count when an
+ * EPUB lists the same entry more than once: a lazy list throws on a repeated key, and
+ * the reader builds this list as soon as a book opens.
+ */
+fun uniqueTocItemKeys(links: List<Link>): List<String> {
+    val seen = HashMap<String, Int>()
+    return links.mapIndexed { index, link ->
+        val key = tocLinkKey(link, index)
+        val count = (seen[key] ?: 0) + 1
+        seen[key] = count
+        if (count == 1) key else "$key\u0000$count"
+    }
+}
+
+/**
  * Filters the flattened TOC link list to only show items that are not descendants
  * of collapsed parent nodes.
  */
