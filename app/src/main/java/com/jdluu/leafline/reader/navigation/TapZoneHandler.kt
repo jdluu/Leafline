@@ -118,10 +118,7 @@ class TapZoneHandler(
 
     fun onReadingPositionChanged(locator: Locator) {
         val percent = try {
-            ReadingProgressMath.percentageFromLocator(locator.toJSON().toString())
-                ?.times(100f)
-                ?.roundToInt()
-                ?: -1
+            announcedPercent(locator.toJSON().toString())
         } catch (_: Exception) {
             -1
         }
@@ -160,3 +157,11 @@ class TapZoneHandler(
         private const val DEBOUNCE_MILLIS = 300L
     }
 }
+
+/**
+ * Whole percent through the book for a spoken page-change announcement, or -1 when the
+ * locator carries no progression. [ReadingProgressMath.percentageFromLocator] already
+ * returns 0 to 100, so this only rounds it.
+ */
+internal fun announcedPercent(locatorJson: String?): Int =
+    ReadingProgressMath.percentageFromLocator(locatorJson)?.roundToInt() ?: -1
