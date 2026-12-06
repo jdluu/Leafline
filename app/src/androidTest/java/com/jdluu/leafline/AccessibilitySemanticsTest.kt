@@ -489,7 +489,7 @@ class AccessibilitySemanticsTest {
             "The layer that closes the controls should say so. Dump:\n${dumpActiveWindow()}"
         }
 
-        // Between the buttons of the top bar and the brightness row nothing is tappable.
+        // Between the buttons of the top bar and the row below it nothing is tappable.
         uiDevice.click(2, title.visibleBounds.bottom)
         uiDevice.waitForIdle()
         assertTrue("A tap on the bar should not close it", uiDevice.hasObject(By.desc("Reader settings")))
