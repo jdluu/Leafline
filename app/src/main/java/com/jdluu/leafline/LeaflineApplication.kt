@@ -8,8 +8,13 @@ import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.sync.SyncWorker
 import com.jdluu.leafline.sync.isBackgroundSyncNeeded
+import com.jdluu.leafline.widget.ContinueReading
+import com.jdluu.leafline.widget.ContinueReadingWidget
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -41,6 +46,17 @@ class LeaflineApplication : Application() {
             } catch (e: Exception) {
                 Log.w("LeaflineApp", "Failed to schedule background sync", e)
             }
+        }
+        // Room re-emits on every change to the books, so reading, finishing, or
+        // deleting the latest book refreshes the widget; nothing else needs to call it.
+        app.appContainer.applicationScope.launch {
+            app.appContainer.libraryRepository.getRecentlyReadBooks(1)
+                .map { books -> ContinueReading.from(books.firstOrNull()) }
+                .distinctUntilChanged()
+                .collect {
+                    runCatching { ContinueReadingWidget().updateAll(app) }
+                        .onFailure { Log.w("LeaflineApp", "Could not refresh the widget", it) }
+                }
         }
     }
 

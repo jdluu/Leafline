@@ -26,7 +26,7 @@ enum class ThemeMode {
 }
 
 // -- Light scheme --
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = LeaflineColors.LightPrimary,
     onPrimary = LeaflineColors.LightOnPrimary,
     primaryContainer = LeaflineColors.LightPrimaryContainer,
@@ -65,7 +65,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 // -- Standard dark scheme --
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = LeaflineColors.DarkPrimary,
     onPrimary = LeaflineColors.DarkOnPrimary,
     primaryContainer = LeaflineColors.DarkPrimaryContainer,

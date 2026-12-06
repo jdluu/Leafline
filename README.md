@@ -36,6 +36,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 - Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later.
 - Organize with collections, ratings, reading status, and series. Batch actions work on several books at once.
 - Importing the same book again updates the existing entry.
+- A Continue reading home screen widget shows the book you read last and opens it where you stopped.
 - Reading time and books finished over the last week, month, year, or all time, plus an estimate of the time left in a book.
 - Back up notes, positions, ratings, collections, and settings to a JSON file. The file doesn't contain the books, so import those before you restore. Passwords and tokens are never in it, and a catalog with a key in its address is left out.
 
