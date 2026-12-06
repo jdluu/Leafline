@@ -16,6 +16,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 ### Reading
 
 - EPUB 2 and 3, as pages or as a continuous scroll, with right-to-left and vertical Japanese text.
+- Fixed-layout books, such as picture books and comics, keep the publisher's pages. Their settings offer only the theme, brightness, and page turning.
 - Type size, line height, margins, columns, and hyphenation. OpenDyslexic, Accessible DfA, and iA Writer Duospace are available, or you can import a font file.
 - Give one book its own font, size, spacing, and layout with This book only. Every other book keeps your usual settings.
 - Light, Sepia, Dark, and E-Ink pages, or Auto to follow the app's theme.
