@@ -134,13 +134,16 @@ class ReadingSessionRecorder(
      * Pauses the active reading timer (e.g. when app is backgrounded or screen turns off).
      * Time spent while paused is excluded from [accumulatedActiveDuration].
      * Flushes the current session state to disk so data is preserved if the process is killed.
+     *
+     * [atMillis] backdates the pause, for a reader found idle: the time since the last
+     * touch was not reading. It never moves the pause before the timer last resumed.
      */
-    fun pause() {
+    fun pause(atMillis: Long? = null) {
         var sessionToFlush: ReadingSession? = null
         synchronized(stateLock) {
             if (!isTracking) return
             val resumeTime = lastResumeTime ?: return
-            val now = clock()
+            val now = atMillis?.coerceIn(resumeTime, clock()) ?: clock()
             val elapsed = maxOf(0L, now - resumeTime)
             accumulatedActiveDuration += elapsed
             lastResumeTime = null
