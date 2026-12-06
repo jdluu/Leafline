@@ -111,6 +111,7 @@ import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.services.isRestricted
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Layout
@@ -417,6 +418,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         allowUserInteraction = true
                     ).getOrElse {
                         throw RuntimeException("Failed to open publication: $it")
+                    }
+                    // Imports refuse DRM books now, but older libraries can hold one. Stop here,
+                    // before the book is marked as being read, instead of failing in the navigator.
+                    if (openedPub.isRestricted) {
+                        runCatching { openedPub.close() }
+                        throw DrmProtectedEpubException()
                     }
                     book to openedPub
                 }
@@ -762,7 +769,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to open publication", e)
-                Toast.makeText(this@ReaderActivity, getString(R.string.reader_epub_open_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+                val message = if (e is DrmProtectedEpubException) {
+                    getString(R.string.reader_drm_protected)
+                } else {
+                    getString(R.string.reader_epub_open_failed, e.message.orEmpty())
+                }
+                Toast.makeText(this@ReaderActivity, message, Toast.LENGTH_LONG).show()
                 finish()
             }
         }
