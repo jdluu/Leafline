@@ -283,9 +283,7 @@ fun BackupRestoreSheet(
                     Spacer(Modifier.height(Spacing.sm))
                     OutlinedButton(
                         onClick = {
-                            openDocumentLauncher.launch(
-                                arrayOf("application/json", "application/octet-stream", "*/*")
-                            )
+                            openDocumentLauncher.launch(BACKUP_MIME_TYPES)
                         },
                         enabled = !isProcessing,
                         modifier = Modifier.fillMaxWidth()
@@ -324,3 +322,7 @@ fun BackupRestoreSheet(
 /** Pluralises a count for the restore summary, e.g. "1 collection" vs "2 collections". */
 private fun plural(count: Int, singular: String): String =
     if (count == 1) singular else "${singular}s"
+
+// Backups are JSON, but some storage providers label a .json file as plain text or
+// as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.
+private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
