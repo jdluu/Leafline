@@ -618,6 +618,12 @@
     <string name="tap_zone_action_next_page">Next page</string>
     <string name="tap_zone_action_toggle_menu">Toggle menu</string>
     <string name="tap_zone_action_none">None</string>
+    <string name="reader_tts_content_unreadable">Leafline can\'t read this part aloud.</string>
+    <string name="reader_tts_start_failed">Read aloud couldn\'t start. Try again.</string>
+    <string name="reader_tts_stopped">Read aloud stopped. Try again.</string>
+    <string name="reader_tts_voice_installing">The voice is still installing. Try again soon.</string>
+    <string name="reader_tts_voice_missing">Install a voice for this book\'s language.</string>
+    <string name="reader_tts_voice_offline">This voice needs an internet connection.</string>
     <string name="reader_tts_rate">%1$s×</string>
     <string name="settings_version_unknown">unknown</string>
     <string name="duration_about">~%1$s</string>
