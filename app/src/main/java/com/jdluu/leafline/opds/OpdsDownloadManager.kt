@@ -1,6 +1,7 @@
 package com.jdluu.leafline.opds
 
 import android.content.Context
+import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.LibraryBook
@@ -62,6 +63,7 @@ class OpdsDownloadManager(
             downloadResult.fold(
                 onSuccess = { file ->
                     _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Importing)
+                    var drmProtected = false
                     val importResult = withContext(Dispatchers.IO) {
                         try {
                             val hash = FileHashUtil.computeSha256(file)
@@ -74,6 +76,10 @@ class OpdsDownloadManager(
                                 file.delete()
                                 null
                             }
+                        } catch (e: DrmProtectedEpubException) {
+                            drmProtected = true
+                            file.delete()
+                            null
                         } catch (e: Exception) {
                             file.delete()
                             null
@@ -84,7 +90,9 @@ class OpdsDownloadManager(
                         _downloadStatuses.value = _downloadStatuses.value + (book.id to DownloadStatus.Success(importResult))
                         onSuccess(importResult)
                     } else {
-                        val error = DownloadStatus.Error(DownloadFailure.NOT_EPUB)
+                        val error = DownloadStatus.Error(
+                            if (drmProtected) DownloadFailure.DRM_PROTECTED else DownloadFailure.NOT_EPUB
+                        )
                         _downloadStatuses.value = _downloadStatuses.value + (book.id to error)
                         onError(error)
                     }

@@ -30,6 +30,7 @@ internal fun Resources.stageFailure(failure: SafStageResult.Failed): String = wh
     StageFailure.CANNOT_OPEN -> getString(R.string.import_cannot_open)
     StageFailure.EMPTY -> getString(R.string.import_file_empty)
     StageFailure.NOT_EPUB -> getString(R.string.import_not_epub)
+    StageFailure.DRM_PROTECTED -> getString(R.string.import_drm_protected)
     StageFailure.SAVE_FAILED -> getString(R.string.import_save_failed)
     StageFailure.IMPORT_FAILED -> getString(R.string.import_could_not_import, failure.detail ?: getString(R.string.unknown_error))
 }
