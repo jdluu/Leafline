@@ -125,6 +125,7 @@ import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
+import com.jdluu.leafline.reader.session.MissingChapterContainer
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
 @OptIn(ExperimentalReadiumApi::class)
@@ -413,9 +414,17 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     val asset = assetRetriever.retrieve(targetFile).getOrElse {
                         throw RuntimeException("Failed to retrieve asset: $it")
                     }
+                    val missingChapterMessage = getString(R.string.reader_missing_chapter)
                     val openedPub = publicationOpener.open(
                         asset,
-                        allowUserInteraction = true
+                        allowUserInteraction = true,
+                        onCreatePublication = {
+                            container = MissingChapterContainer(
+                                inner = container,
+                                readingOrder = manifest.readingOrder.map { it.url() },
+                                message = missingChapterMessage
+                            )
+                        }
                     ).getOrElse {
                         throw RuntimeException("Failed to open publication: $it")
                     }
