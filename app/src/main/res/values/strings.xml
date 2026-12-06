@@ -66,7 +66,6 @@
     <string name="book_list_row_not_selected">Not selected</string>
     <string name="book_list_row_selected">Selected</string>
     <string name="book_list_row_toggle_selection">Toggle selection</string>
-    <string name="book_search_all_chapters">All chapters</string>
     <string name="book_search_chapter">Chapter: %1$s</string>
     <string name="book_search_check_spelling_or_adjust_search_filters">Check spelling or adjust search filters</string>
     <string name="book_search_clear_search_query">Clear search query</string>
@@ -78,6 +77,7 @@
     <string name="book_search_search_across_chapters_footnotes_and_text">Search across chapters, footnotes, and text</string>
     <string name="book_search_search_in_book">Search in book</string>
     <string name="book_search_searching">Searching</string>
+    <string name="book_search_this_chapter">This chapter only</string>
     <string name="book_search_whole_word">Whole word</string>
     <string name="bookmark_added">Bookmark added</string>
     <string name="bookmark_annotation_choose_highlight_color">Choose highlight color</string>
@@ -552,6 +552,9 @@
     <string name="selection_share">Share</string>
     <string name="selection_share_failed">Could not share text</string>
     <string name="selection_share_text">Share text</string>
+    <string name="settings_open_source_licences">Open-source licences</string>
+    <string name="settings_open_source_licences_summary">The libraries and fonts Leafline is built with</string>
+    <string name="settings_open_source_licences_intro">Leafline is built with these open-source libraries and fonts. Tap one to read its licence.</string>
     <string name="settings_about">About</string>
     <string name="settings_all_reading_data_stays_on_this">All reading data stays on this device. No analytics, crash reporting, or telemetry.</string>
     <string name="settings_could_not_read_your_notes_tap">Could not read your notes: %1$s. Tap to try again.</string>
