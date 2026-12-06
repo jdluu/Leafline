@@ -330,6 +330,7 @@
     <string name="reader_current_section">Current chapter</string>
     <string name="reader_epub_not_found">This book\'s file is missing. Import it again to read it.</string>
     <string name="reader_epub_open_failed">Leafline couldn\'t open this book. Its file may be damaged.</string>
+    <string name="reader_missing_chapter">This part of the book is missing from its file, so there is nothing to show here. The pages before and after it read normally.</string>
     <string name="reader_drm_protected">This book is protected by DRM, which Leafline can\'t open.</string>
     <string name="reader_expand_section">Expand %1$s</string>
     <string name="reader_fallback_title">Reading</string>
