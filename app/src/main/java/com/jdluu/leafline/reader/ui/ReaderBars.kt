@@ -1,5 +1,8 @@
 package com.jdluu.leafline.reader.ui
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -608,6 +611,7 @@ internal fun ReaderBottomBar(
     currentLocatorJson: String?,
     readingPace: ReadingPace = ReadingPace.NONE,
     currentChapterTitle: String? = null,
+    rightToLeft: Boolean = false,
     canSkipPreviousChapter: Boolean = false,
     canSkipNextChapter: Boolean = false,
     onPreviousChapter: () -> Unit = {},
@@ -677,49 +681,56 @@ internal fun ReaderBottomBar(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                // The slider runs the way the book's pages do, whatever the phone's
+                // language: a right-to-left book starts at the right edge, so its
+                // previous chapter sits on the right and points that way.
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
-                    IconButton(
-                        onClick = onPreviousChapter,
-                        enabled = canSkipPreviousChapter,
-                        modifier = Modifier.semantics {
-                            contentDescription = stringRes.getString(R.string.reader_previous_chapter)
-                        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipPrevious,
-                            contentDescription = null
-                        )
-                    }
-
-                    Slider(
-                        value = activePercent.toFloat().coerceIn(0f, 100f),
-                        onValueChange = { draggingPercent = it.toDouble() },
-                        onValueChangeFinished = {
-                            draggingPercent?.let { onSeekToPercentage?.invoke(it) }
-                            draggingPercent = null
-                        },
-                        valueRange = 0f..100f,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics {
-                                contentDescription = stringRes.getString(R.string.reader_reading_progress, (activePercent.roundToInt()).toString())
+                        IconButton(
+                            onClick = onPreviousChapter,
+                            enabled = canSkipPreviousChapter,
+                            modifier = Modifier.semantics {
+                                contentDescription = stringRes.getString(R.string.reader_previous_chapter)
                             }
-                    )
-
-                    IconButton(
-                        onClick = onNextChapter,
-                        enabled = canSkipNextChapter,
-                        modifier = Modifier.semantics {
-                            contentDescription = stringRes.getString(R.string.reader_next_chapter)
+                        ) {
+                            Icon(
+                                imageVector = if (rightToLeft) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                contentDescription = null
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SkipNext,
-                            contentDescription = null
+
+                        Slider(
+                            value = activePercent.toFloat().coerceIn(0f, 100f),
+                            onValueChange = { draggingPercent = it.toDouble() },
+                            onValueChangeFinished = {
+                                draggingPercent?.let { onSeekToPercentage?.invoke(it) }
+                                draggingPercent = null
+                            },
+                            valueRange = 0f..100f,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics {
+                                    contentDescription = stringRes.getString(R.string.reader_reading_progress, (activePercent.roundToInt()).toString())
+                                }
                         )
+
+                        IconButton(
+                            onClick = onNextChapter,
+                            enabled = canSkipNextChapter,
+                            modifier = Modifier.semantics {
+                                contentDescription = stringRes.getString(R.string.reader_next_chapter)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (rightToLeft) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                contentDescription = null
+                            )
+                        }
                     }
                 }
             }
