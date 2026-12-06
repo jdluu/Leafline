@@ -503,8 +503,6 @@
     <string name="reader_settings_words_are_hyphenated_across_line_breaks">Words are hyphenated across line breaks to balance text justification.</string>
     <string name="reader_settings_words_are_kept_intact_at_line">Words are kept intact at line ends without hyphen breaks.</string>
     <string name="reader_settings_your_font_line_height_and_margins">Your font, line height, and margins are applied.</string>
-    <string name="reader_settings_zone_layout">Zone layout</string>
-    <string name="reader_settings_zone_layout_2">Zone layout: %1$s</string>
     <string name="reader_sleep_timer_active_tap_to_adjust">Sleep timer active: %1$s. Tap to adjust</string>
     <string name="reader_stop">Stop</string>
     <string name="reader_stop_text_to_speech">Stop text-to-speech</string>
@@ -622,16 +620,6 @@
     <string name="sync_unreachable">Could not reach the server: %1$s</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_library">Library</string>
-    <string name="tap_zones_left_handed">Left-handed</string>
-    <string name="tap_zones_left_handed_description">Left-handed (70% / 15% / 15%)</string>
-    <string name="tap_zones_narrow_edges">Narrow edges</string>
-    <string name="tap_zones_narrow_edges_description">Narrow edges (20% / 60% / 20%)</string>
-    <string name="tap_zones_right_handed">Right-handed</string>
-    <string name="tap_zones_right_handed_description">Right-handed (15% / 15% / 70%)</string>
-    <string name="tap_zones_symmetric">Symmetric</string>
-    <string name="tap_zones_symmetric_description">Equal thirds (33% / 34% / 33%)</string>
-    <string name="tap_zones_wide_edges">Wide edges</string>
-    <string name="tap_zones_wide_edges_description">Wide edges (40% / 20% / 40%)</string>
     <string name="theme_mode_dark">Dark</string>
     <string name="theme_mode_description_dark">Always uses the Leafline dark scheme.</string>
     <string name="theme_mode_description_e_ink">Uses the high-contrast monochrome scheme for e-ink displays.</string>

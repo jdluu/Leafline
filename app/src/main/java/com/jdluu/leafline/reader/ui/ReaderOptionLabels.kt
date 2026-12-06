@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.jdluu.leafline.R
 import com.jdluu.leafline.reader.ReaderStylePreset
-import com.jdluu.leafline.reader.TapZoneLayout
 import com.jdluu.leafline.reader.navigation.ReaderNavigationTab
 import com.jdluu.leafline.reader.tts.TtsSleepOption
 import com.jdluu.leafline.reader.tts.TtsSleepState
@@ -29,27 +28,6 @@ val ReaderStylePreset.labelRes: Int
         ReaderStylePreset.COMPACT -> R.string.reader_preset_compact
         ReaderStylePreset.ACCESSIBLE_DYSLEXIC -> R.string.reader_preset_dyslexic_friendly
         ReaderStylePreset.HIGH_LEGIBILITY -> R.string.reader_preset_high_legibility
-    }
-
-@get:StringRes
-val TapZoneLayout.labelRes: Int
-    get() = when (this) {
-        TapZoneLayout.SYMMETRIC -> R.string.tap_zones_symmetric
-        TapZoneLayout.NARROW_EDGES -> R.string.tap_zones_narrow_edges
-        TapZoneLayout.WIDE_EDGES -> R.string.tap_zones_wide_edges
-        TapZoneLayout.RIGHT_HANDED -> R.string.tap_zones_right_handed
-        TapZoneLayout.LEFT_HANDED -> R.string.tap_zones_left_handed
-    }
-
-/** The layout's name with its left, center, and right widths. */
-@get:StringRes
-val TapZoneLayout.descriptionRes: Int
-    get() = when (this) {
-        TapZoneLayout.SYMMETRIC -> R.string.tap_zones_symmetric_description
-        TapZoneLayout.NARROW_EDGES -> R.string.tap_zones_narrow_edges_description
-        TapZoneLayout.WIDE_EDGES -> R.string.tap_zones_wide_edges_description
-        TapZoneLayout.RIGHT_HANDED -> R.string.tap_zones_right_handed_description
-        TapZoneLayout.LEFT_HANDED -> R.string.tap_zones_left_handed_description
     }
 
 /** The colour's name in the swatch picker, matched by its stored hex value. */
