@@ -149,6 +149,7 @@ internal fun LibrarySelectionTopBar(
 @Composable
 internal fun LibraryMainTopBar(
     layout: LibraryLayout,
+    libraryIsEmpty: Boolean,
     progressFilter: ProgressFilter,
     hasBackupManager: Boolean,
     onToggleSearch: () -> Unit,
@@ -179,33 +180,37 @@ internal fun LibraryMainTopBar(
             }
         },
         actions = {
-            IconButton(onClick = onToggleSearch) {
-                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.library_top_search_library))
-            }
-            // A progress filter hides books, and the sheet is the only place it is
-            // shown, so the button itself has to say when one is on: the accent tint
-            // plus the spoken description, never the tint alone.
-            val progressFilterActive = progressFilter != ProgressFilter.ALL
-            IconButton(onClick = onOpenSortSheet) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Sort,
-                    contentDescription = if (progressFilterActive) {
-                        stringResource(R.string.library_top_sort_and_filter_library_progress_filter, stringResource(progressFilter.labelRes).toString())
-                    } else {
-                        stringResource(R.string.library_top_sort_and_filter_library)
-                    },
-                    tint = if (progressFilterActive) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        LocalContentColor.current
-                    }
-                )
-            }
-            IconButton(onClick = onToggleLayout) {
-                Icon(
-                    imageVector = if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                    contentDescription = if (layout == LibraryLayout.GRID) stringResource(R.string.library_top_switch_to_list_view) else stringResource(R.string.library_top_switch_to_grid_view)
-                )
+            // An empty library has nothing to search, sort, or lay out; the empty
+            // state's import button is the only thing worth doing there.
+            if (!libraryIsEmpty) {
+                IconButton(onClick = onToggleSearch) {
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.library_top_search_library))
+                }
+                // A progress filter hides books, and the sheet is the only place it is
+                // shown, so the button itself has to say when one is on: the accent tint
+                // plus the spoken description, never the tint alone.
+                val progressFilterActive = progressFilter != ProgressFilter.ALL
+                IconButton(onClick = onOpenSortSheet) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Sort,
+                        contentDescription = if (progressFilterActive) {
+                            stringResource(R.string.library_top_sort_and_filter_library_progress_filter, stringResource(progressFilter.labelRes).toString())
+                        } else {
+                            stringResource(R.string.library_top_sort_and_filter_library)
+                        },
+                        tint = if (progressFilterActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        }
+                    )
+                }
+                IconButton(onClick = onToggleLayout) {
+                    Icon(
+                        imageVector = if (layout == LibraryLayout.GRID) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                        contentDescription = if (layout == LibraryLayout.GRID) stringResource(R.string.library_top_switch_to_list_view) else stringResource(R.string.library_top_switch_to_grid_view)
+                    )
+                }
             }
             Box {
                 var overflowMenuExpanded by remember { mutableStateOf(false) }
@@ -216,14 +221,16 @@ internal fun LibraryMainTopBar(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false }
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.library_top_select_books)) },
-                        leadingIcon = { Icon(Icons.Default.Checklist, contentDescription = null) },
-                        onClick = {
-                            overflowMenuExpanded = false
-                            onEnterSelectionMode()
-                        }
-                    )
+                    if (!libraryIsEmpty) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.library_top_select_books)) },
+                            leadingIcon = { Icon(Icons.Default.Checklist, contentDescription = null) },
+                            onClick = {
+                                overflowMenuExpanded = false
+                                onEnterSelectionMode()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_top_reading_insights)) },
                         leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
