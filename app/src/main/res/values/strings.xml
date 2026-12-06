@@ -65,6 +65,7 @@
     <string name="book_list_row_manage_collections_for">Manage collections for %1$s</string>
     <string name="book_list_row_not_selected">Not selected</string>
     <string name="book_list_row_selected">Selected</string>
+    <string name="book_list_row_select">Select</string>
     <string name="book_list_row_toggle_selection">Toggle selection</string>
     <string name="book_search_chapter">Chapter: %1$s</string>
     <string name="book_search_check_spelling_or_adjust_search_filters">Check spelling or adjust search filters</string>
