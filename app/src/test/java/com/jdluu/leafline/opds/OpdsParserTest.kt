@@ -197,4 +197,40 @@ class OpdsParserTest {
 
         assertEquals("https://example.com/find?a=1&q={searchTerms}", result.searchTemplateUrl)
     }
+
+    private fun feedOf(entries: String) = OpdsParser.parse(
+        data = """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <id>c</id><title>Catalog</title><updated>2026-11-15T12:00:00Z</updated>
+              $entries
+            </feed>
+        """.trimIndent().toByteArray(),
+        feedUrlString = "https://example.com/opds"
+    )
+
+    @Test
+    fun entriesWithoutAnIdButTheSameTitleStayDistinct() {
+        // The list is keyed by id: two books sharing one would crash it.
+        val result = feedOf(
+            """
+            <entry><title>Persuasion</title><updated>2026-11-15T12:00:00Z</updated>
+              <link rel="http://opds-spec.org/acquisition" href="/austen.epub" type="application/epub+zip"/></entry>
+            <entry><title>Persuasion</title><updated>2026-11-15T12:00:00Z</updated>
+              <link rel="http://opds-spec.org/acquisition" href="/cialdini.epub" type="application/epub+zip"/></entry>
+            """
+        )
+
+        assertEquals(2, result.books.size)
+        assertEquals(2, result.books.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun anEntryListedTwiceOnOnePageAppearsOnce() {
+        val entry = """
+            <entry><id>urn:uuid:twice</id><title>Twice</title><updated>2026-11-15T12:00:00Z</updated>
+              <link rel="http://opds-spec.org/acquisition" href="/twice.epub" type="application/epub+zip"/></entry>
+        """
+
+        assertEquals(listOf("urn:uuid:twice"), feedOf(entry + entry).books.map { it.id })
+    }
 }

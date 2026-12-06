@@ -62,7 +62,8 @@ object OpdsParser {
     }
 
     private fun convertFeedToResult(feed: Feed, baseUrl: Url, feedUrlString: String, data: ByteArray): OpdsFeedResult {
-        val books = feed.publications.map { convertPublicationToBook(it, baseUrl) }
+        // A feed may list one entry twice; a repeated id would crash the keyed list.
+        val books = feed.publications.map { convertPublicationToBook(it, baseUrl) }.distinctBy { it.id }
 
         val navigationCandidateLinks = feed.navigation + feed.links.filter { link ->
             link.rels.contains("subsection") ||
@@ -87,7 +88,7 @@ object OpdsParser {
         val groups = feed.groups.map { group ->
             OpdsGroup(
                 title = group.title,
-                books = group.publications.map { convertPublicationToBook(it, baseUrl) },
+                books = group.publications.map { convertPublicationToBook(it, baseUrl) }.distinctBy { it.id },
                 navigationLinks = group.links.map { link ->
                     val resolvedUrl = link.href.resolve(baseUrl)?.toString() ?: link.href.toString()
                     OpdsNavigationLink(
@@ -129,9 +130,6 @@ object OpdsParser {
         baseUrl: Url
     ): OpdsBook {
         val title = pub.metadata.title.orEmpty().ifBlank { "Untitled" }
-        val id = pub.metadata.identifier?.ifBlank { null }
-            ?: title.hashCode().toString()
-
         val author = pub.metadata.authors
             .mapNotNull { it.name.ifBlank { null } }
             .joinToString(", ")
@@ -162,6 +160,12 @@ object OpdsParser {
         val downloadUrl = acquisitionLink?.href?.let { href ->
             href.resolve(baseUrl)?.toString() ?: href.toString()
         }
+
+        // The catalog list is keyed by id, so an entry without one needs a fallback
+        // that two different books cannot share: a title alone repeats too often.
+        val id = pub.metadata.identifier?.ifBlank { null }
+            ?: downloadUrl
+            ?: "title:$title|author:${author.orEmpty()}"
 
         val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
 
