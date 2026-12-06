@@ -249,8 +249,9 @@ These are non-negotiable, same as the quality bar for the app:
   app's light or dark mode; a theme the reader picks stays fixed. Bars and
   overlays over the page are opaque `surfaceContainer`, never translucent over
   text, and system bar icons are light on a dark page and dark on a light one.
-  The book title takes up to two `titleMedium` lines. Brightness is one row, and
-  its slider is muted while the system sets the level. A control that needs read
+  The book title takes up to two `titleMedium` lines. Brightness sits in the
+  reader settings under Theme, and its slider is muted while the system sets the
+  level. A control that needs read
   aloud, such as the sleep timer, shows only while read aloud is in use. Full
   screen is off by default. With it on, the system bars hide only while the page
   has the screen to itself, and showing them never moves the text.
