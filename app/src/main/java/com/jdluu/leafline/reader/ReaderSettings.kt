@@ -187,30 +187,6 @@ fun ReaderSettings.withBrightness(value: Float?): ReaderSettings {
 }
 
 /**
- * Toggles the sepia quick control shown next to the brightness slider in the
- * reader overlay. Engaging it switches the theme to sepia and records the
- * current theme so disengaging restores exactly what the user had, including
- * an unset theme. Picking a theme in the settings sheet stays authoritative;
- * it becomes the new restore target on the next engage. A remembered sepia
- * restore target is ignored so a corrupt store cannot wedge the toggle in
- * sepia.
- */
-fun toggleSepia(settings: ReaderSettings): ReaderSettings {
-    val current = settings.theme
-    return if (current == ReaderTheme.SEPIA) {
-        settings.copy(
-            theme = settings.preSepiaTheme.takeUnless { it == ReaderTheme.SEPIA },
-            preSepiaTheme = null
-        )
-    } else {
-        settings.copy(
-            theme = ReaderTheme.SEPIA,
-            preSepiaTheme = current
-        )
-    }
-}
-
-/**
  * Display format modes for the minimal reading footer shown when menus are hidden.
  */
 enum class MinimalHudMode {
@@ -245,11 +221,6 @@ data class ReaderSettings(
      * or null to follow the system brightness setting.
      */
     val brightness: Float? = null,
-    /**
-     * Theme restored by the sepia quick control on disengage, or null to
-     * restore an unset theme. Only meaningful while the theme is sepia.
-     */
-    val preSepiaTheme: ReaderTheme? = null,
     /**
      * When true, page-turn animations are disabled and nonessential reader
      * animations are suppressed regardless of the OS animator scale. Defaults

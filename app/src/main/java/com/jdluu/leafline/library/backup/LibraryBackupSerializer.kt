@@ -143,7 +143,6 @@ object LibraryBackupSerializer {
         reader.tapZoneRight?.let { obj.put("tapZoneRight", it) }
         reader.pageTurnAnimation?.let { obj.put("pageTurnAnimation", it) }
         reader.brightness?.let { obj.put("brightness", it.toDouble()) }
-        reader.preSepiaTheme?.let { obj.put("preSepiaTheme", it) }
         reader.reduceMotion?.let { obj.put("reduceMotion", it) }
         reader.previewFootnotes?.let { obj.put("previewFootnotes", it) }
         reader.keepScreenOn?.let { obj.put("keepScreenOn", it) }
@@ -369,7 +368,6 @@ object LibraryBackupSerializer {
             tapZoneRight = obj.optNullableString("tapZoneRight"),
             pageTurnAnimation = obj.optNullableString("pageTurnAnimation"),
             brightness = obj.optNullableDouble("brightness")?.toFloat(),
-            preSepiaTheme = obj.optNullableString("preSepiaTheme"),
             reduceMotion = obj.optNullableBoolean("reduceMotion"),
             previewFootnotes = obj.optNullableBoolean("previewFootnotes"),
             keepScreenOn = obj.optNullableBoolean("keepScreenOn"),
