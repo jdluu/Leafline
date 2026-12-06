@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.library.BookIdentity
+import com.jdluu.leafline.library.BookMetadataMapper
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.data.InMemoryBookDataSource
@@ -125,6 +126,22 @@ class OpdsDownloadManagerTest {
         assertTrue("Expected an error, was $status", status is DownloadStatus.Error)
         assertTrue(repository.getAllBooks().first().isEmpty())
         assertTrue(downloadedFiles().isEmpty())
+    }
+
+    @Test
+    fun `a download whose file has no title takes the catalog's title`() = runBlocking {
+        server.enqueue(MockResponse().setBody("epub bytes"))
+
+        download(manager(importer = { file, hash ->
+            LibraryBook(
+                stableId = BookIdentity.from(null, hash),
+                title = BookMetadataMapper.UNTITLED,
+                filePath = file.absolutePath,
+                fileHash = hash
+            )
+        }))
+
+        assertEquals("Persuasion", repository.getAllBooks().first().single().title)
     }
 
     private fun interface Importer {

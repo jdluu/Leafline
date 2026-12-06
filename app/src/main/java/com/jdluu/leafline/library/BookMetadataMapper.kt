@@ -6,6 +6,9 @@ import java.time.Instant
 
 object BookMetadataMapper {
 
+    /** What a book is called when neither its metadata nor its file name gives a title. */
+    const val UNTITLED = "Untitled"
+
     @OptIn(ExperimentalTime::class)
     fun map(
         metadata: Metadata,
@@ -21,7 +24,7 @@ object BookMetadataMapper {
 
         val title = run {
             val t = metadata.title?.trim()
-            if (t.isNullOrBlank()) "Untitled" else t
+            if (t.isNullOrBlank()) UNTITLED else t
         }
 
         val authors = metadata.authors
@@ -74,5 +77,19 @@ object BookMetadataMapper {
             series = series,
             seriesIndex = seriesIndex
         )
+    }
+
+    /**
+     * A book whose metadata has no title takes the name it arrived under: the picked
+     * file's name ("my_family_recipes.epub" tells a reader far more than "Untitled"),
+     * or the catalog entry's title for a download. Import stages every file under a
+     * temporary name, so the importer cannot see either; callers that know it apply it here.
+     */
+    fun withFileNameTitle(book: LibraryBook, fileName: String): LibraryBook {
+        if (book.title != UNTITLED) return book
+        val stem = fileName.trim().let { name ->
+            if (name.endsWith(".epub", ignoreCase = true)) name.dropLast(".epub".length) else name
+        }.replace('_', ' ').trim()
+        return if (stem.isBlank()) book else book.copy(title = stem)
     }
 }

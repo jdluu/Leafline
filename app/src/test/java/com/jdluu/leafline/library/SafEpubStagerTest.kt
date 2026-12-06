@@ -209,4 +209,34 @@ class SafEpubStagerTest {
         val target = File(book.filePath)
         assertTrue(target.canonicalPath.startsWith(filesDir.canonicalPath + File.separator))
     }
+
+    @Test
+    fun `book without a title is named after the picked file`() = runTest {
+        val untitled = object : EpubImporter {
+            override suspend fun importEpub(file: File, fileHash: String): LibraryBook =
+                LibraryBook(
+                    stableId = "hash:$fileHash",
+                    title = BookMetadataMapper.UNTITLED,
+                    authors = emptyList(),
+                    language = null,
+                    description = null,
+                    publisher = null,
+                    publishedAtEpochMillis = null,
+                    filePath = file.absolutePath,
+                    fileHash = fileHash,
+                    addedAtEpochMillis = 1_000L,
+                    pageCount = null
+                )
+        }
+
+        val result = SafEpubStager.stageAndImport(
+            filesDir = filesDir,
+            displayName = "Grandma's Recipes.epub",
+            openStream = { ByteArrayInputStream("recipes".toByteArray()) },
+            importer = untitled,
+            occupied = mutableMapOf()
+        )
+
+        assertEquals("Grandma's Recipes", (result as SafStageResult.Imported).book.title)
+    }
 }

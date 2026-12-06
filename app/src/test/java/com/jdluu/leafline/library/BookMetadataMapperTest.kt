@@ -297,4 +297,29 @@ class BookMetadataMapperTest {
         assertNull(result.series)
         assertNull(result.seriesIndex)
     }
+
+    @OptIn(ExperimentalTime::class)
+    private fun untitledBook(): LibraryBook = BookMetadataMapper.map(
+        metadata = Metadata(),
+        filePath = "/path/to/file.epub",
+        fileHash = "hash123",
+        addedAt = Instant.parse("2024-01-15T10:30:00Z")
+    )
+
+    @Test
+    fun `untitled book takes its file name without the extension`() {
+        val book = BookMetadataMapper.withFileNameTitle(untitledBook(), "my_family_recipes.EPUB")
+        assertEquals("my family recipes", book.title)
+    }
+
+    @Test
+    fun `a title from the metadata is never replaced by the file name`() {
+        val titled = untitledBook().copy(title = "Moby-Dick")
+        assertEquals("Moby-Dick", BookMetadataMapper.withFileNameTitle(titled, "moby.epub").title)
+    }
+
+    @Test
+    fun `a blank file name keeps Untitled`() {
+        assertEquals("Untitled", BookMetadataMapper.withFileNameTitle(untitledBook(), " .epub").title)
+    }
 }
