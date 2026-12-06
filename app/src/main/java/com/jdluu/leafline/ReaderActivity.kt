@@ -781,7 +781,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 val message = if (e is DrmProtectedEpubException) {
                     getString(R.string.reader_drm_protected)
                 } else {
-                    getString(R.string.reader_epub_open_failed, e.message.orEmpty())
+                    // The cause is a Readium error chain, with class names; it goes to the log,
+                    // and the reader gets a sentence they can act on.
+                    getString(R.string.reader_epub_open_failed)
                 }
                 Toast.makeText(this@ReaderActivity, message, Toast.LENGTH_LONG).show()
                 finish()
