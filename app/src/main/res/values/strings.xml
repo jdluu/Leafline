@@ -503,8 +503,12 @@
     <string name="reading_insights_100_private_and_on_device_no">100% private and on-device. No analytics or tracking.</string>
     <string name="reading_insights_avg_session">Avg session</string>
     <string name="reading_insights_books_opened">Books opened</string>
-    <string name="reading_insights_minutes_sessions">%1$s: %2$s minutes, %3$s sessions</string>
-    <string name="reading_insights_past_7_days">Past 7 Days</string>
+    <string name="reading_insights_books_finished">Books finished</string>
+    <string name="reading_insights_history">History</string>
+    <string name="reading_insights_period_week">7 days</string>
+    <string name="reading_insights_period_month">30 days</string>
+    <string name="reading_insights_period_year">12 months</string>
+    <string name="reading_insights_period_all_time">All time</string>
     <string name="reading_insights_reading_insights">Reading Insights</string>
     <string name="reading_insights_today">Today</string>
     <string name="reading_status_finished">Finished</string>

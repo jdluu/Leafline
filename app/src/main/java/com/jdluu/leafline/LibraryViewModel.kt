@@ -1,5 +1,9 @@
 package com.jdluu.leafline
 
+import java.time.ZoneId
+import com.jdluu.leafline.library.ReadingHistory
+import com.jdluu.leafline.library.HistoryPeriod
+import com.jdluu.leafline.library.HistoryBook
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.leafline.library.ContinueReadingShelf
@@ -437,15 +441,22 @@ class LibraryViewModel(
         return readingSessionRepository?.getDailyAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
     }
 
-    suspend fun getPastSevenDaysAggregate(): ReadingAggregate {
-        return readingSessionRepository?.getPastSevenDaysAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
-    }
-
-    suspend fun getRecentDailyAggregates(days: Int = 7): List<Pair<LocalDate, ReadingAggregate>> {
-        val repo = readingSessionRepository ?: return emptyList()
-        if (days <= 0) return emptyList()
-        val startDate = LocalDate.now().minusDays((days - 1).toLong())
-        return repo.getDailyAggregates(startDate = startDate, days = days)
+    /** Reading grouped into the bars of [period], ending today, for the Insights history. */
+    suspend fun getReadingHistory(
+        period: HistoryPeriod,
+        today: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault()
+    ): ReadingHistory {
+        val repo = readingSessionRepository
+        val sessions = repo?.getAllSessions().orEmpty()
+        val books = repository.getAllBooks().first().map {
+            HistoryBook(
+                stableId = it.stableId,
+                finished = it.readingStatus == ReadingStatus.FINISHED,
+                lastReadAtEpochMillis = it.lastReadAtEpochMillis
+            )
+        }
+        return ReadingHistory.build(period, sessions, books, today, zone)
     }
 
     fun reloadPreferences() {
