@@ -62,7 +62,7 @@ internal fun LibrarySelectionTopBar(
     TopAppBar(
         title = {
             Text(
-                "$selectedCount selected",
+                stringResource(R.string.library_top_selected_count, selectedCount),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

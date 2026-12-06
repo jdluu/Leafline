@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,7 +88,7 @@ fun BackupRestoreSheet(
                     statusMessage = stringRes.getString(R.string.backup_restore_library_backup_saved_successfully)
                     restoreSummary = null
                 } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, (e.localizedMessage ?: "Unknown error").toString())
+                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, (e.localizedMessage ?: stringRes.getString(R.string.settings_unknown_error)).toString())
                 } finally {
                     isProcessing = false
                 }
@@ -112,7 +113,7 @@ fun BackupRestoreSheet(
                     restoreSummary = null
                     statusMessage = stringRes.getString(R.string.backup_restore_not_a_backup)
                 } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, (e.localizedMessage ?: "Unknown error").toString())
+                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, (e.localizedMessage ?: stringRes.getString(R.string.settings_unknown_error)).toString())
                 } finally {
                     isProcessing = false
                 }
@@ -190,24 +191,23 @@ fun BackupRestoreSheet(
                                 restoreSummary?.let { summary ->
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = buildString {
-                                            append(stringResource(R.string.backup_restore_matched, summary.booksMatched.toString(), (plural(summary.booksMatched, "book")).toString()))
-                                            append(stringResource(R.string.backup_restore_restored, summary.collectionsRestored.toString(), (plural(summary.collectionsRestored, "collection")).toString()))
-                                            append("${summary.bookmarksRestored} ${plural(summary.bookmarksRestored, "bookmark")} • ")
-                                            append("${summary.annotationsRestored} ${plural(summary.annotationsRestored, "highlight")}")
-
+                                        text = buildList {
+                                            add(pluralStringResource(R.plurals.backup_summary_books_matched, summary.booksMatched, summary.booksMatched))
+                                            add(pluralStringResource(R.plurals.backup_summary_collections_restored, summary.collectionsRestored, summary.collectionsRestored))
+                                            add(pluralStringResource(R.plurals.backup_summary_bookmarks, summary.bookmarksRestored, summary.bookmarksRestored))
+                                            add(pluralStringResource(R.plurals.backup_summary_highlights, summary.annotationsRestored, summary.annotationsRestored))
                                             // Only mention sessions/preferences when the file
                                             // actually carried them, so older backups stay quiet.
                                             if (summary.readingSessionsRestored > 0) {
-                                                append(stringResource(R.string.backup_restore_restored_2, summary.readingSessionsRestored.toString(), (plural(summary.readingSessionsRestored, "reading session")).toString()))
+                                                add(pluralStringResource(R.plurals.backup_summary_sessions_restored, summary.readingSessionsRestored, summary.readingSessionsRestored))
                                             }
                                             if (summary.opdsFeedsRestored > 0) {
-                                                append(stringResource(R.string.backup_restore_added, summary.opdsFeedsRestored.toString(), (plural(summary.opdsFeedsRestored, "catalog")).toString()))
+                                                add(pluralStringResource(R.plurals.backup_summary_catalogs_added, summary.opdsFeedsRestored, summary.opdsFeedsRestored))
                                             }
                                             if (summary.preferencesRestored) {
-                                                append(stringResource(R.string.backup_restore_settings_restored))
+                                                add(stringResource(R.string.backup_summary_settings_restored))
                                             }
-                                        },
+                                        }.joinToString(" • "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -318,10 +318,6 @@ fun BackupRestoreSheet(
         }
     }
 }
-
-/** Pluralises a count for the restore summary, e.g. "1 collection" vs "2 collections". */
-private fun plural(count: Int, singular: String): String =
-    if (count == 1) singular else "${singular}s"
 
 // Backups are JSON, but some storage providers label a .json file as plain text or
 // as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.

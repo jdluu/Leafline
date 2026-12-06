@@ -253,8 +253,8 @@ private fun AboutSection() {
     val versionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "unknown"
-    }
+        }.getOrNull()
+    } ?: stringResource(R.string.settings_version_unknown)
     var showLicences by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingsSectionHeading(stringResource(R.string.settings_about))

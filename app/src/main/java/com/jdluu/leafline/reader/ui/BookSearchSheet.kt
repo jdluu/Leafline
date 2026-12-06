@@ -72,6 +72,7 @@ import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.pluralStringResource
 
 internal const val SEARCH_DEBOUNCE_MS = 300L
 
@@ -328,7 +329,7 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
             )
         }
         is BookSearchStatus.Completed -> Text(
-            text = if (status.resultCount == 0) stringResource(R.string.book_search_no_matches_found) else matchCountLabel(status.resultCount),
+            text = if (status.resultCount == 0) stringResource(R.string.book_search_no_matches_found) else pluralStringResource(R.plurals.book_search_match_count, status.resultCount, status.resultCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -340,11 +341,6 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
-}
-
-internal fun matchCountLabel(count: Int): String {
-    val total = count.toString()
-    return if (count == 1) "$total match" else "$total matches"
 }
 
 @Composable

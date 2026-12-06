@@ -79,6 +79,7 @@ import com.jdluu.leafline.theme.rememberReduceMotion
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.ui.platform.LocalResources
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -240,7 +241,7 @@ internal fun BookDetailSheet(
                     }
                     val progressFraction = ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
                         ?.div(ReadingProgressMath.FULL_PERCENT)
-                    val progressLabel = ReadingProgressMath.progressLabel(book.lastLocatorJson)
+                    val progressLabel = ReadingProgressMath.roundedPercent(book.lastLocatorJson)?.let { percentReadLabel(it, LocalResources.current) }
                     if (progressFraction != null) {
                         Spacer(Modifier.height(Spacing.xs))
                         Row(
@@ -401,10 +402,10 @@ internal fun BookDetailSheet(
                     Spacer(Modifier.height(Spacing.sm))
                     Text(stringResource(R.string.book_detail_reading_activity), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(Spacing.xs))
-                    MetadataRow(stringResource(R.string.book_detail_time_read), formatReadingDuration(stats.activeDurationMillis))
-                    val estimatedRemaining = readingPace.remainingLabel(
+                    MetadataRow(stringResource(R.string.book_detail_time_read), formatReadingDuration(stats.activeDurationMillis, LocalResources.current))
+                    val estimatedRemaining = readingPace.remainingMinutes(
                         ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
-                    )
+                    )?.let { timeLeftLabel(it, LocalResources.current) }
                     if (estimatedRemaining != null) {
                         MetadataRow(stringResource(R.string.book_detail_time_left), estimatedRemaining)
                     }
@@ -777,17 +778,4 @@ internal fun displayLanguage(code: String): String {
 private fun formatEpochMillis(millis: Long): String {
     // The reader's own locale and date order, not a fixed US pattern.
     return DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
-}
-
-internal fun formatReadingDuration(durationMillis: Long): String {
-    val totalMinutes = durationMillis / 60_000L
-    val hours = totalMinutes / 60L
-    val minutes = totalMinutes % 60L
-    return when {
-        durationMillis <= 0L -> "0 min"
-        totalMinutes < 1L -> "< 1 min"
-        hours == 0L -> "$minutes min"
-        minutes == 0L -> "${hours}h"
-        else -> "${hours}h ${minutes}m"
-    }
 }

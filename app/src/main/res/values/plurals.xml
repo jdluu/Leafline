@@ -12,4 +12,52 @@
         <item quantity="one">%d file could not be imported</item>
         <item quantity="other">%d files could not be imported</item>
     </plurals>
+    <plurals name="library_book_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <plurals name="library_rating_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+    <plurals name="reader_navigation_drawer_section_count">
+        <item quantity="one">%d section</item>
+        <item quantity="other">%d sections</item>
+    </plurals>
+    <plurals name="reader_navigation_drawer_bookmark_count">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
+    <plurals name="book_search_match_count">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <plurals name="reading_insights_session_count">
+        <item quantity="one">%1$s • %2$d session</item>
+        <item quantity="other">%1$s • %2$d sessions</item>
+    </plurals>
+    <plurals name="backup_summary_books_matched">
+        <item quantity="one">%d book matched</item>
+        <item quantity="other">%d books matched</item>
+    </plurals>
+    <plurals name="backup_summary_collections_restored">
+        <item quantity="one">%d collection restored</item>
+        <item quantity="other">%d collections restored</item>
+    </plurals>
+    <plurals name="backup_summary_bookmarks">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
+    <plurals name="backup_summary_highlights">
+        <item quantity="one">%d highlight</item>
+        <item quantity="other">%d highlights</item>
+    </plurals>
+    <plurals name="backup_summary_sessions_restored">
+        <item quantity="one">%d reading session restored</item>
+        <item quantity="other">%d reading sessions restored</item>
+    </plurals>
+    <plurals name="backup_summary_catalogs_added">
+        <item quantity="one">%d catalog added</item>
+        <item quantity="other">%d catalogs added</item>
+    </plurals>
 </resources>

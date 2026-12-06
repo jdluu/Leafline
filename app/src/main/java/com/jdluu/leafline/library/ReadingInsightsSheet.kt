@@ -50,6 +50,7 @@ import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import java.time.LocalDate
+import androidx.compose.ui.res.pluralStringResource
 
 @Composable
 private fun InsightMetric(
@@ -135,7 +136,7 @@ internal fun ReadingInsightsSheet(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             InsightMetric(
-                                value = formatReadingDuration(todayStats.activeDurationMillis),
+                                value = formatReadingDuration(todayStats.activeDurationMillis, stringRes),
                                 label = stringResource(R.string.book_detail_time_read),
                                 modifier = Modifier.weight(1f)
                             )
@@ -160,7 +161,8 @@ internal fun ReadingInsightsSheet(
                                         todayStats.activeDurationMillis / todayStats.sessionCount
                                     } else {
                                         0L
-                                    }
+                                    },
+                                    stringRes
                                 ),
                                 label = stringResource(R.string.reading_insights_avg_session),
                                 modifier = Modifier.weight(1f)
@@ -178,7 +180,7 @@ internal fun ReadingInsightsSheet(
             )
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = stringResource(R.string.reading_insights_total_across_sessions, (formatReadingDuration(pastSevenDaysStats.activeDurationMillis)).toString(), pastSevenDaysStats.sessionCount.toString()),
+                text = stringResource(R.string.reading_insights_total_across_sessions, (formatReadingDuration(pastSevenDaysStats.activeDurationMillis, stringRes)).toString(), pastSevenDaysStats.sessionCount.toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -217,7 +219,7 @@ internal fun ReadingInsightsSheet(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = stringResource(R.string.reading_insights_session, (formatReadingDuration(selectedAgg.activeDurationMillis)).toString(), selectedAgg.sessionCount.toString(), (if (selectedAgg.sessionCount == 1) "" else "s").toString()),
+                                    text = pluralStringResource(R.plurals.reading_insights_session_count, selectedAgg.sessionCount, formatReadingDuration(selectedAgg.activeDurationMillis, stringRes), selectedAgg.sessionCount),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
