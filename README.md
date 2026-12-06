@@ -37,6 +37,8 @@ Leafline only connects to catalogs and sync services you set up yourself.
 - Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later.
 - Organize with collections, ratings, reading status, and series. Batch actions work on several books at once.
 - Importing the same book again updates the existing entry.
+- A book with no title in its file is named after the file, or after its catalog entry when you download it.
+- A damaged book still opens where it can. A chapter missing from the file shows a short note in its place, and a book that can't be opened at all says why.
 - Books locked with DRM, such as Adobe-protected store purchases, can't be opened. Leafline says so when you import one.
 - A Continue reading home screen widget shows the book you read last and opens it where you stopped.
 - Reading time and books finished over the last week, month, year, or all time, plus an estimate of the time left in a book.
