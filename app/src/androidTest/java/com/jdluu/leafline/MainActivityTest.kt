@@ -72,6 +72,23 @@ class MainActivityTest {
     }
 
     @Test
+    fun back_fromSettingsTab_returnsToLibraryInsteadOfClosingTheApp() {
+        val settingsTab = checkNotNull(waitForAny(timeout, By.text("Settings"), By.desc("Settings"))) {
+            "Settings tab should be visible in bottom navigation"
+        }
+        settingsTab.click()
+        assertTrue("Settings tab should open",
+            uiDevice.wait(Until.hasObject(By.text("Progress sync")), 5000L))
+
+        uiDevice.pressBack()
+
+        assertNotNull("Back should return to the Library tab",
+            waitForAny(5000L, *importControlSelector()))
+        assertTrue("The app should still be in front",
+            uiDevice.currentPackageName == InstrumentationRegistry.getInstrumentation().targetContext.packageName)
+    }
+
+    @Test
     @RequiresPhysicalDevice
     fun clickImportEpubButton_opensDocumentsUi_andCancel_returnsToLibrary() {
         val importButton = checkNotNull(waitForAny(timeout, *importControlSelector())) {

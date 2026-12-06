@@ -119,6 +119,12 @@ fun LibraryScreen(
         if (selectedBookIds.isEmpty()) selectionMode = false
     }
 
+    // Back closes an open search before it leaves the app; selection, registered
+    // after it, is cleared first when both are on.
+    BackHandler(enabled = isSearchActive) {
+        viewModel.setQuery("")
+        setSearchActive(false)
+    }
     BackHandler(enabled = selectionMode) {
         selectionMode = false
         selectedBookIds = emptySet()
