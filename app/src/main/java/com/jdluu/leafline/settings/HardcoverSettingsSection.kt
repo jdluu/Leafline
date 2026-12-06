@@ -256,7 +256,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    status = e.message ?: stringRes.getString(R.string.hardcover_settings_could_not_disconnect)
+                                    status = stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_disconnect)
                                 } finally {
                                     working = false
                                 }
@@ -355,7 +355,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                status = e.message ?: stringRes.getString(R.string.hardcover_settings_could_not_reach_hardcover)
+                                status = stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_reach_hardcover)
                             } finally {
                                 working = false
                             }
@@ -377,3 +377,19 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
         }
     }
 }
+
+/**
+ * The sentence for a failed Hardcover call: a known cause in plain words, otherwise
+ * [fallback]. The exception's own text is for the log.
+ */
+internal fun android.content.res.Resources.hardcoverFailureText(
+    error: Throwable,
+    @androidx.annotation.StringRes fallback: Int
+): String = getString(
+    when (com.jdluu.leafline.hardcover.hardcoverFailureOf(error)) {
+        com.jdluu.leafline.hardcover.HardcoverFailure.UNREACHABLE -> R.string.hardcover_unreachable
+        com.jdluu.leafline.hardcover.HardcoverFailure.TOKEN_REJECTED -> R.string.hardcover_token_not_accepted
+        com.jdluu.leafline.hardcover.HardcoverFailure.BUSY -> R.string.hardcover_busy
+        com.jdluu.leafline.hardcover.HardcoverFailure.OTHER -> fallback
+    }
+)
