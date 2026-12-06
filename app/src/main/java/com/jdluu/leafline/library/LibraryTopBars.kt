@@ -132,7 +132,13 @@ internal fun LibrarySelectionTopBar(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.library_top_delete_books)) },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (selectedCount == 1) R.string.library_top_delete_book else R.string.library_top_delete_books
+                                    )
+                                )
+                            },
                             leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                             onClick = {
                                 showSelectionOverflow = false
