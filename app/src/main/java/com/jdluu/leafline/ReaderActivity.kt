@@ -1074,6 +1074,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 bookReadingPace = historicalPace + (if (::sessionRecorder.isInitialized) sessionRecorder.currentPace() else ReadingPace.NONE),
                                 activeFootnote = uiState.activeFootnote,
                                 onDismissFootnote = { viewModel.setActiveFootnote(null) },
+                                // Read when the toolbar opens, the only time the slider shows.
+                                bookIsRightToLeft = remember(uiState.toolbarVisible) { tapZoneHandler.isRightToLeft() },
                                 canSkipPreviousChapter = chapterNav.canSkipPrevious,
                                 canSkipNextChapter = chapterNav.canSkipNext,
                                 onPreviousChapter = {
