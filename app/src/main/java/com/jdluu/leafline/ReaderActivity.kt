@@ -62,7 +62,6 @@ import com.jdluu.leafline.reader.search.BookSearcher
 import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import com.jdluu.leafline.reader.search.searchSectionTitles
-import com.jdluu.leafline.reader.search.useRegexSearch
 import com.jdluu.leafline.reader.selection.TextSelectionManager
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
 import com.jdluu.leafline.reader.styleModeFor
@@ -386,8 +385,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                     val openedPub = publicationOpener.open(
                         asset,
-                        allowUserInteraction = true,
-                        onCreatePublication = { useRegexSearch() }
+                        allowUserInteraction = true
                     ).getOrElse {
                         throw RuntimeException("Failed to open publication: $it")
                     }
@@ -530,8 +528,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 query = query,
                                 options = SearchService.Options(
                                     caseSensitive = options.caseSensitive,
-                                    wholeWord = options.wholeWord,
-                                    regularExpression = options.regex
+                                    wholeWord = options.wholeWord
                                 )
                             )
                         },
