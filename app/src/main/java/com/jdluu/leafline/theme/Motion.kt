@@ -15,7 +15,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -59,7 +59,7 @@ internal val LocalReduceMotion = staticCompositionLocalOf { false }
 internal fun observeReduceMotion(explicitReduceMotion: Boolean = false): Boolean {
     val contentResolver = LocalContext.current.contentResolver
     var animatorScale by remember(contentResolver) {
-        mutableStateOf(readAnimatorDurationScale(contentResolver))
+        mutableFloatStateOf(readAnimatorDurationScale(contentResolver))
     }
 
     DisposableEffect(contentResolver) {
