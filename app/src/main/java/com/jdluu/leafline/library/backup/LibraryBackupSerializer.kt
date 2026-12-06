@@ -1,6 +1,7 @@
 package com.jdluu.leafline.library.backup
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 object LibraryBackupSerializer {
@@ -153,8 +154,20 @@ object LibraryBackupSerializer {
         return obj
     }
 
+    /**
+     * Reads a backup written by [serialize]. Every Leafline backup has a version and a
+     * books list, so a file without them, or one that is not JSON, is something else
+     * and throws [NotABackupException] instead of restoring nothing.
+     */
     fun deserialize(jsonString: String): LibraryBackup {
-        val root = JSONObject(jsonString)
+        val root = try {
+            JSONObject(jsonString)
+        } catch (e: JSONException) {
+            throw NotABackupException(e)
+        }
+        if (root.opt("version") !is Number || root.optJSONArray("books") == null) {
+            throw NotABackupException()
+        }
         val version = root.optInt("version", 1)
         val exportedAt = root.optLong("exportedAt", System.currentTimeMillis())
         val appVersion = root.optString("appVersion", "1.0")
@@ -382,3 +395,6 @@ object LibraryBackupSerializer {
     private fun JSONObject.optNullableBoolean(key: String): Boolean? =
         if (has(key) && !isNull(key)) optBoolean(key) else null
 }
+
+/** The chosen file is not a Leafline backup. */
+class NotABackupException(cause: Throwable? = null) : IllegalArgumentException("Not a Leafline backup", cause)
