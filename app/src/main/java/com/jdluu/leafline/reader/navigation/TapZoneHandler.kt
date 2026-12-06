@@ -1,7 +1,6 @@
 package com.jdluu.leafline.reader.navigation
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.jdluu.leafline.reader.PageTurnAnimation
 import com.jdluu.leafline.reader.ReaderSettings
@@ -16,6 +15,7 @@ import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
+import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.shared.publication.Locator
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -55,17 +55,17 @@ class TapZoneHandler(
 
     val inputListener = object : InputListener {
         override fun onTap(event: TapEvent): Boolean {
-            val width = navigatorProvider()?.publicationView?.width ?: return false
+            val navigator = navigatorProvider() ?: return false
+            val width = navigator.publicationView.width
             if (width <= 0) return false
             val settings = settingsProvider()
             val ratio = event.point.x / width
-            Log.d("TapZoneHandler", "onTap: point=${event.point}, width=$width, ratio=$ratio")
             val action = effectiveTapZoneAction(
                 tapZoneAt(ratio, settings.tapZoneConfig.layout),
                 settings.tapZoneConfig,
-                settings.epub.scroll == true
+                settings.epub.scroll == true,
+                rightToLeft = isRightToLeft()
             )
-            Log.d("TapZoneHandler", "onTap action: $action")
             return when (action) {
                 TapZoneAction.NONE -> false
                 TapZoneAction.TOGGLE_MENU -> {
@@ -74,7 +74,6 @@ class TapZoneHandler(
                 }
                 TapZoneAction.NEXT_PAGE -> {
                     val handled = navigatorProvider()?.goForward(pageTurnAnimated(settings)) ?: false
-                    Log.d("TapZoneHandler", "goForward returned $handled")
                     if (handled && settings.hapticFeedback) {
                         performHapticFeedback()
                     }
@@ -82,7 +81,6 @@ class TapZoneHandler(
                 }
                 TapZoneAction.PREVIOUS_PAGE -> {
                     val handled = navigatorProvider()?.goBackward(pageTurnAnimated(settings)) ?: false
-                    Log.d("TapZoneHandler", "goBackward returned $handled")
                     if (handled && settings.hapticFeedback) {
                         performHapticFeedback()
                     }
@@ -91,6 +89,10 @@ class TapZoneHandler(
             }
         }
     }
+
+    /** True when the open publication reads right to left, so its next page lies to the left. */
+    fun isRightToLeft(): Boolean =
+        navigatorProvider()?.overflow?.value?.readingProgression == ReadingProgression.RTL
 
     /** Emits a subtle haptic feedback click through the publication view. */
     fun performHapticFeedback() {
