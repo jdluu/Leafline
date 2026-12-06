@@ -47,6 +47,21 @@ class FolderRescanCoordinatorTest {
     }
 
     @Test
+    fun `a folder that no longer exists is a failure, not an empty folder`() = runBlocking {
+        val engine = RescanEngine(
+            loadExisting = { null },
+            persistAdded = {},
+            persistUpdated = {}
+        )
+        val coordinator = FolderRescanCoordinator(engine) { _, _ -> FolderScan.Missing }
+
+        val failed = coordinator.rescanOne("content://deleted") as FolderRescanResult.Failed
+
+        assertEquals("content://deleted", failed.folderUri)
+        assertEquals(true, failed.recoverable)
+    }
+
+    @Test
     fun `scanner exceptions become recoverable folder failures`() = runBlocking {
         val engine = RescanEngine(
             loadExisting = { null },

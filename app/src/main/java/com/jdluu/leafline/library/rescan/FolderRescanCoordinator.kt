@@ -55,6 +55,11 @@ class FolderRescanCoordinator(
                 reason = "Folder permission missing or revoked",
                 recoverable = true
             )
+            FolderScan.Missing -> FolderRescanResult.Failed(
+                folderUri = folderUri,
+                reason = "Folder no longer exists",
+                recoverable = true
+            )
             is FolderScan.Scanned -> FolderRescanResult.Success(engine.reconcile(scan.files))
         }
     }

@@ -14,7 +14,14 @@ import android.provider.DocumentsContract
  */
 class SafFolderMetadata(private val contentResolver: ContentResolver) : FolderMetadata {
 
-    override fun labelFor(uri: String): String? = runCatching {
+    override fun labelFor(uri: String): String? = providerLabel(uri)
+        ?: runCatching { folderNameFromTreeDocumentId(DocumentsContract.getTreeDocumentId(Uri.parse(uri))) }
+            .getOrNull()
+
+    override fun exists(uri: String): Boolean =
+        LocalEpubDocumentScanner.rootExists(contentResolver, Uri.parse(uri))
+
+    private fun providerLabel(uri: String): String? = runCatching {
         val treeUri = Uri.parse(uri)
         val rootDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
         val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocumentId)

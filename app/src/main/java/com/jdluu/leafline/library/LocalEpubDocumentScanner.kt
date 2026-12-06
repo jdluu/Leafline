@@ -10,6 +10,19 @@ object LocalEpubDocumentScanner {
     fun isEpubName(name: String?): Boolean =
         name?.endsWith(".epub", ignoreCase = true) == true
 
+    /** True when the folder [treeUri] points at still exists; a deleted folder keeps its grant. */
+    fun rootExists(contentResolver: ContentResolver, treeUri: Uri): Boolean = runCatching {
+        val rootDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocumentId)
+        contentResolver.query(
+            rootUri,
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
+            null,
+            null,
+            null
+        )?.use { it.moveToFirst() } ?: false
+    }.getOrDefault(false)
+
     fun scanTree(contentResolver: ContentResolver, treeUri: Uri): List<Uri> {
         val rootDocumentId = runCatching {
             DocumentsContract.getTreeDocumentId(treeUri)
