@@ -32,7 +32,9 @@ import com.jdluu.leafline.library.data.ReadingSessionRepository
 import com.jdluu.leafline.library.data.ReadingSessionRepositoryImpl
 import com.jdluu.leafline.library.backup.LibraryBackupManager
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
+import com.jdluu.leafline.library.data.BookTextSettingsRepository
 import com.jdluu.leafline.library.data.local.RoomBookDataSource
+import com.jdluu.leafline.library.data.local.RoomBookTextSettingsRepository
 import com.jdluu.leafline.library.cover.CoverLoader
 import com.jdluu.leafline.library.cover.EpubCoverLoader
 import com.jdluu.leafline.opds.OpdsClient
@@ -134,6 +136,9 @@ class AppContainer(private val context: Context) {
     val readingSessionRepository: ReadingSessionRepository =
         ReadingSessionRepositoryImpl(database.readingSessionDao())
 
+    val bookTextSettingsRepository: BookTextSettingsRepository =
+        RoomBookTextSettingsRepository(database.bookTextSettingsDao())
+
     val coverLoader: CoverLoader by lazy { EpubCoverLoader(context) }
 
     /**
@@ -207,7 +212,8 @@ class AppContainer(private val context: Context) {
             libraryLayoutStore = LibraryLayoutStore.fromContext(context),
             librarySortStore = LibrarySortStore.fromContext(context),
             readerPreferencesStore = ReaderPreferencesStore.fromContext(context),
-            opdsFeedStore = opdsFeedStore
+            opdsFeedStore = opdsFeedStore,
+            bookTextSettingsDao = database.bookTextSettingsDao()
         )
     }
 

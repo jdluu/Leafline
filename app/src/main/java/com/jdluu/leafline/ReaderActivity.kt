@@ -41,6 +41,7 @@ import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.AnnotationRepository
 import com.jdluu.leafline.library.data.BookmarkRepository
 import com.jdluu.leafline.library.data.LibraryRepository
+import com.jdluu.leafline.reader.BookTextSettingsWriter
 import com.jdluu.leafline.reader.ReaderPreferencesStore
 import com.jdluu.leafline.reader.ReaderSettings
 import com.jdluu.leafline.reader.ReaderSettingsController
@@ -89,6 +90,7 @@ import com.jdluu.leafline.theme.rememberReduceMotion
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -219,6 +221,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private var sessionRestored: Boolean = false
     private var historicalPace: ReadingPace = ReadingPace.NONE
     private lateinit var fontStore: FontStore
+    private val bookTextWriter by lazy {
+        BookTextSettingsWriter(
+            CoroutineScope(appContainer.applicationScope.coroutineContext + Dispatchers.IO),
+            appContainer.bookTextSettingsRepository
+        )
+    }
     private val fontPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -321,7 +329,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             applyKeepScreenOn = windowController::applyKeepScreenOn,
             applyOrientation = windowController::applyOrientation,
             applyThemeBackground = { windowController.applyThemeBackground(it, animate = true) },
-            save = readerPreferencesStore::save
+            save = readerPreferencesStore::save,
+            saveBookText = { text -> bookStableId?.let { bookTextWriter.write(it, text) } },
+            isCustomFont = { name -> fontStore.findByName(name) != null }
         )
         windowController.applyBrightnessToWindow(savedSettings.brightness)
         windowController.applyKeepScreenOn(savedSettings.keepScreenOn)
@@ -406,6 +416,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         throw RuntimeException("Failed to open publication: $it")
                     }
                     book to openedPub
+                }
+                loadedBook?.let { book ->
+                    settingsController.useBookText(
+                        withContext(Dispatchers.IO) { appContainer.bookTextSettingsRepository.get(book.stableId) }
+                    )
                 }
 
                 // Hardcover and the finish offer read the status from here, so it has to match
@@ -846,6 +861,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     override fun onDestroy() {
+        bookTextWriter.close()
         if (this::tapZoneHandler.isInitialized) {
             navigator?.removeInputListener(tapZoneHandler.inputListener)
         }
@@ -980,6 +996,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             val currentChapterHref = uiState.currentChapterHref
                             val resolvedChapterTitle = uiState.resolveCurrentChapterTitle()
                             val currentSettings by settingsController.settings.collectAsState()
+                            val bookTextActive by settingsController.bookTextActive.collectAsState()
                             // The minimal footer is drawn over the page, so reserve its height in the
                             // navigator; otherwise the last line of every page runs under the label.
                             LaunchedEffect(currentSettings.showMinimalHud) {
@@ -1079,6 +1096,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onSettingsChange = { settings -> settingsController.submit(settings) },
                                 onBrightnessChange = { value -> settingsController.submitBrightness(value) },
                                 onBrightnessReset = { settingsController.submitBrightness(null) },
+                                bookTextActive = bookTextActive,
+                                onBookTextActiveChange = if (uiState.bookStableId != null) settingsController::setBookTextActive else null,
                                 onOpenSearch = { viewModel.setSearchSheetVisible(true) },
                                 onDismissSearch = { viewModel.setSearchSheetVisible(false) },
                                 currentChapterTitle = resolvedChapterTitle,

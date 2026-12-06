@@ -497,7 +497,31 @@ class LeaflineDatabaseMigrationTest {
     }
 
     @Test
-    fun fullMigrationChain1To14_preservesDataAndPassesRoomSchemaValidation() = runTest {
+    fun migration14To15_addsAnEmptyBookTextSettingsTable() {
+        val db = createRawDatabase(14) { }
+
+        LeaflineDatabase.MIGRATION_14_15.migrate(db)
+
+        val columns = mutableListOf<String>()
+        db.query("PRAGMA table_info(book_text_settings)").use { cursor ->
+            while (cursor.moveToNext()) columns += cursor.getString(cursor.getColumnIndexOrThrow("name"))
+        }
+        assertEquals(
+            listOf(
+                "bookStableId", "fontFamily", "fontSize", "lineHeight", "pageMargins",
+                "publisherStyles", "scroll", "hyphens", "columnCount"
+            ),
+            columns
+        )
+        db.query("SELECT COUNT(*) FROM book_text_settings").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun fullMigrationChain1To15_preservesDataAndPassesRoomSchemaValidation() = runTest {
         val db = createRawDatabase(1) { db ->
             db.execSQL(
                 "CREATE TABLE books (" +
@@ -524,11 +548,11 @@ class LeaflineDatabaseMigrationTest {
             )
         }
 
-        // Apply every migration in sequence from 1 up to 14
+        // Apply every migration in sequence from 1 up to 15
         LeaflineDatabase.ALL_MIGRATIONS.forEach { migration ->
             migration.migrate(db)
         }
-        db.version = 14
+        db.version = 15
         db.close()
 
         // Open with Room to verify that Room's internal schema validator accepts the migrated database!
@@ -616,6 +640,9 @@ class LeaflineDatabaseMigrationTest {
         assertEquals(1, sessions.size)
         assertEquals(sessionId, sessions[0].id)
         assertEquals(60000L, sessions[0].activeDurationMillis)
+
+        roomDb.bookTextSettingsDao().upsert(BookTextSettingsEntity(bookStableId = "book-legacy", fontSize = 1.2))
+        assertEquals(1.2, roomDb.bookTextSettingsDao().get("book-legacy")!!.fontSize!!, 0.0)
 
         roomDb.close()
     }

@@ -179,7 +179,9 @@ internal fun ReaderOverlay(
     onCycleMinimalHudMode: () -> Unit = {},
     customFonts: List<CustomFont> = emptyList(),
     onImportFont: () -> Unit = {},
-    onDeleteFont: (CustomFont) -> Unit = {}
+    onDeleteFont: (CustomFont) -> Unit = {},
+    bookTextActive: Boolean = false,
+    onBookTextActiveChange: ((Boolean) -> Unit)? = null
 ) {
     val stringRes = LocalResources.current
     BackHandler(enabled = !toolbarVisible && jumpNotice != null) {
@@ -340,7 +342,9 @@ internal fun ReaderOverlay(
                     onBrightnessReset = onBrightnessReset,
                     customFonts = customFonts,
                     onImportFont = onImportFont,
-                    onDeleteFont = onDeleteFont
+                    onDeleteFont = onDeleteFont,
+                    bookTextActive = bookTextActive,
+                    onBookTextActiveChange = onBookTextActiveChange
                 )
             }
 

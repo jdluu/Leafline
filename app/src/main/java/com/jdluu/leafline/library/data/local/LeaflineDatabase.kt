@@ -16,9 +16,10 @@ import com.google.gson.JsonParseException
         AnnotationEntity::class,
         CollectionEntity::class,
         BookCollectionCrossRef::class,
-        ReadingSessionEntity::class
+        ReadingSessionEntity::class,
+        BookTextSettingsEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -28,6 +29,7 @@ abstract class LeaflineDatabase : RoomDatabase() {
     abstract fun annotationDao(): AnnotationDao
     abstract fun collectionDao(): CollectionDao
     abstract fun readingSessionDao(): ReadingSessionDao
+    abstract fun bookTextSettingsDao(): BookTextSettingsDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -224,6 +226,18 @@ abstract class LeaflineDatabase : RoomDatabase() {
          * cannot drop a column, so the table is rebuilt with the same columns, key,
          * and indexes, minus `tags`.
          */
+        /** Adds a place for a book's own text settings, apart from the shared ones. */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_text_settings` (`bookStableId` TEXT NOT NULL, " +
+                        "`fontFamily` TEXT, `fontSize` REAL, `lineHeight` REAL, `pageMargins` REAL, " +
+                        "`publisherStyles` INTEGER, `scroll` INTEGER, `hyphens` INTEGER, `columnCount` TEXT, " +
+                        "PRIMARY KEY(`bookStableId`))"
+                )
+            }
+        }
+
         val MIGRATION_13_14 = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 val columns = "`stableId`, `title`, `authors`, `language`, `description`, `publisher`, " +
@@ -261,7 +275,8 @@ abstract class LeaflineDatabase : RoomDatabase() {
             MIGRATION_10_11,
             MIGRATION_11_12,
             MIGRATION_12_13,
-            MIGRATION_13_14
+            MIGRATION_13_14,
+            MIGRATION_14_15
         )
 
         fun build(context: Context): LeaflineDatabase {

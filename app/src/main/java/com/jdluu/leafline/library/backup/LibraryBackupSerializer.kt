@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.library.data.BookTextSettings
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -28,6 +29,7 @@ object LibraryBackupSerializer {
             book.series?.let { bookObj.put("series", it) }
             book.seriesIndex?.let { bookObj.put("seriesIndex", it.toDouble()) }
             book.koreaderHash?.let { bookObj.put("koreaderHash", it) }
+            book.textSettings?.let { bookObj.put("textSettings", serializeTextSettings(it)) }
 
             booksArray.put(bookObj)
         }
@@ -96,6 +98,30 @@ object LibraryBackupSerializer {
 
         return root.toString(2)
     }
+
+    private fun serializeTextSettings(text: BookTextSettings): JSONObject {
+        val obj = JSONObject()
+        text.fontFamily?.let { obj.put("fontFamily", it) }
+        text.fontSize?.let { obj.put("fontSize", it) }
+        text.lineHeight?.let { obj.put("lineHeight", it) }
+        text.pageMargins?.let { obj.put("pageMargins", it) }
+        text.publisherStyles?.let { obj.put("publisherStyles", it) }
+        text.scroll?.let { obj.put("scroll", it) }
+        text.hyphens?.let { obj.put("hyphens", it) }
+        text.columnCount?.let { obj.put("columnCount", it) }
+        return obj
+    }
+
+    private fun parseTextSettings(obj: JSONObject): BookTextSettings = BookTextSettings(
+        fontFamily = obj.optNullableString("fontFamily"),
+        fontSize = obj.optNullableDouble("fontSize"),
+        lineHeight = obj.optNullableDouble("lineHeight"),
+        pageMargins = obj.optNullableDouble("pageMargins"),
+        publisherStyles = if (obj.has("publisherStyles")) obj.optBoolean("publisherStyles") else null,
+        scroll = if (obj.has("scroll")) obj.optBoolean("scroll") else null,
+        hyphens = if (obj.has("hyphens")) obj.optBoolean("hyphens") else null,
+        columnCount = obj.optNullableString("columnCount")
+    )
 
     private fun serializePreferences(prefs: BackupPreferences): JSONObject {
         val obj = JSONObject()
@@ -196,6 +222,7 @@ object LibraryBackupSerializer {
                 val series = obj.optNullableString("series")
                 val seriesIndex = obj.optNullableDouble("seriesIndex")?.toFloat()
                 val koreaderHash = obj.optNullableString("koreaderHash")
+                val textSettings = obj.optJSONObject("textSettings")?.let(::parseTextSettings)
 
                 if (stableId.isNotBlank() && title.isNotBlank()) {
                     books.add(
@@ -210,7 +237,8 @@ object LibraryBackupSerializer {
                             lastReadAtEpochMillis = lastReadAt,
                             series = series,
                             seriesIndex = seriesIndex,
-                            koreaderHash = koreaderHash
+                            koreaderHash = koreaderHash,
+                            textSettings = textSettings
                         )
                     )
                 }
