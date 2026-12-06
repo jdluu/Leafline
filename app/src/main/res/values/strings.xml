@@ -24,7 +24,6 @@
     <string name="book_detail_add_tag">Add tag</string>
     <string name="book_detail_added">Added</string>
     <string name="book_detail_authors_comma_separated">Authors (comma-separated)</string>
-    <string name="book_detail_average_session">Average session</string>
     <string name="book_detail_cancel">Cancel</string>
     <string name="book_detail_clear">Clear</string>
     <string name="book_detail_collections">Collections:</string>
@@ -34,10 +33,6 @@
     <string name="book_detail_edit">Edit</string>
     <string name="book_detail_edit_metadata">Edit metadata</string>
     <string name="book_detail_export_notes_highlights">Export notes &amp; highlights</string>
-    <string name="book_detail_file">File</string>
-    <string name="book_detail_hash">Hash</string>
-    <string name="book_detail_hide_technical_details">Hide technical details</string>
-    <string name="book_detail_koreader_hash">KOReader hash</string>
     <string name="book_detail_language">Language</string>
     <string name="book_detail_last_read">Last read</string>
     <string name="book_detail_metadata">Metadata</string>
@@ -60,11 +55,9 @@
     <string name="book_detail_series_optional">Series (optional)</string>
     <string name="book_detail_sessions">Sessions</string>
     <string name="book_detail_show_less">Show less</string>
-    <string name="book_detail_show_technical_details">Show technical details</string>
     <string name="book_detail_status">Status</string>
     <string name="book_detail_suggested">Suggested:</string>
     <string name="book_detail_tags">Tags</string>
-    <string name="book_detail_technical_details">Technical details</string>
     <string name="book_detail_time_left">Time left</string>
     <string name="book_detail_time_read">Time read</string>
     <string name="book_detail_title">Title *</string>
@@ -361,8 +354,6 @@
     <string name="reader_collapse_section">Collapse %1$s</string>
     <string name="reader_contents">Contents</string>
     <string name="reader_current_section">Current chapter</string>
-    <string name="reader_disable_sepia_theme">Disable sepia theme</string>
-    <string name="reader_enable_sepia_theme">Enable sepia theme</string>
     <string name="reader_epub_not_found">EPUB file not found</string>
     <string name="reader_epub_open_failed">Failed to open EPUB: %1$s</string>
     <string name="reader_expand_section">Expand %1$s</string>

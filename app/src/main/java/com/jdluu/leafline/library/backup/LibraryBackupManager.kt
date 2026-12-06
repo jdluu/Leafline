@@ -181,7 +181,6 @@ class LibraryBackupManager(
                 tapZoneRight = settings.tapZoneConfig.rightZone.name,
                 pageTurnAnimation = settings.pageTurnAnimation.name,
                 brightness = settings.brightness,
-                preSepiaTheme = settings.preSepiaTheme?.name,
                 reduceMotion = settings.reduceMotion,
                 previewFootnotes = settings.previewFootnotes,
                 keepScreenOn = settings.keepScreenOn,
@@ -539,10 +538,6 @@ class LibraryBackupManager(
         )
 
         val restoredTheme = backup.theme?.let { enumOrNull<ReaderTheme>(it) } ?: fallback.theme
-        val restoredPreSepia = backup.preSepiaTheme
-            ?.let { enumOrNull<ReaderTheme>(it) }
-            ?.takeUnless { it == ReaderTheme.SEPIA }
-            ?: fallback.preSepiaTheme
 
         return fallback.copy(
             epub = normalizedEpub,
@@ -551,7 +546,6 @@ class LibraryBackupManager(
             pageTurnAnimation = backup.pageTurnAnimation?.let { enumOrNull<PageTurnAnimation>(it) }
                 ?: fallback.pageTurnAnimation,
             brightness = (backup.brightness ?: fallback.brightness)?.let(::clampBrightness),
-            preSepiaTheme = restoredPreSepia,
             reduceMotion = backup.reduceMotion ?: fallback.reduceMotion,
             previewFootnotes = backup.previewFootnotes ?: fallback.previewFootnotes,
             keepScreenOn = backup.keepScreenOn ?: fallback.keepScreenOn,
