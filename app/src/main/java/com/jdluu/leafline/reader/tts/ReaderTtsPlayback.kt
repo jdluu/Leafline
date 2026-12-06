@@ -2,7 +2,9 @@ package com.jdluu.leafline.reader.tts
 
 import android.app.Activity
 import android.util.Log
+import com.jdluu.leafline.R
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -86,7 +88,7 @@ class ReaderTtsPlayback(
                 if (newNavigator == null) {
                     val failure = result.failureOrNull()
                     Log.e(TAG, "Failed to create TTS navigator: $failure")
-                    controller().onEngineError(failure?.message ?: "Failed to initialize TTS")
+                    controller().onEngineError(activity.getString(R.string.reader_tts_start_failed))
                     return@launch
                 }
 
@@ -94,9 +96,12 @@ class ReaderTtsPlayback(
                 observe(newNavigator)
                 Log.d(TAG, "TTS navigator created; starting playback")
                 newNavigator.play()
+            } catch (e: CancellationException) {
+                // Stopping while the voice starts up cancels this job; that is not a failure.
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Error starting TTS playback", e)
-                controller().onEngineError(e.message ?: "Failed to start text-to-speech")
+                controller().onEngineError(activity.getString(R.string.reader_tts_start_failed))
             }
         }
         return true
@@ -164,11 +169,11 @@ class ReaderTtsPlayback(
                             Log.i(TAG, "TTS missing voice data; requesting install")
                             AndroidTtsEngine.requestInstallVoice(activity)
                         }
-                        controller().onEngineError(error.message ?: engineError?.toString() ?: "TTS error")
+                        controller().onEngineError(activity.getString(ttsFailureMessage(error)))
                     }
                     is MediaNavigator.State.Failure -> {
                         Log.w(TAG, "TTS media failure")
-                        controller().onEngineError("TTS playback failure")
+                        controller().onEngineError(activity.getString(R.string.reader_tts_stopped))
                     }
                     is MediaNavigator.State.Ready -> {
                         if (playback.playWhenReady) {
