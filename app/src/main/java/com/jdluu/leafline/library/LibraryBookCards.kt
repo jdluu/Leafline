@@ -117,7 +117,7 @@ fun BookGridTile(
             .combinedClickable(
                 onClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_detail_open_book),
                 onClick = onClick,
-                onLongClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_list_row_book_details),
+                onLongClickLabel = if (selectionMode) stringResource(R.string.book_list_row_toggle_selection) else stringResource(R.string.book_list_row_select),
                 onLongClick = onLongClick
             )
     ) {

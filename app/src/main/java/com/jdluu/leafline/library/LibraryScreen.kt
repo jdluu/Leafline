@@ -114,6 +114,12 @@ fun LibraryScreen(
         }
     }
 
+    // Unticking the last book leaves selection, as it does in the phone's own apps.
+    fun toggleSelected(stableId: String) {
+        selectedBookIds = if (stableId in selectedBookIds) selectedBookIds - stableId else selectedBookIds + stableId
+        if (selectedBookIds.isEmpty()) selectionMode = false
+    }
+
     BackHandler(enabled = selectionMode) {
         selectionMode = false
         selectedBookIds = emptySet()
@@ -152,6 +158,11 @@ fun LibraryScreen(
                                 }
                             }
                         }
+                    },
+                    onShowDetails = {
+                        detailSheetBook = books.firstOrNull { it.stableId in selectedBookIds }
+                        selectionMode = false
+                        selectedBookIds = emptySet()
                     },
                     onDeleteSelected = { showBatchDeleteConfirm = true }
                 )
@@ -312,16 +323,17 @@ fun LibraryScreen(
                             selectionMode = selectionMode,
                             onClick = {
                                 if (selectionMode) {
-                                    selectedBookIds = if (isSelected) selectedBookIds - book.stableId else selectedBookIds + book.stableId
+                                    toggleSelected(book.stableId)
                                 } else {
                                     onOpenBook(book)
                                 }
                             },
                             onLongClick = {
                                 if (selectionMode) {
-                                    selectedBookIds = if (isSelected) selectedBookIds - book.stableId else selectedBookIds + book.stableId
+                                    toggleSelected(book.stableId)
                                 } else {
-                                    detailSheetBook = book
+                                    selectionMode = true
+                                    selectedBookIds = setOf(book.stableId)
                                 }
                             },
                             collections = collections,
@@ -372,16 +384,17 @@ fun LibraryScreen(
                             selectionMode = selectionMode,
                             onClick = {
                                 if (selectionMode) {
-                                    selectedBookIds = if (isSelected) selectedBookIds - book.stableId else selectedBookIds + book.stableId
+                                    toggleSelected(book.stableId)
                                 } else {
                                     onOpenBook(book)
                                 }
                             },
                             onLongClick = {
                                 if (selectionMode) {
-                                    selectedBookIds = if (isSelected) selectedBookIds - book.stableId else selectedBookIds + book.stableId
+                                    toggleSelected(book.stableId)
                                 } else {
-                                    detailSheetBook = book
+                                    selectionMode = true
+                                    selectedBookIds = setOf(book.stableId)
                                 }
                             },
                             collections = collections,
