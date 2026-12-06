@@ -181,7 +181,8 @@ internal fun ReaderOverlay(
     onImportFont: () -> Unit = {},
     onDeleteFont: (CustomFont) -> Unit = {},
     bookTextActive: Boolean = false,
-    onBookTextActiveChange: ((Boolean) -> Unit)? = null
+    onBookTextActiveChange: ((Boolean) -> Unit)? = null,
+    fixedLayout: Boolean = false
 ) {
     val stringRes = LocalResources.current
     BackHandler(enabled = !toolbarVisible && jumpNotice != null) {
@@ -350,7 +351,8 @@ internal fun ReaderOverlay(
                     onImportFont = onImportFont,
                     onDeleteFont = onDeleteFont,
                     bookTextActive = bookTextActive,
-                    onBookTextActiveChange = onBookTextActiveChange
+                    onBookTextActiveChange = onBookTextActiveChange,
+                    fixedLayout = fixedLayout
                 )
             }
 
