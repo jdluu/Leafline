@@ -95,7 +95,8 @@ and dark.
 
 No changelog, no version to bump: tagging `vX.Y.Z` runs `.github/workflows/release.yml`,
 which builds the APK as that version (`versionCode` = MAJOR * 10000 + MINOR * 100 + PATCH;
-other builds read `+dev`), signs it, and runs `gh release create --generate-notes`: one
+other builds read `+dev`; a suffix such as `-rc.1` is refused because it would reuse the final
+release's versionCode), signs it, and runs `gh release create --generate-notes`: one
 linked line per PR title since the previous tag, with its author, so notes cannot drift.
 
 The line in the notes is the PR title, which is why it must state what a reader

@@ -49,13 +49,16 @@ jobs:
           # A trimmed checkout would read an absent tag as "first release"; fetch
           # the real tag set first, and under `-e` a failed fetch fails the step.
           git fetch --tags --force --quiet origin
+          # Exactly vMAJOR.MINOR.PATCH. A suffix such as v1.0.0-rc.1 used to be cut
+          # off here and in the build, so the candidate took 1.0.0's versionCode and
+          # the real v1.0.0 tag then failed as "not newer". The scheme has no room for
+          # a pre-release, so refuse it before anything is built or published.
           code() {
-            case "$1" in
-              v[0-9]*.[0-9]*.[0-9]*) ;;
-              *) echo "FAIL: $1 is not a vMAJOR.MINOR.PATCH tag" >&2; return 1 ;;
-            esac
-            IFS=. read -r major minor patch <<< "${1#v}"
-            patch=${patch%%[!0-9]*}
+            if ! [[ "$1" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "FAIL: $1 is not a plain vMAJOR.MINOR.PATCH tag; pre-release suffixes would reuse the final release's versionCode" >&2
+              return 1
+            fi
+            major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
             if [ "$minor" -ge 100 ] || [ "$patch" -ge 100 ]; then
               echo "FAIL: $1: MINOR and PATCH must stay under 100" >&2
               return 1
