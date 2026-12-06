@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Checks turned off here produced only noise for this project, and about a hundred
+     of those warnings buried the few that matter. Each one says why. -->
+<lint>
+    <!-- Comes from a lint jar bundled by a dependency. It recommends Timber, which this
+         project does not use; adding it would be a new dependency for no reader gain. -->
+    <issue id="LogNotTimber" severity="ignore" />
+    <!-- Style only: suggests core-ktx extension calls in place of equivalent platform calls. -->
+    <issue id="UseKtx" severity="ignore" />
+    <!-- Style only: wants `modifier` as the first optional parameter. These composables
+         take required parameters after optional ones, so moving it would not help callers. -->
+    <issue id="ModifierParameter" severity="ignore" />
+</lint>
