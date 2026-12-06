@@ -177,7 +177,6 @@
     <string name="library_filter_bar_in_selected_tap_to_clear">%1$s %2$s in %3$s, selected. Tap to clear</string>
     <string name="library_filter_bar_search_title_or_author">Search title or author</string>
     <string name="library_folder_added">Library folder added</string>
-    <string name="library_folder_s_unreachable">%1$s folder(s) unreachable</string>
     <string name="library_folder_unreachable">Folder unreachable</string>
     <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone to start reading.</string>
     <string name="library_import_epub">Import EPUB</string>
@@ -196,12 +195,10 @@
     <string name="library_order">Order</string>
     <string name="library_permission_lost_reselect_to_restore">Permission lost, reselect to restore</string>
     <string name="library_remove">Remove %1$s</string>
-    <string name="library_remove_books_from_your_library_this">Remove %1$s books from your library? This cannot be undone.</string>
     <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
     <string name="library_rename">Rename %1$s</string>
     <string name="library_rename_collection">Rename collection</string>
     <string name="library_rescan">Rescan</string>
-    <string name="library_rescan_complete_file_s">Rescan complete: %1$s file(s)</string>
     <string name="library_rescan_failed_unexpectedly">Rescan failed unexpectedly</string>
     <string name="library_rescanning">Rescanning…</string>
     <string name="library_rescanning_saved_folders">Rescanning saved folders…</string>
@@ -238,7 +235,7 @@
     <string name="library_unnamed_folder">Unnamed folder</string>
     <string name="library_your_library_awaits">Your library awaits</string>
     <string name="list_separator">", "</string>
-    <string name="notes_export_books_highlights">%1$s books • %2$s highlights</string>
+    <string name="notes_export_subtitle">%1$s • %2$s</string>
     <string name="notes_export_close">Close</string>
     <string name="notes_export_copied_to_clipboard">Copied to clipboard</string>
     <string name="notes_export_copy">Copy</string>
@@ -248,7 +245,6 @@
     <string name="notes_export_file_saved_successfully">File saved successfully</string>
     <string name="notes_export_format">Format</string>
     <string name="notes_export_generating_preview">Generating preview…</string>
-    <string name="notes_export_highlights">%1$s • %2$s highlights</string>
     <string name="notes_export_highlights_and_notes_you_add_while">Highlights and notes you add while reading show up here.</string>
     <string name="notes_export_leafline_notes">Leafline Notes</string>
     <string name="notes_export_notes">Notes.%1$s</string>
