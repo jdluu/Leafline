@@ -63,6 +63,7 @@ import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import com.jdluu.leafline.reader.search.searchSectionTitles
 import com.jdluu.leafline.reader.selection.TextSelectionManager
+import com.jdluu.leafline.reader.session.ReaderIdleTimer
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
 import com.jdluu.leafline.reader.styleModeFor
 import com.jdluu.leafline.reader.sync.ReaderSyncManager
@@ -214,6 +215,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private val floatingControlRegions = FloatingControlRegions()
     private lateinit var bookmarkManager: BookmarkManager
     private lateinit var sessionRecorder: ReadingSessionRecorder
+    private lateinit var idleTimer: ReaderIdleTimer
     private var sessionRestored: Boolean = false
     private var historicalPace: ReadingPace = ReadingPace.NONE
     private lateinit var fontStore: FontStore
@@ -250,6 +252,19 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
         lifecycle.addObserver(sessionRecorder)
         sessionRestored = sessionRecorder.restoreState(savedInstanceState)
+        idleTimer = ReaderIdleTimer(
+            scope = lifecycleScope,
+            onIdle = { lastActivityAt ->
+                windowController.applyKeepScreenOn(false)
+                sessionRecorder.pause(atMillis = lastActivityAt)
+            },
+            onActive = {
+                if (this::settingsController.isInitialized) {
+                    windowController.applyKeepScreenOn(settingsController.settings.value.keepScreenOn)
+                }
+                sessionRecorder.resume()
+            }
+        )
 
         if (savedInstanceState == null) {
             viewModel.applyLaunchExtras(
@@ -632,6 +647,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 CustomFontInjector.inject(activeNavigator, viewModel.uiState.value.customFonts)
                             }
                             tapZoneHandler.onReadingPositionChanged(locator)
+                            // Read aloud turns pages on its own; that is reading too.
+                            idleTimer.onActivity()
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
                             maybeOfferFinish(locator)
@@ -789,8 +806,19 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (this::idleTimer.isInitialized) idleTimer.onActivity()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (this::idleTimer.isInitialized) idleTimer.onActivity()
+    }
+
     override fun onPause() {
         super.onPause()
+        if (this::idleTimer.isInitialized) idleTimer.stop()
         val state = viewModel.uiState.value
         val stableId = state.bookStableId
         val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
