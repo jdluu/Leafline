@@ -280,6 +280,7 @@
     <string name="opds_feed_download_failed">Download failed</string>
     <string name="opds_feed_downloading">Downloading %1$s%%</string>
     <string name="opds_feed_get_epub">Get EPUB</string>
+    <string name="opds_feed_get_epub_for">Get EPUB of %1$s</string>
     <string name="opds_feed_importing">Importing…</string>
     <string name="opds_feed_in_library">In Library</string>
     <string name="opds_feed_load_more_books">Load more books</string>
