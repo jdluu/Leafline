@@ -21,10 +21,6 @@ object LibraryBackupSerializer {
             book.authors.forEach { authorsArray.put(it) }
             bookObj.put("authors", authorsArray)
 
-            val tagsArray = JSONArray()
-            book.tags.forEach { tagsArray.put(it) }
-            bookObj.put("tags", tagsArray)
-
             book.rating?.let { bookObj.put("rating", it) }
             book.readingStatus?.let { bookObj.put("readingStatus", it) }
             book.lastLocatorJson?.let { bookObj.put("lastLocatorJson", it) }

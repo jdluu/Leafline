@@ -84,8 +84,6 @@ fun LibraryScreen(
     val collections by viewModel.collections.collectAsStateWithLifecycle()
     val selectedCollection by viewModel.selectedCollection.collectAsStateWithLifecycle()
     val readingStatusFilter by viewModel.readingStatusFilter.collectAsStateWithLifecycle()
-    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
-    val selectedTag by viewModel.selectedTag.collectAsStateWithLifecycle()
     val continueReadingBooks by viewModel.continueReadingBooks.collectAsStateWithLifecycle()
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
@@ -102,8 +100,6 @@ fun LibraryScreen(
     var selectedBookIds by remember { mutableStateOf(emptySet<String>()) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     var showBatchCollectionDialog by remember { mutableStateOf(false) }
-    var showBatchTagDialog by remember { mutableStateOf(false) }
-    val tagCounts by viewModel.tagCounts.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var exportBookTarget by remember { mutableStateOf<LibraryBook?>(null) }
     var exportBookData by remember { mutableStateOf<BookExportData?>(null) }
@@ -147,7 +143,6 @@ fun LibraryScreen(
                         selectedBookIds = emptySet()
                     },
                     onOpenBatchCollection = { showBatchCollectionDialog = true },
-                    onOpenBatchTags = { showBatchTagDialog = true },
                     onExportNotes = {
                         notesExporter?.let { exporter ->
                             scope.launch {
@@ -187,7 +182,6 @@ fun LibraryScreen(
                 librarySize = books.size,
                 isPlainAllView = selectedCollection == null &&
                     readingStatusFilter == null &&
-                    selectedTag == null &&
                     query.isBlank() &&
                     !isSearchActive,
                 selectionMode = selectionMode
@@ -214,11 +208,7 @@ fun LibraryScreen(
                     collectionCounts = collectionCounts,
                     onSelectCollection = { viewModel.selectCollection(it) },
                     readingStatusFilter = readingStatusFilter,
-                    onSelectReadingStatus = { viewModel.setReadingStatusFilter(it) },
-                    allTags = allTags,
-                    selectedTag = selectedTag,
-                    tagCounts = tagCounts,
-                    onSelectTag = { viewModel.selectTag(it) }
+                    onSelectReadingStatus = { viewModel.setReadingStatusFilter(it) }
                 )
             }
             if (showSortSheet) {
@@ -237,8 +227,7 @@ fun LibraryScreen(
                 query.isNotBlank(),
                 selectedCollection != null,
                 readingStatusFilter != null,
-                progressFilter != ProgressFilter.ALL,
-                selectedTag != null
+                progressFilter != ProgressFilter.ALL
             ).count { it }
 
             if (books.isEmpty()) {
@@ -282,12 +271,6 @@ fun LibraryScreen(
                         body = stringResource(R.string.library_progress_filter, stringResource(progressFilter.labelRes).toString()),
                         actionLabel = stringResource(R.string.library_clear_filter),
                         onAction = { viewModel.setProgressFilter(ProgressFilter.ALL) }
-                    )
-                    selectedTag != null -> LeaflineEmptyState(
-                        title = stringResource(R.string.library_no_books_with_this_tag),
-                        body = stringRes.getString(R.string.library_tag_filter, selectedTag.toString()),
-                        actionLabel = stringResource(R.string.library_clear_filter),
-                        onAction = { viewModel.selectTag(null) }
                     )
                     else -> LeaflineEmptyState(
                         title = stringResource(R.string.library_your_library_awaits),
@@ -506,7 +489,6 @@ fun LibraryScreen(
         BookDetailSheet(
             book = currentBook,
             collections = collections,
-            availableTags = allTags,
             bookCollectionIds = viewModel
                 .collectionIdsForBook(book.stableId)
                 .collectAsStateWithLifecycle(emptySet())
@@ -524,8 +506,7 @@ fun LibraryScreen(
             },
             onSetReadingStatus = { status -> viewModel.setBookReadingStatus(book.stableId, status) },
             onSetRating = { rating -> viewModel.setRating(book.stableId, rating) },
-            onAddTag = { tag -> viewModel.addTag(book.stableId, tag) },
-            onRemoveTag = { tag -> viewModel.removeTag(book.stableId, tag) },
+            onAddToNewCollection = { name -> viewModel.addBookToNewCollection(book.stableId, name) },
             onAddToCollection = { id -> viewModel.addBookToCollection(book.stableId, id) },
             onRemoveFromCollection = { id -> viewModel.removeBookFromCollection(book.stableId, id) },
             onOpen = {
@@ -585,15 +566,6 @@ fun LibraryScreen(
         )
     }
 
-    if (showBatchTagDialog && selectedBookIds.isNotEmpty()) {
-        BatchTagDialog(
-            selectedBookCount = selectedBookIds.size,
-            allTags = allTags,
-            onAddTag = { tag -> viewModel.addTagToBooks(selectedBookIds, tag) },
-            onRemoveTag = { tag -> viewModel.removeTagFromBooks(selectedBookIds, tag) },
-            onDismiss = { showBatchTagDialog = false }
-        )
-    }
 
     if (showBatchCollectionDialog) {
         BatchCollectionDialog(

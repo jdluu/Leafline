@@ -99,7 +99,6 @@ class LibraryBackupManager(
                 stableId = entity.stableId,
                 title = entity.title,
                 authors = entity.authors,
-                tags = entity.tags,
                 rating = entity.rating,
                 readingStatus = entity.readingStatus,
                 lastLocatorJson = entity.lastLocatorJson,
@@ -271,7 +270,6 @@ class LibraryBackupManager(
         val bookByTitleAuthors = currentBooks.associateBy { "${it.title.trim().lowercase()}|${it.authors.joinToString(",").trim().lowercase()}" }
 
         var booksMatched = 0
-        var tagsUpdated = 0
         var collectionsRestored = 0
         var bookmarksRestored = 0
         var annotationsRestored = 0
@@ -283,15 +281,6 @@ class LibraryBackupManager(
             if (localBook != null) {
                 booksMatched++
                 backupToCurrentIdMap[backupBook.stableId] = localBook.stableId
-
-                // Merge tags
-                if (backupBook.tags.isNotEmpty()) {
-                    val mergedTags = (localBook.tags + backupBook.tags).distinct()
-                    if (mergedTags.size != localBook.tags.size) {
-                        bookDao.setTags(localBook.stableId, mergedTags)
-                        tagsUpdated++
-                    }
-                }
 
                 // Restore rating if not set locally
                 if (localBook.rating == null && backupBook.rating != null) {
@@ -331,12 +320,17 @@ class LibraryBackupManager(
             }
         }
 
-        // Restore Collections
-        for (colBackup in backup.collections) {
-            val existingCol = collectionDao.getCollectionByName(colBackup.name)
-            val collectionId = existingCol?.id ?: collectionDao.insert(
+        // Restore collections, with any tags from an older backup folded in as
+        // collections. Names match ignoring case, as the tag migration did.
+        val localCollections = collectionDao.getAllCollectionsList()
+            .associateByTo(mutableMapOf()) { LegacyTagCollections.key(it.name) }
+        for (colBackup in LegacyTagCollections.merge(backup.collections, backup.books)) {
+            val key = LegacyTagCollections.key(colBackup.name)
+            val collectionId = localCollections[key]?.id ?: collectionDao.insert(
                 CollectionEntity(name = colBackup.name, createdAtEpochMillis = System.currentTimeMillis())
-            )
+            ).also { id ->
+                localCollections[key] = CollectionEntity(id = id, name = colBackup.name, createdAtEpochMillis = 0)
+            }
             collectionsRestored++
 
             for (backupBookId in colBackup.bookStableIds) {
@@ -435,7 +429,6 @@ class LibraryBackupManager(
 
         return BackupRestoreSummary(
             booksMatched = booksMatched,
-            tagsUpdated = tagsUpdated,
             collectionsRestored = collectionsRestored,
             bookmarksRestored = bookmarksRestored,
             annotationsRestored = annotationsRestored,

@@ -226,40 +226,28 @@ fun BookGridTile(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            if ((book.rating != null && book.rating > 0) || book.tags.isNotEmpty()) {
+            if (book.rating != null && book.rating > 0) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (book.rating != null && book.rating > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = Spacing.xs)
-                        ) {
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = "${book.rating} stars",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp) // touch-target-ok: decorative star icon
-                            )
-                            Spacer(Modifier.width(2.dp))
-                            Text(
-                                text = "${book.rating}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    if (book.tags.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(end = Spacing.xs)
+                    ) {
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = "${book.rating} stars",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp) // touch-target-ok: decorative star icon
+                        )
+                        Spacer(Modifier.width(2.dp))
                         Text(
-                            text = book.tags.joinToString(" ") { "#$it" },
+                            text = "${book.rating}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

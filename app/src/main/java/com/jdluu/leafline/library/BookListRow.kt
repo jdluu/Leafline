@@ -197,17 +197,6 @@ fun BookListRow(
                         }
                     }
                 }
-
-                if (book.tags.isNotEmpty()) {
-                    Text(
-                        text = book.tags.joinToString(" ") { "#$it" },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
             }
 
             if (selectionMode) {

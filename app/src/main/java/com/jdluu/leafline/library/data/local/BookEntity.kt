@@ -32,6 +32,7 @@ data class BookEntity(
     val lastReadAtEpochMillis: Long? = null,
     val readingStatus: String = "unread",
     val rating: Int? = null,
+    /** Unused since version 13 moved every tag into a collection; kept empty because dropping a column rebuilds the table. */
     val tags: List<String> = emptyList(),
     val series: String? = null,
     val seriesIndex: Float? = null
@@ -56,7 +57,6 @@ data class BookEntity(
                 lastLocatorJson = book.lastLocatorJson,
                 readingStatus = book.readingStatus.dbValue,
                 rating = book.rating,
-                tags = book.tags,
                 series = book.series,
                 seriesIndex = book.seriesIndex
             )
@@ -81,7 +81,6 @@ data class BookEntity(
                 lastLocatorJson = entity.lastLocatorJson,
                 readingStatus = ReadingStatus.fromDb(entity.readingStatus),
                 rating = entity.rating,
-                tags = entity.tags,
                 series = entity.series,
                 seriesIndex = entity.seriesIndex
             )

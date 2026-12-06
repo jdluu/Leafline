@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.google.gson.JsonParseException
 
 @Database(
     entities = [
@@ -17,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BookCollectionCrossRef::class,
         ReadingSessionEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -168,6 +169,56 @@ abstract class LeaflineDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Tags and collections did the same job, so every tag becomes a collection.
+         * A tag joins the collection that already has its name, ignoring case and a
+         * leading `#`; otherwise a collection is made for it. The `tags` column stays,
+         * emptied, because dropping a column means rebuilding the table.
+         */
+        fun tagsToCollectionsMigration(now: () -> Long = System::currentTimeMillis) = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val collectionIds = mutableMapOf<String, Long>()
+                db.query("SELECT id, name FROM collections ORDER BY id").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        collectionIds.putIfAbsent(tagKey(cursor.getString(1)), cursor.getLong(0))
+                    }
+                }
+                val converters = Converters()
+                val createdAt = now()
+                db.query("SELECT stableId, tags FROM books WHERE tags != '[]' ORDER BY stableId").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val stableId = cursor.getString(0)
+                        val tags = try {
+                            // A stored "null" decodes to null despite the declared type.
+                            (converters.toAuthors(cursor.getString(1) ?: "") as List<String>?).orEmpty()
+                        } catch (_: JsonParseException) {
+                            emptyList()
+                        }
+                        for (raw in tags) {
+                            val name = raw.trim().removePrefix("#").trim()
+                            if (name.isEmpty()) continue
+                            val id = collectionIds.getOrPut(tagKey(name)) {
+                                db.execSQL(
+                                    "INSERT INTO collections (name, createdAtEpochMillis) VALUES (?, ?)",
+                                    arrayOf<Any>(name, createdAt)
+                                )
+                                db.query("SELECT last_insert_rowid()").use { it.moveToFirst(); it.getLong(0) }
+                            }
+                            db.execSQL(
+                                "INSERT OR IGNORE INTO book_collection_cross_ref (collectionId, bookStableId) VALUES (?, ?)",
+                                arrayOf<Any>(id, stableId)
+                            )
+                        }
+                    }
+                }
+                db.execSQL("UPDATE books SET tags = '[]'")
+            }
+
+            private fun tagKey(name: String) = name.trim().removePrefix("#").trim().lowercase()
+        }
+
+        val MIGRATION_12_13 = tagsToCollectionsMigration()
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -179,7 +230,8 @@ abstract class LeaflineDatabase : RoomDatabase() {
             MIGRATION_8_9,
             MIGRATION_9_10,
             MIGRATION_10_11,
-            MIGRATION_11_12
+            MIGRATION_11_12,
+            MIGRATION_12_13
         )
 
         fun build(context: Context): LeaflineDatabase {

@@ -397,13 +397,13 @@ class LibraryRepositoryTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `searchBooks matches books by tags`() = runTest {
+    fun `searchBooks matches books by author`() = runTest {
         val repository = LibraryRepositoryImpl()
 
         val book1 = LibraryBook(
             stableId = "book-1",
             title = "Book 1",
-            authors = listOf("Author A"),
+            authors = listOf("William Gibson"),
             language = null,
             description = null,
             publisher = null,
@@ -411,8 +411,7 @@ class LibraryRepositoryTest {
             filePath = "/books/b1.epub",
             fileHash = "h1",
             addedAtEpochMillis = 1000L,
-            pageCount = 50,
-            tags = listOf("Cyberpunk", "Favorite")
+            pageCount = 50
         )
         val book2 = LibraryBook(
             stableId = "book-2",
@@ -425,13 +424,12 @@ class LibraryRepositoryTest {
             filePath = "/books/b2.epub",
             fileHash = "h2",
             addedAtEpochMillis = 2000L,
-            pageCount = 50,
-            tags = listOf("Non-Fiction")
+            pageCount = 50
         )
         repository.addBook(book1)
         repository.addBook(book2)
 
-        val results = repository.searchBooks("cyberpunk").first()
+        val results = repository.searchBooks("gibson").first()
         assertEquals(1, results.size)
         assertEquals("book-1", results[0].stableId)
     }

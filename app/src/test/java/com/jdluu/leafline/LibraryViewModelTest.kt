@@ -335,136 +335,31 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun `setTags invokes repository setTags`() = runTest(dispatcher) {
+    fun `addBookToNewCollection joins a collection of the same name ignoring case`() = runTest(dispatcher) {
+        val repository = FakeLibraryRepository(
+            books = flowOf(emptyList()),
+            collections = listOf(Collection(id = 4L, name = "Sci-Fi", createdAtEpochMillis = 1L))
+        )
+        val viewModel = LibraryViewModel(repository)
+
+        viewModel.addBookToNewCollection("book-1", "  sci-fi ")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), repository.createdCollections)
+        assertEquals(listOf(4L to "book-1"), repository.addedToCollection)
+    }
+
+    @Test
+    fun `addBookToNewCollection creates the collection when none has the name`() = runTest(dispatcher) {
         val repository = FakeLibraryRepository(books = flowOf(emptyList()))
         val viewModel = LibraryViewModel(repository)
 
-        viewModel.setTags("book-1", listOf("sci-fi", "favorite"))
+        viewModel.addBookToNewCollection("book-1", "Classics")
+        viewModel.addBookToNewCollection("book-1", "   ")
         advanceUntilIdle()
 
-        assertEquals(listOf("book-1" to listOf("sci-fi", "favorite")), repository.updatedTags)
-    }
-
-    @Test
-    fun `addTag appends new tag to existing book tags`() = runTest(dispatcher) {
-        val book = testBook("book-1", "/p1", "h1", tags = listOf("sci-fi"))
-        val repository = FakeLibraryRepository(
-            books = flowOf(listOf(book)),
-            booksById = mapOf("book-1" to book)
-        )
-        val viewModel = LibraryViewModel(repository)
-
-        viewModel.addTag("book-1", "dystopian")
-        advanceUntilIdle()
-
-        assertEquals(listOf("book-1" to listOf("sci-fi", "dystopian")), repository.updatedTags)
-    }
-
-    @Test
-    fun `removeTag removes matching tag case-insensitively`() = runTest(dispatcher) {
-        val book = testBook("book-1", "/p1", "h1", tags = listOf("Sci-Fi", "Classic"))
-        val repository = FakeLibraryRepository(
-            books = flowOf(listOf(book)),
-            booksById = mapOf("book-1" to book)
-        )
-        val viewModel = LibraryViewModel(repository)
-
-        viewModel.removeTag("book-1", "sci-fi")
-        advanceUntilIdle()
-
-        assertEquals(listOf("book-1" to listOf("Classic")), repository.updatedTags)
-    }
-
-    @Test
-    fun `allTags emits sorted distinct tags from books`() = runTest(dispatcher) {
-        val book1 = testBook("book-1", "/p1", "h1", tags = listOf("Sci-Fi", "Novel"))
-        val book2 = testBook("book-2", "/p2", "h2", tags = listOf("Fantasy", "Novel", "  "))
-        val repository = FakeLibraryRepository(books = flowOf(listOf(book1, book2)))
-        val viewModel = LibraryViewModel(repository)
-
-        val emissions = mutableListOf<List<String>>()
-        val job = launch {
-            viewModel.allTags.collect { emissions += it }
-        }
-        advanceUntilIdle()
-
-        assertEquals(listOf("Fantasy", "Novel", "Sci-Fi"), emissions.last())
-        job.cancel()
-    }
-
-    @Test
-    fun `tag filter restricts sortedBooks`() = runTest(dispatcher) {
-        val book1 = testBook("b1", "/p1", "h1", tags = listOf("history"))
-        val book2 = testBook("b2", "/p2", "h2", tags = listOf("science"))
-        val repository = FakeLibraryRepository(books = flowOf(listOf(book1, book2)))
-        val viewModel = LibraryViewModel(repository)
-
-        val emissions = mutableListOf<List<LibraryBook>>()
-        val job = launch {
-            viewModel.sortedBooks.collect { emissions += it }
-        }
-        advanceUntilIdle()
-        assertEquals(2, emissions.last().size)
-
-        viewModel.selectTag("history")
-        advanceUntilIdle()
-        assertEquals(1, emissions.last().size)
-        assertEquals("b1", emissions.last().first().stableId)
-
-        viewModel.selectTag(null)
-        advanceUntilIdle()
-        assertEquals(2, emissions.last().size)
-
-        job.cancel()
-    }
-
-    @Test
-    fun `tagCounts calculates frequency for distinct tags`() = runTest(dispatcher) {
-        val book1 = testBook("b1", "/p1", "h1", tags = listOf("sci-fi", "Favorite"))
-        val book2 = testBook("b2", "/p2", "h2", tags = listOf("Sci-Fi", "Classic"))
-        val repository = FakeLibraryRepository(books = flowOf(listOf(book1, book2)))
-        val viewModel = LibraryViewModel(repository)
-
-        val emissions = mutableListOf<Map<String, Int>>()
-        val job = launch {
-            viewModel.tagCounts.collect { emissions += it }
-        }
-        advanceUntilIdle()
-
-        assertEquals(mapOf("sci-fi" to 2, "favorite" to 1, "classic" to 1), emissions.last())
-        job.cancel()
-    }
-
-    @Test
-    fun `addTagToBooks appends tag to selected books that lack it`() = runTest(dispatcher) {
-        val book1 = testBook("b1", "/p1", "h1", tags = listOf("fiction"))
-        val book2 = testBook("b2", "/p2", "h2", tags = listOf("fiction", "favorite"))
-        val repository = FakeLibraryRepository(
-            books = flowOf(listOf(book1, book2)),
-            booksById = mapOf("b1" to book1, "b2" to book2)
-        )
-        val viewModel = LibraryViewModel(repository)
-
-        viewModel.addTagToBooks(setOf("b1", "b2"), "favorite")
-        advanceUntilIdle()
-
-        assertEquals(listOf("b1" to listOf("fiction", "favorite")), repository.updatedTags)
-    }
-
-    @Test
-    fun `removeTagFromBooks removes tag from selected books that have it`() = runTest(dispatcher) {
-        val book1 = testBook("b1", "/p1", "h1", tags = listOf("fiction", "favorite"))
-        val book2 = testBook("b2", "/p2", "h2", tags = listOf("history"))
-        val repository = FakeLibraryRepository(
-            books = flowOf(listOf(book1, book2)),
-            booksById = mapOf("b1" to book1, "b2" to book2)
-        )
-        val viewModel = LibraryViewModel(repository)
-
-        viewModel.removeTagFromBooks(setOf("b1", "b2"), "favorite")
-        advanceUntilIdle()
-
-        assertEquals(listOf("b1" to listOf("fiction")), repository.updatedTags)
+        assertEquals(listOf("Classics"), repository.createdCollections)
+        assertEquals(listOf(100L to "book-1"), repository.addedToCollection)
     }
 
     @Test
@@ -601,8 +496,7 @@ class LibraryViewModelTest {
             val book = testBook(
                 stableId = "b1",
                 filePath = "/files/b1.epub",
-                fileHash = "h1",
-                tags = listOf("Sci-Fi")
+                fileHash = "h1"
             )
             val booksFlow = MutableStateFlow(listOf(book))
             val repository = FakeLibraryRepository(books = booksFlow)
@@ -611,8 +505,6 @@ class LibraryViewModelTest {
             val jobs = listOf(
                 launch { viewModel.books.collect {} },
                 launch { viewModel.isLibraryLoaded.collect {} },
-                launch { viewModel.allTags.collect {} },
-                launch { viewModel.tagCounts.collect {} },
                 launch { viewModel.sortedBooks.collect {} }
             )
             advanceUntilIdle()
@@ -654,14 +546,13 @@ class LibraryViewModelTest {
         }
 
     @Test
-    fun `clearAllFilters resets query collection status progress and tag filters`() =
+    fun `clearAllFilters resets query collection status and progress filters`() =
         runTest(dispatcher) {
             val book = testBook(
                 stableId = "b1",
                 filePath = "/files/b1.epub",
                 fileHash = "h1",
-                readingStatus = ReadingStatus.READING,
-                tags = listOf("sci-fi")
+                readingStatus = ReadingStatus.READING
             )
             val repository = FakeLibraryRepository(
                 books = MutableStateFlow(listOf(book)),
@@ -674,7 +565,6 @@ class LibraryViewModelTest {
             viewModel.selectCollection(7L)
             viewModel.setReadingStatusFilter(ReadingStatus.FINISHED)
             viewModel.setProgressFilter(ProgressFilter.IN_PROGRESS)
-            viewModel.selectTag("fantasy")
             advanceUntilIdle()
 
             assertTrue(viewModel.sortedBooks.value.isEmpty())
@@ -686,7 +576,6 @@ class LibraryViewModelTest {
             assertNull(viewModel.selectedCollection.value)
             assertNull(viewModel.readingStatusFilter.value)
             assertEquals(ProgressFilter.ALL, viewModel.progressFilter.value)
-            assertNull(viewModel.selectedTag.value)
             assertEquals(listOf("b1"), viewModel.sortedBooks.value.map { it.stableId })
 
             collectJob.cancel()
@@ -699,8 +588,7 @@ private fun testBook(
     fileHash: String,
     lastLocatorJson: String? = null,
     readingStatus: ReadingStatus = ReadingStatus.UNREAD,
-    rating: Int? = null,
-    tags: List<String> = emptyList()
+    rating: Int? = null
 ) = LibraryBook(
     stableId = stableId,
     title = "Book",
@@ -715,8 +603,7 @@ private fun testBook(
     pageCount = null,
     lastLocatorJson = lastLocatorJson,
     readingStatus = readingStatus,
-    rating = rating,
-    tags = tags
+    rating = rating
 )
 
 /** Minimal [LibraryRepository] for ViewModel tests; only reads used here. */
@@ -725,7 +612,8 @@ private class FakeLibraryRepository(
     private val existingByHash: LibraryBook? = null,
     private val collectionsForBook: Map<String, Flow<List<Collection>>> = emptyMap(),
     private val booksById: Map<String, LibraryBook> = emptyMap(),
-    private val bookIdsByCollection: Map<Long, Flow<List<String>>> = emptyMap()
+    private val bookIdsByCollection: Map<Long, Flow<List<String>>> = emptyMap(),
+    private val collections: List<Collection> = emptyList()
 ) : LibraryRepository {
     val addedBooks = mutableListOf<LibraryBook>()
     val updatedBooks = mutableListOf<LibraryBook>()
@@ -735,7 +623,7 @@ private class FakeLibraryRepository(
     val deletedBooks = mutableListOf<String>()
     val updatedReadingStatuses = mutableListOf<Pair<String, ReadingStatus>>()
     val updatedRatings = mutableListOf<Pair<String, Int?>>()
-    val updatedTags = mutableListOf<Pair<String, List<String>>>()
+    val createdCollections = mutableListOf<String>()
     val renamedCollections = mutableListOf<Pair<Long, String>>()
     val updatedCoverPaths = mutableListOf<Pair<String, String?>>()
     var getAllBooksCalls: Int = 0
@@ -750,7 +638,7 @@ private class FakeLibraryRepository(
         if (query.isBlank()) list else list.filter { it.title.contains(query, ignoreCase = true) }
     }
 
-    override fun getAllCollections(): Flow<List<Collection>> = flowOf(emptyList())
+    override fun getAllCollections(): Flow<List<Collection>> = flowOf(collections)
 
     override fun getRecentlyReadBooks(limit: Int): Flow<List<LibraryBook>> = flowOf(emptyList())
 
@@ -796,7 +684,10 @@ private class FakeLibraryRepository(
         deletedBooks += stableId
     }
 
-    override suspend fun createCollection(name: String): Long = error("not used")
+    override suspend fun createCollection(name: String): Long {
+        createdCollections += name
+        return 99L + createdCollections.size
+    }
 
     override suspend fun deleteCollection(id: Long) = error("not used")
 
@@ -819,9 +710,4 @@ private class FakeLibraryRepository(
 
     override suspend fun setRating(stableId: String, rating: Int?) {
         updatedRatings += stableId to rating
-    }
-
-    override suspend fun setTags(stableId: String, tags: List<String>) {
-        updatedTags += stableId to tags
-    }
-}
+    }}

@@ -110,12 +110,6 @@ object NotesExportFormatter {
                 appendLine("  - ${escapeYamlString(author)}")
             }
         }
-        if (data.book.tags.isNotEmpty()) {
-            appendLine("tags:")
-            data.book.tags.forEach { tag ->
-                appendLine("  - ${escapeYamlString(tag)}")
-            }
-        }
         if (data.collections.isNotEmpty()) {
             appendLine("collections:")
             data.collections.forEach { col ->
@@ -208,10 +202,6 @@ object NotesExportFormatter {
         val authorsArray = JsonArray()
         data.book.authors.forEach { authorsArray.add(it) }
         bookObj.add("authors", authorsArray)
-
-        val tagsArray = JsonArray()
-        data.book.tags.forEach { tagsArray.add(it) }
-        bookObj.add("tags", tagsArray)
 
         val colArray = JsonArray()
         data.collections.forEach { colArray.add(it) }
@@ -435,10 +425,6 @@ object NotesExportFormatter {
         data.collections.forEach { col ->
             val s = slugify(col)
             if (s.isNotBlank()) tagList.add("collection_$s")
-        }
-        data.book.tags.forEach { tag ->
-            val s = slugify(tag)
-            if (s.isNotBlank()) tagList.add(s)
         }
         val tags = tagList.distinct().joinToString(" ")
 

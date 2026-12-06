@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.BarChart
@@ -53,7 +52,6 @@ internal fun LibrarySelectionTopBar(
     onToggleSelectAll: () -> Unit,
     onSetReadingStatus: (ReadingStatus) -> Unit,
     onOpenBatchCollection: () -> Unit,
-    onOpenBatchTags: () -> Unit,
     onExportNotes: () -> Unit,
     onDeleteSelected: () -> Unit
 ) {
@@ -111,14 +109,6 @@ internal fun LibrarySelectionTopBar(
                         expanded = showSelectionOverflow,
                         onDismissRequest = { showSelectionOverflow = false }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.library_top_edit_tags)) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null) },
-                            onClick = {
-                                showSelectionOverflow = false
-                                onOpenBatchTags()
-                            }
-                        )
                         if (hasExporter) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_top_export_notes)) },

@@ -21,7 +21,6 @@ data class LibraryBook(
     val lastLocatorJson: String? = null,
     val readingStatus: ReadingStatus = UNREAD,
     val rating: Int? = null,
-    val tags: List<String> = emptyList(),
     val series: String? = null,
     val seriesIndex: Float? = null
 ) {
