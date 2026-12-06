@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.DropdownMenu
@@ -151,14 +150,12 @@ internal fun LibraryMainTopBar(
     layout: LibraryLayout,
     libraryIsEmpty: Boolean,
     progressFilter: ProgressFilter,
-    hasBackupManager: Boolean,
     onToggleSearch: () -> Unit,
     onOpenSortSheet: () -> Unit,
     onToggleLayout: () -> Unit,
     onEnterSelectionMode: () -> Unit,
     onOpenInsights: () -> Unit,
     onOpenCollections: () -> Unit,
-    onOpenBackup: () -> Unit,
     onOpenFolders: () -> Unit
 ) {
     TopAppBar(
@@ -247,16 +244,6 @@ internal fun LibraryMainTopBar(
                             onOpenCollections()
                         }
                     )
-                    if (hasBackupManager) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.library_top_backup_restore)) },
-                            leadingIcon = { Icon(Icons.Default.SaveAlt, contentDescription = null) },
-                            onClick = {
-                                overflowMenuExpanded = false
-                                onOpenBackup()
-                            }
-                        )
-                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_top_manage_folders)) },
                         leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) },

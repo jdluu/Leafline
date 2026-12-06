@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.jdluu.leafline.MainActivity
@@ -56,7 +57,9 @@ class BackupSheetTest {
         answerPicker(Intent.ACTION_OPEN_DOCUMENT)
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            click(By.desc("More options"))
+            click(By.text("Settings"))
+            uiDevice.wait(Until.findObject(By.scrollable(true)), 10000L)
+                ?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Backup & restore")))
             click(By.text("Backup & restore"))
             click(By.text("Export to file"))
             waitFor("Library backup saved successfully.")
