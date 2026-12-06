@@ -59,10 +59,12 @@ object SafEpubStager {
             }
 
             val fileHash = FileHashUtil.computeSha256(staged)
-            val imported = importer.importEpub(staged, fileHash) ?: run {
-                staged.delete()
-                return SafStageResult.Failed(displayName, StageFailure.NOT_EPUB)
-            }
+            val imported = importer.importEpub(staged, fileHash)
+                ?.let { BookMetadataMapper.withFileNameTitle(it, displayName) }
+                ?: run {
+                    staged.delete()
+                    return SafStageResult.Failed(displayName, StageFailure.NOT_EPUB)
+                }
 
             // Same bytes already on disk in the library: reuse that path and drop the stage.
             val existingDuplicatePath = occupied.entries

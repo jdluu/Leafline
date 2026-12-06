@@ -4,6 +4,7 @@ import android.content.Context
 import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
+import com.jdluu.leafline.library.BookMetadataMapper
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.opds.model.DownloadFailure
@@ -67,7 +68,9 @@ class OpdsDownloadManager(
                     val importResult = withContext(Dispatchers.IO) {
                         try {
                             val hash = FileHashUtil.computeSha256(file)
+                            // The catalog names the book even when the file does not.
                             val libraryBook = importer.importEpub(file, hash)
+                                ?.let { BookMetadataMapper.withFileNameTitle(it, book.title) }
                             if (libraryBook != null) {
                                 // Same path as a picker import: a re-download keeps the
                                 // book's position, status, rating, and tags.

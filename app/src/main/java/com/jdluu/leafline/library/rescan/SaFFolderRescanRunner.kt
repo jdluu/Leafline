@@ -6,6 +6,7 @@ import android.net.Uri
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.BookIdentity
+import com.jdluu.leafline.library.BookMetadataMapper
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LocalEpubDocumentScanner
 import com.jdluu.leafline.library.data.LibraryRepository
@@ -143,10 +144,12 @@ class SaFFolderRescanRunner(
         }
 
         val fileHash = FileHashUtil.computeSha256(staged)
-        val imported = importer.importEpub(staged, fileHash) ?: run {
-            staged.delete()
-            return null
-        }
+        val imported = importer.importEpub(staged, fileHash)
+            ?.let { BookMetadataMapper.withFileNameTitle(it, displayName) }
+            ?: run {
+                staged.delete()
+                return null
+            }
 
         // All documents in a folder are staged before reconciliation runs. If
         // this content was already placed by an earlier document in the same
