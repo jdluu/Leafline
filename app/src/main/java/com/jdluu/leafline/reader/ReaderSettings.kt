@@ -113,23 +113,6 @@ fun EpubPreferences.withStyleMode(mode: StyleMode): EpubPreferences {
 }
 
 /**
- * Tap zone layout geometry defining the horizontal distribution of the left,
- * center, and right zones across the reader screen.
- */
-enum class TapZoneLayout {
-    /** Classic equal thirds: 33% left, 34% center, 33% right. */
-    SYMMETRIC,
-    /** Slim edge zones (20% / 60% / 20%) to avoid accidental page turns. */
-    NARROW_EDGES,
-    /** Wide edge zones (40% / 20% / 40%) for easy page turning. */
-    WIDE_EDGES,
-    /** Dominant right turn zone (15% left, 15% center, 70% right) for one-handed right reading. */
-    RIGHT_HANDED,
-    /** Dominant left turn zone (70% left, 15% center, 15% right) for one-handed left reading. */
-    LEFT_HANDED
-}
-
-/**
  * Per-zone configuration of what a tap does over the reading surface: each of
  * the three horizontal zones maps to one [TapZoneAction]. DEFAULT mirrors the
  * conventional left-back, right-forward layout; REVERSED swaps the sides for
@@ -138,8 +121,7 @@ enum class TapZoneLayout {
 data class TapZoneConfig(
     val leftZone: TapZoneAction = TapZoneAction.PREVIOUS_PAGE,
     val centerZone: TapZoneAction = TapZoneAction.TOGGLE_MENU,
-    val rightZone: TapZoneAction = TapZoneAction.NEXT_PAGE,
-    val layout: TapZoneLayout = TapZoneLayout.SYMMETRIC
+    val rightZone: TapZoneAction = TapZoneAction.NEXT_PAGE
 ) {
     companion object {
         /** Conventional mapping: left turns back, right turns forward. */
@@ -335,35 +317,13 @@ enum class TapZoneAction {
     NONE
 }
 
-/** Maps a horizontal position (0..1 across the screen) to its tap zone based on [layout]. */
-fun tapZoneAt(fraction: Float, layout: TapZoneLayout = TapZoneLayout.SYMMETRIC): TapZone {
+/** Maps a horizontal position (0..1 across the screen) to its third of the screen. */
+fun tapZoneAt(fraction: Float): TapZone {
     val clamped = fraction.coerceIn(0f, 1f)
-    return when (layout) {
-        TapZoneLayout.SYMMETRIC -> when {
-            clamped < 1f / 3f -> TapZone.LEFT
-            clamped > 2f / 3f -> TapZone.RIGHT
-            else -> TapZone.CENTER
-        }
-        TapZoneLayout.NARROW_EDGES -> when {
-            clamped < 0.20f -> TapZone.LEFT
-            clamped > 0.80f -> TapZone.RIGHT
-            else -> TapZone.CENTER
-        }
-        TapZoneLayout.WIDE_EDGES -> when {
-            clamped < 0.40f -> TapZone.LEFT
-            clamped > 0.60f -> TapZone.RIGHT
-            else -> TapZone.CENTER
-        }
-        TapZoneLayout.RIGHT_HANDED -> when {
-            clamped < 0.15f -> TapZone.LEFT
-            clamped < 0.30f -> TapZone.CENTER
-            else -> TapZone.RIGHT
-        }
-        TapZoneLayout.LEFT_HANDED -> when {
-            clamped < 0.70f -> TapZone.LEFT
-            clamped < 0.85f -> TapZone.CENTER
-            else -> TapZone.RIGHT
-        }
+    return when {
+        clamped < 1f / 3f -> TapZone.LEFT
+        clamped > 2f / 3f -> TapZone.RIGHT
+        else -> TapZone.CENTER
     }
 }
 
