@@ -253,7 +253,6 @@ class LibraryBackupSerializerTest {
                     tapZoneLeft = "NEXT_PAGE",
                     tapZoneCenter = "TOGGLE_MENU",
                     tapZoneRight = "PREVIOUS_PAGE",
-                    tapZoneLayout = "RIGHT_HANDED",
                     pageTurnAnimation = "NONE",
                     brightness = 0.6f,
                     preSepiaTheme = "LIGHT",
@@ -294,7 +293,6 @@ class LibraryBackupSerializerTest {
         assertEquals("SEPIA", reader.theme)
         assertEquals("Serif", reader.fontFamily)
         assertEquals(1.3, reader.fontSize!!, 0.001)
-        assertEquals("RIGHT_HANDED", reader.tapZoneLayout)
         assertEquals("TIME_REMAINING", reader.minimalHudMode)
         assertEquals(true, reader.invertVolumeKeys)
         assertEquals(true, reader.fullScreen)
