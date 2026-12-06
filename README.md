@@ -26,7 +26,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 ### Notes and search
 
 - Bookmarks, plus highlights in five colors with notes. Filter highlights by color.
-- Search the whole book or the current chapter, with case-sensitive, whole-word, and regular expression options.
+- Search the whole book or the current chapter, with match-case and whole-word options.
 - Look up a word in a dictionary app you have installed. If there isn't one, Leafline can open a web search.
 - Export notes as Markdown, an Obsidian vault, Readwise CSV, Anki TSV, JSON, or plain text.
 
