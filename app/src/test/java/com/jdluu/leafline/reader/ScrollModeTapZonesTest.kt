@@ -73,4 +73,28 @@ class ScrollModeTapZonesTest {
     fun `default reader settings start in paginated mode`() {
         assertEquals(false, ReaderSettings().epub.scroll == true)
     }
+
+    @Test
+    fun `right to left publications turn forward from the left edge`() {
+        assertEquals(
+            TapZoneAction.NEXT_PAGE,
+            effectiveTapZoneAction(TapZone.LEFT, TapZoneConfig.DEFAULT, false, rightToLeft = true)
+        )
+        assertEquals(
+            TapZoneAction.PREVIOUS_PAGE,
+            effectiveTapZoneAction(TapZone.RIGHT, TapZoneConfig.DEFAULT, false, rightToLeft = true)
+        )
+        assertEquals(
+            TapZoneAction.TOGGLE_MENU,
+            effectiveTapZoneAction(TapZone.CENTER, TapZoneConfig.DEFAULT, false, rightToLeft = true)
+        )
+    }
+
+    @Test
+    fun `right to left scrolling still leaves page turn taps to the page`() {
+        assertEquals(
+            TapZoneAction.NONE,
+            effectiveTapZoneAction(TapZone.LEFT, TapZoneConfig.DEFAULT, true, rightToLeft = true)
+        )
+    }
 }

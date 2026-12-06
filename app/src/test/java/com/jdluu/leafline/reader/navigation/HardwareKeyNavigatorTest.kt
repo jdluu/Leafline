@@ -161,4 +161,24 @@ class HardwareKeyNavigatorTest {
         assertNull(HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_ENTER))
         assertNull(HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_BACK))
     }
+
+    @Test
+    fun `arrow keys follow a right to left page order`() {
+        assertEquals(
+            PageNavigationDirection.FORWARD,
+            HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_DPAD_LEFT, rightToLeft = true)
+        )
+        assertEquals(
+            PageNavigationDirection.BACKWARD,
+            HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_DPAD_RIGHT, rightToLeft = true)
+        )
+        assertEquals(
+            PageNavigationDirection.FORWARD,
+            HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_PAGE_DOWN, rightToLeft = true)
+        )
+        assertEquals(
+            PageNavigationDirection.FORWARD,
+            HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_VOLUME_DOWN, rightToLeft = true)
+        )
+    }
 }
