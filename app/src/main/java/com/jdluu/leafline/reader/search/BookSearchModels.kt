@@ -4,11 +4,10 @@ package com.jdluu.leafline.reader.search
 data class SearchOptions(
     val caseSensitive: Boolean = false,
     val wholeWord: Boolean = false,
-    val regex: Boolean = false,
     val chapterHref: String? = null
 ) {
     val isDefault: Boolean
-        get() = !caseSensitive && !wholeWord && !regex && chapterHref == null
+        get() = !caseSensitive && !wholeWord && chapterHref == null
 }
 
 /** A single search match shown in the search sheet. */
@@ -44,13 +43,4 @@ object BookSearchQuery {
         return normalized.ifEmpty { null }
     }
 
-    /** Validates a regular expression pattern; returns error message or null if valid. */
-    fun validateRegex(pattern: String): String? {
-        return try {
-            Regex(pattern)
-            null
-        } catch (e: Exception) {
-            e.localizedMessage ?: "Invalid regular expression"
-        }
-    }
 }
