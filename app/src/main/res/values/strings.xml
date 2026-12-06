@@ -12,6 +12,7 @@
     <string name="backup_restore_library_backup_saved_successfully">Library backup saved successfully.</string>
     <string name="backup_restore_matched">"%1$s %2$s matched • "</string>
     <string name="backup_restore_merge_your_tags_shelves_bookmarks_and">Merge your tags, shelves, bookmarks, and highlights from a previously exported Leafline JSON backup file.</string>
+    <string name="backup_restore_not_a_backup">This file is not a Leafline backup. Nothing was changed.</string>
     <string name="backup_restore_processing_backup">Processing backup…</string>
     <string name="backup_restore_restore_failed">Restore failed: %1$s</string>
     <string name="backup_restore_restore_from_backup">Restore from Backup</string>
