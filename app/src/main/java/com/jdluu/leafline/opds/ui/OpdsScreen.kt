@@ -101,6 +101,11 @@ fun OpdsScreen(
     BackHandler(enabled = breadcrumbs.size > 1) {
         viewModel.navigateBack()
     }
+    // An open search closes before Back walks up the catalog or leaves the app.
+    BackHandler(enabled = isSearchActive) {
+        viewModel.clearSearch()
+        setSearchActive(false)
+    }
 
     Scaffold(
         topBar = {
