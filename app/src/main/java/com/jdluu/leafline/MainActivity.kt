@@ -84,7 +84,6 @@ import com.jdluu.leafline.library.LibraryLayoutStore
 import com.jdluu.leafline.library.LibraryScreen
 import com.jdluu.leafline.library.LibrarySortStore
 import com.jdluu.leafline.library.LibraryViewModelFactory
-import com.jdluu.leafline.library.ReadingGoalStore
 import com.jdluu.leafline.library.SafFolderMetadata
 import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.library.rescan.FolderRescanViewModel
@@ -213,7 +212,6 @@ fun LeaflineApp(activity: MainActivity) {
             sortStore = LibrarySortStore.fromContext(activity),
             readingSessionRepository = activity.appContainer.readingSessionRepository,
             layoutStore = LibraryLayoutStore.fromContext(activity),
-            readingGoalStore = ReadingGoalStore.fromContext(activity),
             importReconciler = activity.appContainer.libraryImportReconciler,
             importScope = activity.appContainer.applicationScope,
             onBooksDeleted = { deleted, remaining ->
