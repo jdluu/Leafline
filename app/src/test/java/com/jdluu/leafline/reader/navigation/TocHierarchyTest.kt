@@ -113,4 +113,15 @@ class TocHierarchyTest {
             filterVisibleTocLinks(allLinks, collapsedMid)
         )
     }
+
+    @Test
+    fun `an entry listed twice still gets a distinct list key`() {
+        val keys = uniqueTocItemKeys(
+            listOf(link("c1.xhtml", "Chapter 1"), link("c1.xhtml", "Chapter 1"), link("c2.xhtml", "Chapter 2"))
+        )
+
+        assertEquals(3, keys.toSet().size)
+        // The first occurrence keeps the plain key the drawer uses for the current chapter.
+        assertEquals(tocLinkKey(link("c1.xhtml", "Chapter 1")), keys[0])
+    }
 }
