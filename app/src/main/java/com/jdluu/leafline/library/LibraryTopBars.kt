@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
@@ -52,6 +53,7 @@ internal fun LibrarySelectionTopBar(
     onSetReadingStatus: (ReadingStatus) -> Unit,
     onOpenBatchCollection: () -> Unit,
     onExportNotes: () -> Unit,
+    onShowDetails: () -> Unit,
     onDeleteSelected: () -> Unit
 ) {
     var showBatchStatusMenu by remember { mutableStateOf(false) }
@@ -108,6 +110,17 @@ internal fun LibrarySelectionTopBar(
                         expanded = showSelectionOverflow,
                         onDismissRequest = { showSelectionOverflow = false }
                     ) {
+                        // Long-press selects, so details live here for the one book picked.
+                        if (selectedCount == 1) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.book_list_row_book_details)) },
+                                leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                onClick = {
+                                    showSelectionOverflow = false
+                                    onShowDetails()
+                                }
+                            )
+                        }
                         if (hasExporter) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.library_top_export_notes)) },
