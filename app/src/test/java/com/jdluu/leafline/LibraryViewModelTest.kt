@@ -1,5 +1,6 @@
 package com.jdluu.leafline
 
+import com.jdluu.leafline.library.HistoryPeriod
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.jdluu.leafline.library.LibraryBook
@@ -60,6 +61,24 @@ class LibraryViewModelTest {
 
             viewModel.toggleLayout()
             assertEquals(LibraryLayout.GRID, viewModel.layout.value)
+        }
+
+    @Test
+    fun `reading history counts a book marked finished on its last read`() =
+        runTest(dispatcher) {
+            val today = java.time.LocalDate.of(2026, 12, 6)
+            val zone = java.time.ZoneOffset.UTC
+            val lastRead = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val finished = testBook("done", "/done.epub", "h1", readingStatus = ReadingStatus.FINISHED)
+                .copy(lastReadAtEpochMillis = lastRead)
+            val reading = testBook("open", "/open.epub", "h2", readingStatus = ReadingStatus.READING)
+                .copy(lastReadAtEpochMillis = lastRead)
+            val viewModel = LibraryViewModel(FakeLibraryRepository(books = flowOf(listOf(finished, reading))))
+
+            val history = viewModel.getReadingHistory(HistoryPeriod.WEEK, today, zone)
+
+            assertEquals(1, history.booksFinished)
+            assertEquals(7, history.buckets.size)
         }
 
     @Test
