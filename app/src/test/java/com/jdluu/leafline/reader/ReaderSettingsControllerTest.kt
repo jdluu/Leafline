@@ -110,31 +110,7 @@ class ReaderSettingsControllerTest {
         assertEquals(0.42f, harness.persisted.single().brightness!!)
     }
 
-    @Test
-    fun `toggleSepia engages and routes through submit`() {
-        val harness = Harness(initial = ReaderSettings(theme = ReaderTheme.LIGHT))
 
-        harness.controller.toggleSepia()
-
-        assertEquals(ReaderTheme.SEPIA, harness.controller.settings.value.theme)
-        assertEquals(ReaderTheme.LIGHT, harness.controller.settings.value.preSepiaTheme)
-        assertEquals(listOf("navigator", "keepScreenOn", "orientation", "themeBackground", "save"), harness.ordering)
-        assertEquals(listOf(ReaderTheme.SEPIA), harness.themeBackgroundValues)
-        assertEquals(ReaderTheme.SEPIA, harness.persisted.single().theme)
-    }
-
-    @Test
-    fun `toggleSepia disengage restores the remembered theme and clears the memory`() {
-        val harness = Harness(initial = ReaderSettings(theme = ReaderTheme.SEPIA))
-
-        harness.controller.toggleSepia()
-
-        assertNull(harness.controller.settings.value.theme)
-        assertNull(harness.controller.settings.value.preSepiaTheme)
-        assertEquals(listOf("navigator", "keepScreenOn", "orientation", "themeBackground", "save"), harness.ordering)
-        assertEquals(listOf(null as ReaderTheme?), harness.themeBackgroundValues)
-        assertNull(harness.persisted.single().theme)
-    }
 
     @Test
     fun `cycleMinimalHudMode cycles sequentially through all modes`() {

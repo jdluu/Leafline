@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,71 +82,65 @@ import com.jdluu.leafline.theme.Spacing
 import kotlin.math.roundToInt
 import org.readium.r2.shared.publication.Link
 
+/** The reader's brightness slider and the chip that hands brightness back to the phone. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BrightnessControl(
     brightness: Float?,
     onBrightnessChange: (Float) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val stringRes = LocalResources.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        // Opaque: page text showing through the controls made both unreadable.
-        color = MaterialTheme.colorScheme.surfaceContainer
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.padding(horizontal = Padding.screen)
-        ) {
-            Icon(
-                Icons.Default.Brightness6,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            // The phone's own brightness is not known here, so while it is in charge the
-            // slider rests muted in the middle instead of claiming a value.
-            val followsSystem = brightness == null
-            val muted = MaterialTheme.colorScheme.outline
-            Slider(
-                value = brightness ?: ((BRIGHTNESS_MIN + BRIGHTNESS_MAX) / 2),
-                onValueChange = { onBrightnessChange(clampBrightness(it)) },
-                valueRange = BRIGHTNESS_MIN..BRIGHTNESS_MAX,
-                colors = if (followsSystem) {
-                    SliderDefaults.colors(
-                        thumbColor = muted,
-                        activeTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                } else {
-                    SliderDefaults.colors()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics {
-                        contentDescription = stringRes.getString(R.string.reader_brightness)
-                        if (followsSystem) stateDescription = stringRes.getString(R.string.reader_set_by_the_system)
-                    }
-            )
-            FilterChip(
-                selected = followsSystem,
-                onClick = { if (!followsSystem) onReset() },
-                label = { Text(stringResource(R.string.reader_system)) },
-                modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.reader_use_system_brightness) }
-            )
-        }
+        Icon(
+            Icons.Default.Brightness6,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        // The phone's own brightness is not known here, so while it is in charge the
+        // slider rests muted in the middle instead of claiming a value.
+        val followsSystem = brightness == null
+        val muted = MaterialTheme.colorScheme.outline
+        Slider(
+            value = brightness ?: ((BRIGHTNESS_MIN + BRIGHTNESS_MAX) / 2),
+            onValueChange = { onBrightnessChange(clampBrightness(it)) },
+            valueRange = BRIGHTNESS_MIN..BRIGHTNESS_MAX,
+            colors = if (followsSystem) {
+                SliderDefaults.colors(
+                    thumbColor = muted,
+                    activeTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            } else {
+                SliderDefaults.colors()
+            },
+            modifier = Modifier
+                .weight(1f)
+                .semantics {
+                    contentDescription = stringRes.getString(R.string.reader_brightness)
+                    if (followsSystem) stateDescription = stringRes.getString(R.string.reader_set_by_the_system)
+                }
+        )
+        FilterChip(
+            selected = followsSystem,
+            onClick = { if (!followsSystem) onReset() },
+            label = { Text(stringResource(R.string.reader_system)) },
+            modifier = Modifier.semantics { contentDescription = stringRes.getString(R.string.reader_use_system_brightness) }
+        )
     }
 }
 
 /**
- * Quick controls row in the reader overlay toolbar, providing one-tap
- * theme switching (sepia) and explicit text-to-speech controls (play, pause, stop).
+ * Quick controls row in the reader overlay toolbar: the text-to-speech controls
+ * (play, pause, skip, stop, speed, and the sleep timer).
  */
 @Composable
 internal fun QuickControls(
-    sepiaSelected: Boolean,
-    onToggleSepia: () -> Unit,
     ttsState: ReaderTtsState = ReaderTtsState.UNAVAILABLE,
     ttsRate: Float = 1.0f,
     ttsSleepState: TtsSleepState = TtsSleepState(),
@@ -169,17 +162,6 @@ internal fun QuickControls(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             modifier = Modifier.padding(horizontal = Padding.screen, vertical = Spacing.xs)
         ) {
-            FilterChip(
-                selected = sepiaSelected,
-                onClick = onToggleSepia,
-                label = { Text(stringResource(R.string.reader_sepia)) },
-                leadingIcon = {
-                    Icon(Icons.Default.WbSunny, contentDescription = null)
-                },
-                modifier = Modifier.semantics {
-                    contentDescription = if (sepiaSelected) stringRes.getString(R.string.reader_disable_sepia_theme) else stringRes.getString(R.string.reader_enable_sepia_theme)
-                }
-            )
             when (ttsState) {
                 ReaderTtsState.PLAYING -> {
                     FilterChip(

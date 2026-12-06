@@ -22,9 +22,6 @@ import org.readium.r2.shared.ExperimentalReadiumApi
  * Per-zone tap actions are stored under separate keys for left, center, right.
  * The superseded single-key tap zone preset ([KEY_TAP_ZONES]) migrates on
  * load until the first save replaces it with per-zone keys.
- * The sepia quick control's restore target ([ReaderSettings.preSepiaTheme])
- * is stored alongside; unknown names and a stored sepia value fall back to
- * unset so the toggle can never restore sepia.
  */
 @OptIn(ExperimentalReadiumApi::class)
 class ReaderPreferencesStore(
@@ -41,7 +38,6 @@ class ReaderPreferencesStore(
             tapZoneConfig = loadTapZoneConfig(),
             pageTurnAnimation = enumFromName(KEY_PAGE_TURN_ANIMATION, PageTurnAnimation.SLIDE),
             brightness = restoreBrightness(),
-            preSepiaTheme = restorePreSepiaTheme(),
             reduceMotion = if (preferences.contains(KEY_REDUCE_MOTION)) {
                 preferences.getBoolean(KEY_REDUCE_MOTION, false)
             } else {
@@ -77,7 +73,6 @@ class ReaderPreferencesStore(
             .remove(KEY_TAP_ZONES)
             .putString(KEY_PAGE_TURN_ANIMATION, settings.pageTurnAnimation.name)
             .putNullableFloat(KEY_BRIGHTNESS, settings.brightness)
-            .putString(KEY_PRE_SEPIA_THEME, settings.preSepiaTheme?.name)
             .putBoolean(KEY_REDUCE_MOTION, settings.reduceMotion)
             .putBoolean(KEY_PREVIEW_FOOTNOTES, settings.previewFootnotes)
             .putBoolean(KEY_KEEP_SCREEN_ON, settings.keepScreenOn)
@@ -172,18 +167,6 @@ class ReaderPreferencesStore(
         return preferences.getString(KEY_THEME, null)?.let(::themeFromName)
     }
 
-    /**
-     * Restores the theme remembered by the sepia quick control for
-     * [ReaderSettings.preSepiaTheme]. Unknown names fall back to unset via
-     * [themeFromName]; a stored sepia value is likewise treated as unset so a
-     * corrupt store cannot make disengaging restore sepia.
-     */
-    private fun restorePreSepiaTheme(): ReaderTheme? {
-        return preferences.getString(KEY_PRE_SEPIA_THEME, null)
-            ?.let(::themeFromName)
-            ?.takeUnless { it == ReaderTheme.SEPIA }
-    }
-
     private fun themeFromName(name: String): ReaderTheme? {
         return try {
             ReaderTheme.valueOf(name)
@@ -253,7 +236,6 @@ class ReaderPreferencesStore(
         private const val LEGACY_TAP_ZONES_REVERSED = "REVERSED"
         private const val KEY_PAGE_TURN_ANIMATION = "reader_page_turn_animation"
         private const val KEY_BRIGHTNESS = "reader_brightness"
-        private const val KEY_PRE_SEPIA_THEME = "reader_pre_sepia_theme"
         private const val KEY_REDUCE_MOTION = "reader_reduce_motion"
         const val KEY_PREVIEW_FOOTNOTES = "reader_preview_footnotes"
         private const val KEY_KEEP_SCREEN_ON = "reader_keep_screen_on"

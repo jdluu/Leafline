@@ -138,7 +138,6 @@ internal fun ReaderOverlay(
     onSettingsChange: (ReaderSettings) -> Unit,
     onBrightnessChange: (Float) -> Unit,
     onBrightnessReset: () -> Unit,
-    onToggleSepia: () -> Unit,
     onOpenSearch: () -> Unit,
     onDismissSearch: () -> Unit,
     onSubmitSearch: (String, SearchOptions) -> Unit,
@@ -316,14 +315,7 @@ internal fun ReaderOverlay(
                             onNavigateHistoryForward = onNavigateHistoryForward
                         )
                     }
-                    BrightnessControl(
-                        brightness = currentSettings.brightness,
-                        onBrightnessChange = onBrightnessChange,
-                        onReset = onBrightnessReset
-                    )
                     QuickControls(
-                        sepiaSelected = currentSettings.theme == ReaderTheme.SEPIA,
-                        onToggleSepia = onToggleSepia,
                         ttsState = ttsState,
                         ttsRate = ttsRate,
                         ttsSleepState = ttsSleepState,
@@ -343,6 +335,8 @@ internal fun ReaderOverlay(
                     settings = currentSettings,
                     onSettingsChange = onSettingsChange,
                     onDismiss = onDismissSettings,
+                    onBrightnessChange = onBrightnessChange,
+                    onBrightnessReset = onBrightnessReset,
                     customFonts = customFonts,
                     onImportFont = onImportFont,
                     onDeleteFont = onDeleteFont
