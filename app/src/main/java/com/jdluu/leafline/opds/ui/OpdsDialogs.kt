@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -199,12 +200,14 @@ internal fun AddOpdsFeedDialog(
     onAdd: (String, String, String?, String?, String?) -> Unit
 ) {
     val stringRes = LocalResources.current
-    var title by remember { mutableStateOf(initialTitle) }
-    var url by remember { mutableStateOf(initialUrl) }
-    var authType by remember { mutableStateOf(OpdsAuthType.NONE) }
-    var username by remember { mutableStateOf("") }
+    // A rotation or theme change keeps what was typed. The password and token are left
+    // out on purpose: saved instance state leaves the app's process, and secrets do not.
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var url by rememberSaveable { mutableStateOf(initialUrl) }
+    var authType by rememberSaveable { mutableStateOf(OpdsAuthType.NONE) }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 

@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -196,8 +197,8 @@ internal fun ReaderOverlay(
     }
 
     val reduceMotion = rememberReduceMotion()
-    var sleepTimerSheetVisible by remember { mutableStateOf(false) }
-    var selectedNavigationTab by remember { mutableStateOf(ReaderNavigationTab.CONTENTS) }
+    var sleepTimerSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var selectedNavigationTab by rememberSaveable { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
     // Registered last so it wins: with the toolbar showing behind the drawer, Back
     // used to hide that toolbar first, leaving the drawer open, and a second Back
