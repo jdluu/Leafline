@@ -83,7 +83,7 @@ class LibraryImportRunner(
                         _problems.update { it + report }
                     }
                 } catch (e: Exception) {
-                    _messages.trySend(ImportMessage.Stopped(e.message))
+                    _messages.trySend(ImportMessage.Stopped(com.jdluu.leafline.knownStorageFailure(e) ?: e.message))
                 } finally {
                     _progress.value = null
                 }
