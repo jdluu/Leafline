@@ -61,7 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.library.data.Collection
 import com.jdluu.leafline.library.rescan.FolderRescanResult
@@ -412,14 +412,25 @@ private fun RescanSummaryRow(
                         // needs to know which one to reselect.
                         val label = folders.firstOrNull { it.uri == failed.folderUri }?.label
                             ?: stringResource(R.string.library_unnamed_folder)
-                        Text(
-                            text = stringResource(R.string.library_folder_could_not_be_read, label),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                        // An icon as well as the colour, and the whole name: the sheet's
+                        // live region already announces it, so this row adds none.
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                             modifier = Modifier.padding(top = Spacing.xs)
-                        )
+                        ) {
+                            Icon(
+                                Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(IconSize.small) // touch-target-ok: status glyph
+                            )
+                            Text(
+                                text = stringResource(R.string.library_folder_could_not_be_read, label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
             }
         }
