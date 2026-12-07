@@ -327,6 +327,9 @@ class OpdsViewModel(
 
     fun isBookInLibrary(book: OpdsBook): Boolean = OpdsLibraryMatch.isInLibrary(book, libraryBooks.value)
 
+    /** The library book "Open in reader" opens: the same one [isBookInLibrary] found. */
+    fun libraryCopyOf(book: OpdsBook): LibraryBook? = OpdsLibraryMatch.find(book, libraryBooks.value)
+
     fun reloadFeeds() {
         _feedSources.value = feedStore.loadFeeds()
         if (_selectedSource.value == null) {
