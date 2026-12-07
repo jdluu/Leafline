@@ -208,7 +208,10 @@ These are non-negotiable, same as the quality bar for the app:
   3:1 for large text and UI components. Contexts that deviate from the token
   pairs are not allowed to ship without a measured ratio.
 - All App text sizes are in sp so the system font scale applies. Layouts reflow
-  instead of clipping when type grows.
+  instead of clipping when type grows. Above font scale 1.5, a row that splits
+  its width evenly gives way: a segmented choice becomes a list of radio
+  buttons, and a fixed tab row becomes a scrollable one, so no label is cut
+  short or broken mid-word. Check a changed surface at 2.0 as well as 1.3.
 - Interactive elements carry accessible labels or content descriptions.
   Decorative icons are hidden from screen readers on purpose.
 - Focus is always visible. Never remove focus styling.
