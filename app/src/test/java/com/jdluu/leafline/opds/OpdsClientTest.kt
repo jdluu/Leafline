@@ -36,6 +36,27 @@ class OpdsClientTest {
     }
 
     @Test
+    fun fetchFeed_aPageLargerThanAnyFeedFailsWithAPlainMessage() = runBlocking {
+        val oversized = okio.Buffer().write(ByteArray((MAX_FEED_BYTES + 1).toInt()))
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/atom+xml")
+                .setChunkedBody(oversized, 256 * 1024)
+        )
+
+        val result = client.fetchFeed(server.url("/huge").toString())
+
+        assertTrue(result.isFailure)
+        assertEquals("This catalog page is too large to open.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun readAtMost_returnsEverythingWithinTheLimitAndNothingPastIt() {
+        assertEquals(10, readAtMost(java.io.ByteArrayInputStream(ByteArray(10)), maxBytes = 10)?.size)
+        assertEquals(null, readAtMost(java.io.ByteArrayInputStream(ByteArray(11)), maxBytes = 10))
+    }
+
+    @Test
     fun fetchFeed_transmitsAuthorizationHeaderWhenProvided() = runBlocking {
         val sampleFeedXml = """
             <?xml version="1.0" encoding="UTF-8"?>
