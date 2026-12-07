@@ -25,7 +25,8 @@ internal fun RenameCollectionDialog(
     name: String,
     onNameChange: (String) -> Unit,
     onSave: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    nameTaken: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -34,11 +35,13 @@ internal fun RenameCollectionDialog(
             LeaflineTextField(
                 value = name,
                 onValueChange = onNameChange,
-                placeholder = stringResource(R.string.library_collection_name)
+                placeholder = stringResource(R.string.library_collection_name),
+                isError = nameTaken,
+                supportingText = if (nameTaken) stringResource(R.string.library_collection_name_taken) else null
             )
         },
         confirmButton = {
-            TextButton(onClick = onSave) { Text(stringResource(R.string.notes_export_save)) }
+            TextButton(onClick = onSave, enabled = name.isNotBlank() && !nameTaken) { Text(stringResource(R.string.notes_export_save)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
@@ -51,7 +54,8 @@ internal fun CreateCollectionDialog(
     name: String,
     onNameChange: (String) -> Unit,
     onCreate: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    nameTaken: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -60,11 +64,13 @@ internal fun CreateCollectionDialog(
             LeaflineTextField(
                 value = name,
                 onValueChange = onNameChange,
-                placeholder = stringResource(R.string.library_collection_name)
+                placeholder = stringResource(R.string.library_collection_name),
+                isError = nameTaken,
+                supportingText = if (nameTaken) stringResource(R.string.library_collection_name_taken) else null
             )
         },
         confirmButton = {
-            TextButton(onClick = onCreate) { Text(stringResource(R.string.library_create)) }
+            TextButton(onClick = onCreate, enabled = name.isNotBlank() && !nameTaken) { Text(stringResource(R.string.library_create)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_detail_cancel)) }
