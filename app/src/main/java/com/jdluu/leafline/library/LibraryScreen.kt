@@ -95,8 +95,9 @@ fun LibraryScreen(
     var showCollectionSheet by rememberSaveable { mutableStateOf(false) }
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var newCollectionName by rememberSaveable { mutableStateOf("") }
-    var detailSheetBook by remember { mutableStateOf<LibraryBook?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf<LibraryBook?>(null) }
+    // Saved by id and looked up in the whole library, which outlives a filter or search.
+    var detailSheetBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteConfirmBookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFolderSheet by rememberSaveable { mutableStateOf(false) }
     var showInsightsSheet by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -169,7 +170,7 @@ fun LibraryScreen(
                         }
                     },
                     onShowDetails = {
-                        detailSheetBook = books.firstOrNull { it.stableId in selectedBookIds }
+                        detailSheetBookId = books.firstOrNull { it.stableId in selectedBookIds }?.stableId
                         selectionMode = false
                         selectedBookIds = emptySet()
                     },
@@ -504,8 +505,8 @@ fun LibraryScreen(
         )
     }
 
-    detailSheetBook?.let { book ->
-        val currentBook = books.find { it.stableId == book.stableId } ?: book
+    detailSheetBookId?.let { id -> allBooks.find { it.stableId == id } }?.let { book ->
+        val currentBook = book
         val nextBook = remember(currentBook, allBooks) { currentBook.nextInSeries(allBooks) }
         BookDetailSheet(
             book = currentBook,
@@ -515,15 +516,15 @@ fun LibraryScreen(
                 .collectAsStateWithLifecycle(emptySet())
                 .value,
             nextInSeries = nextBook,
-            onSelectBook = { next -> detailSheetBook = next },
+            onSelectBook = { next -> detailSheetBookId = next.stableId },
             onOpenNextInSeries = { next ->
-                detailSheetBook = null
+                detailSheetBookId = null
                 onOpenBook(next)
             },
-            onDismiss = { detailSheetBook = null },
+            onDismiss = { detailSheetBookId = null },
             onDelete = {
-                detailSheetBook = null
-                showDeleteConfirm = book
+                detailSheetBookId = null
+                deleteConfirmBookId = book.stableId
             },
             onSetReadingStatus = { status -> viewModel.setBookReadingStatus(book.stableId, status) },
             onSetRating = { rating -> viewModel.setRating(book.stableId, rating) },
@@ -531,7 +532,7 @@ fun LibraryScreen(
             onAddToCollection = { id -> viewModel.addBookToCollection(book.stableId, id) },
             onRemoveFromCollection = { id -> viewModel.removeBookFromCollection(book.stableId, id) },
             onOpen = {
-                detailSheetBook = null
+                detailSheetBookId = null
                 onOpenBook(book)
             },
             onUpdateMetadata = { title, authors, series, seriesIndex, publisher, description ->
@@ -601,14 +602,14 @@ fun LibraryScreen(
         )
     }
 
-    showDeleteConfirm?.let { book ->
+    deleteConfirmBookId?.let { id -> allBooks.find { it.stableId == id } }?.let { book ->
         DeleteBookDialog(
             bookTitle = book.title,
             onConfirmDelete = {
                 viewModel.deleteBook(book.stableId)
-                showDeleteConfirm = null
+                deleteConfirmBookId = null
             },
-            onDismiss = { showDeleteConfirm = null }
+            onDismiss = { deleteConfirmBookId = null }
         )
     }
 }
