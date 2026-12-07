@@ -85,6 +85,9 @@
     <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
     <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
     <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
+    <string name="hardcover_busy">Hardcover is busy. Try again in a minute.</string>
+    <string name="hardcover_token_not_accepted">Hardcover didn\'t accept this token. Copy it again from Hardcover.</string>
+    <string name="hardcover_unreachable">Couldn\'t reach Hardcover. Check your connection.</string>
     <string name="hardcover_settings_api_token">API token</string>
     <string name="hardcover_settings_ask_each_book">Ask each book</string>
     <string name="hardcover_settings_checking_u2026">Checking\u2026</string>
