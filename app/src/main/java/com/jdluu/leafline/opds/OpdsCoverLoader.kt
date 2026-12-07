@@ -24,6 +24,9 @@ object OpdsCoverLoader {
     internal const val CACHE_PREFIX = "opds_cover_"
     internal const val MAX_CACHE_BYTES = 40L * 1024 * 1024
 
+    /** Far above any real cover; a larger file linked as one is skipped. */
+    internal const val MAX_COVER_BYTES = 16L * 1024 * 1024
+
     private val defaultHttpClient by lazy {
         OkHttpClient.Builder().build()
     }
@@ -67,10 +70,20 @@ object OpdsCoverLoader {
             }
             httpClient.newCall(builder.build()).executeCancellable { response ->
                 if (!response.isSuccessful) return@executeCancellable null
-                val bytes = response.body?.bytes() ?: return@executeCancellable null
+                val body = response.body ?: return@executeCancellable null
+                // A catalog can link any file as a cover. Stream it to disk and give up
+                // past the cap, so a huge or endless one never fills memory or storage.
+                if (body.contentLength() > MAX_COVER_BYTES) return@executeCancellable null
 
                 cacheDir.mkdirs()
-                FileOutputStream(cachedDiskFile).use { it.write(bytes) }
+                val partial = File(cacheDir, "${cachedDiskFile.name}.part")
+                val complete = body.byteStream().use { input ->
+                    FileOutputStream(partial).use { output -> copyAtMost(input, output, MAX_COVER_BYTES) }
+                }
+                if (!complete || !partial.renameTo(cachedDiskFile)) {
+                    partial.delete()
+                    return@executeCancellable null
+                }
                 trimCache(cacheDir, keep = cachedDiskFile)
 
                 val bitmap = decodeSampled(cachedDiskFile.absolutePath)
@@ -83,6 +96,22 @@ object OpdsCoverLoader {
             throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * Copies [input] to [output] and returns true, or stops and returns false once more
+     * than [maxBytes] have arrived.
+     */
+    internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
+        val buffer = ByteArray(8 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) return true
+            total += read
+            if (total > maxBytes) return false
+            output.write(buffer, 0, read)
         }
     }
 
