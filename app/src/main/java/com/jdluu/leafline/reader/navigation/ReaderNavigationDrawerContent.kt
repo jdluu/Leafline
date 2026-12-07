@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -474,11 +475,15 @@ private fun HighlightTabContent(
     excerptFor: (Annotation) -> String = { annotationExcerpt(it) }
 ) {
     val stringRes = LocalResources.current
-    var searchQuery by remember { mutableStateOf("") }
+    // Saved, so a rotation or theme change mid-note keeps the dialog and what was typed.
+    // Annotations are saved by id and looked up again in the live list.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedTint by remember { mutableStateOf<HighlightTint?>(null) }
-    var editDialogAnnotation by remember { mutableStateOf<Annotation?>(null) }
-    var editNoteText by remember { mutableStateOf("") }
-    var colorPickerAnnotation by remember { mutableStateOf<Annotation?>(null) }
+    var editDialogAnnotationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editNoteText by rememberSaveable { mutableStateOf("") }
+    var colorPickerAnnotationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editDialogAnnotation = editDialogAnnotationId?.let { id -> annotations.firstOrNull { it.id == id } }
+    val colorPickerAnnotation = colorPickerAnnotationId?.let { id -> annotations.firstOrNull { it.id == id } }
     val focusRequester = remember { FocusRequester() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -703,7 +708,7 @@ private fun HighlightTabContent(
                                 }
                                 IconButton(
                                     onClick = {
-                                        editDialogAnnotation = annotation
+                                        editDialogAnnotationId = annotation.id
                                         editNoteText = annotation.note.orEmpty()
                                     }
                                 ) {
@@ -714,7 +719,7 @@ private fun HighlightTabContent(
                                 }
                                 IconButton(
                                     onClick = {
-                                        colorPickerAnnotation = annotation
+                                        colorPickerAnnotationId = annotation.id
                                     }
                                 ) {
                                     Icon(
@@ -744,7 +749,7 @@ private fun HighlightTabContent(
 
     editDialogAnnotation?.let { annotation ->
         AlertDialog(
-            onDismissRequest = { editDialogAnnotation = null },
+            onDismissRequest = { editDialogAnnotationId = null },
             title = { Text(stringResource(R.string.reader_navigation_drawer_edit_note)) },
             text = {
                 LeaflineTextField(
@@ -764,21 +769,21 @@ private fun HighlightTabContent(
             confirmButton = {
                 TextButton(onClick = {
                     onEditAnnotation(annotation, editNoteText)
-                    editDialogAnnotation = null
+                    editDialogAnnotationId = null
                 }) { Text(stringResource(R.string.notes_export_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { editDialogAnnotation = null }) { Text(stringResource(R.string.book_detail_cancel)) }
+                TextButton(onClick = { editDialogAnnotationId = null }) { Text(stringResource(R.string.book_detail_cancel)) }
             }
         )
     }
 
     colorPickerAnnotation?.let { annotation ->
         HighlightTintPickerSheet(
-            onDismiss = { colorPickerAnnotation = null },
+            onDismiss = { colorPickerAnnotationId = null },
             onTintSelected = { tint ->
                 onChangeColor(annotation, tint)
-                colorPickerAnnotation = null
+                colorPickerAnnotationId = null
             }
         )
     }
