@@ -89,7 +89,7 @@ or device run you did not actually execute.
 `PRODUCT.md` owns product truth, `DESIGN.md` the visual contract, `README.md`
 what ships today, and this file how to work; update whichever changed in the same
 PR, none is a log. Check a changed surface on a device at font scale 1.3 in light
-and dark.
+and dark, and at 2.0 for anything that lays labels out in a row.
 
 ## Releases
 

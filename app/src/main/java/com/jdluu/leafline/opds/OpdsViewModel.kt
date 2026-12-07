@@ -228,11 +228,18 @@ class OpdsViewModel(
                         val latest = _uiState.value as? OpdsUiState.Success ?: return@fold
                         val existingIds = latest.feed.books.map { it.id }.toSet()
                         val uniqueNewBooks = nextFeed.books.filter { it.id !in existingIds }
+                        // Some catalogs page through shelves instead of books (Gutenberg lists
+                        // each popular title as its own shelf), so later pages add shelves too.
+                        val existingHrefs = latest.feed.navigationLinks.map { it.href }.toSet()
+                        val uniqueNewLinks = nextFeed.navigationLinks
+                            .filter { it.href !in existingHrefs }
+                            .distinctBy { it.href }
                         val updatedNextUrl = nextFeed.nextPageUrl
                             ?.takeIf { it.isNotBlank() && it != nextUrl }
                         _uiState.value = OpdsUiState.Success(
                             latest.feed.copy(
                                 books = latest.feed.books + uniqueNewBooks,
+                                navigationLinks = latest.feed.navigationLinks + uniqueNewLinks,
                                 nextPageUrl = updatedNextUrl
                             )
                         )
