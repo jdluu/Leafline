@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +97,8 @@ internal fun BookSearchSheet(
         modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
-        var query by remember { mutableStateOf(state.query.orEmpty()) }
+        // Saved so text typed but not yet searched survives a rotation or theme change.
+        var query by rememberSaveable { mutableStateOf(state.query.orEmpty()) }
         var options by remember { mutableStateOf(state.options) }
         var lastSubmittedQuery by remember { mutableStateOf(state.query) }
         var lastSubmittedOptions by remember { mutableStateOf(state.options) }
@@ -286,7 +288,8 @@ internal fun BookSearchSheet(
                         text = stringResource(R.string.book_search_no_matches_found_for, query.toString()),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                     Text(
                         text = stringResource(R.string.book_search_check_spelling_or_adjust_search_filters),
@@ -338,8 +341,9 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
                 )
             }
         }
-        is BookSearchStatus.Completed -> Text(
-            text = if (status.resultCount == 0) stringResource(R.string.book_search_no_matches_found) else pluralStringResource(R.plurals.book_search_match_count, status.resultCount, status.resultCount),
+        // With no results the empty state below says so, and announces it, on its own.
+        is BookSearchStatus.Completed -> if (status.resultCount > 0) Text(
+            text = pluralStringResource(R.plurals.book_search_match_count, status.resultCount, status.resultCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }

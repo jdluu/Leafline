@@ -197,7 +197,7 @@ internal fun ReaderOverlay(
     }
 
     val reduceMotion = rememberReduceMotion()
-    var sleepTimerSheetVisible by remember { mutableStateOf(false) }
+    var sleepTimerSheetVisible by rememberSaveable { mutableStateOf(false) }
     var selectedNavigationTab by rememberSaveable { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
     // Registered last so it wins: with the toolbar showing behind the drawer, Back

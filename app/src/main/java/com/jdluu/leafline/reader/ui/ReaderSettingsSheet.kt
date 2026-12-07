@@ -100,7 +100,7 @@ internal fun ReaderSettingsSheet(
 ) {
     val stringRes = LocalResources.current
     val preferences = settings.epub
-    var showFontManagerDialog by remember { mutableStateOf(false) }
+    var showFontManagerDialog by rememberSaveable { mutableStateOf(false) }
     // Typography knobs imply custom styles: touching them while publisher
     // styles are active switches the mode so the preview matches the choice.
     val applyCustomPreference: ((EpubPreferences) -> EpubPreferences) -> Unit = { transform ->

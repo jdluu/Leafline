@@ -66,7 +66,6 @@
     <string name="book_search_clear_search_query">Clear search query</string>
     <string name="book_search_find_in_this_book">Find in this book</string>
     <string name="book_search_match_case">Match case</string>
-    <string name="book_search_no_matches_found">No matches found</string>
     <string name="book_search_no_matches_found_for">No matches found for \"%1$s\"</string>
     <string name="book_search_open_search_result">Open search result</string>
     <string name="book_search_search_across_chapters_footnotes_and_text">Search across chapters, footnotes, and text</string>
