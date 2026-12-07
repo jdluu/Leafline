@@ -94,6 +94,7 @@ import com.jdluu.leafline.opds.OpdsDownloadManager
 import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
+import com.jdluu.leafline.settings.hardcoverFailureText
 import com.jdluu.leafline.settings.HardcoverTrackingPrompt
 import com.jdluu.leafline.settings.SettingsTab
 import com.jdluu.leafline.theme.AppearanceStore
@@ -163,7 +164,7 @@ class MainActivity : ComponentActivity() {
             } catch (e: HardcoverOAuthException) {
                 showMessage(getString(R.string.hardcover_sign_in_failed, signInProblemText(e)))
             } catch (e: Exception) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, e.message ?: getString(R.string.unknown_error)))
+                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.unknown_error)))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
