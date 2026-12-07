@@ -1,6 +1,5 @@
 package com.jdluu.leafline.sync
 
-import com.jdluu.leafline.knownNetworkFailure
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.data.LibraryRepository
@@ -106,7 +105,7 @@ class ProgressSyncer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            PushOutcome.Failure(knownNetworkFailure(e) ?: e.message ?: "Pushing progress failed")
+            PushOutcome.Failure(koreaderSyncFailure(e))
         }
     }
 
@@ -117,7 +116,7 @@ class ProgressSyncer(
         val remote = try {
             api.getProgress(config.serverUrl, config.username, config.password, hash)
         } catch (e: Exception) {
-            return PullOutcome.Failure(knownNetworkFailure(e) ?: e.message ?: "Fetching progress failed")
+            return PullOutcome.Failure(koreaderSyncFailure(e))
         } ?: return PullOutcome.NoRemoteProgress
         // The server stamps progress when it arrives, which is after the page was read, so
         // this device's own last push always looks newer than what is stored here.

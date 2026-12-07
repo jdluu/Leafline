@@ -277,7 +277,10 @@ class ProgressSyncerTest {
         val outcome = syncer().push(bookRef(), """{"locations":{"totalProgression":0.3}}""")
 
         assertTrue(outcome is PushOutcome.Failure)
-        assertEquals("offline", (outcome as PushOutcome.Failure).message)
+        assertEquals(
+            "Couldn't reach the sync server. Check the address and your connection.",
+            (outcome as PushOutcome.Failure).message
+        )
     }
 
     @Test

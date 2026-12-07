@@ -122,7 +122,7 @@ class ReaderSyncManager(
             val outcome = try {
                 withContext(NonCancellable) { progressSyncer.push(BookRef(book), locatorJson) }
             } catch (e: Exception) {
-                PushOutcome.Failure(e.message ?: context.getString(R.string.sync_push_failed))
+                PushOutcome.Failure(com.jdluu.leafline.sync.koreaderSyncFailure(e))
             }
             if (outcome is PushOutcome.Pushed) {
                 watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
