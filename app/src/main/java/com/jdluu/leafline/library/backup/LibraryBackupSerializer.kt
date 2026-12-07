@@ -181,6 +181,31 @@ object LibraryBackupSerializer {
      * books list, so a file without them, or one that is not JSON, is something else
      * and throws [NotABackupException] instead of restoring nothing.
      */
+    /**
+     * Reads a chosen file as backup text, or throws [NotABackupException] when it cannot
+     * be one. The picker offers any file, so a video or an EPUB picked by mistake is
+     * rejected from its first bytes, and no file over [maxBytes] is held in memory.
+     */
+    fun readBackupText(input: java.io.InputStream, maxBytes: Int = MAX_BACKUP_BYTES): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var checkedStart = false
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            if (!checkedStart && out.size() > 0) {
+                val start = out.toByteArray().firstOrNull { (it.toInt() and 0xFF).toChar() !in JSON_LEADING_BYTES }
+                if (start != null) {
+                    if (start != '{'.code.toByte()) throw NotABackupException()
+                    checkedStart = true
+                }
+            }
+            if (out.size() > maxBytes) throw NotABackupException()
+        }
+        return out.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
+    }
+
     fun deserialize(jsonString: String): LibraryBackup {
         val root = try {
             JSONObject(jsonString)
@@ -421,4 +446,10 @@ object LibraryBackupSerializer {
 }
 
 /** The chosen file is not a Leafline backup. */
+/** A full backup of a large library is a few megabytes; anything far beyond that is not one. */
+const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
+
+/** Whitespace and the UTF-8 byte order mark may come before a backup's opening brace. */
+private val JSON_LEADING_BYTES = setOf(' ', '\t', '\n', '\r', 0xEF.toChar(), 0xBB.toChar(), 0xBF.toChar())
+
 class NotABackupException(cause: Throwable? = null) : IllegalArgumentException("Not a Leafline backup", cause)

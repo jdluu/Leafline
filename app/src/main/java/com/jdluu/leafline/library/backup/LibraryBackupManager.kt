@@ -574,7 +574,7 @@ class LibraryBackupManager(
         runCatching { enumValueOf<T>(name) }.getOrNull()
 
     suspend fun importBackup(inputStream: InputStream): BackupRestoreSummary = withContext(Dispatchers.IO) {
-        val json = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val json = inputStream.use { LibraryBackupSerializer.readBackupText(it) }
         val backup = LibraryBackupSerializer.deserialize(json)
         restoreBackup(backup)
     }
