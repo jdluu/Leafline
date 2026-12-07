@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -414,18 +413,6 @@ fun LibraryScreen(
             }
         }
 
-        // Import FAB — always in reach, never blocks content. Hidden on an empty library:
-        // the empty state already offers the same action, and two add controls compete.
-        if (!libraryIsEmpty) {
-            FloatingActionButton(
-                onClick = onImportEpub,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(Padding.screen)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.library_import_epub))
-            }
-        }
     }
 
     if (showCollectionSheet) {
