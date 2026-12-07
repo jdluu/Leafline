@@ -21,7 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
@@ -44,6 +44,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.theme.Padding
@@ -72,6 +75,8 @@ fun BackupRestoreSheet(
 
     var isProcessing by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    // A failure must not look like the success it replaced, so the card changes with it.
+    var statusFailed by remember { mutableStateOf(false) }
     var restoreSummary by remember { mutableStateOf<BackupRestoreSummary?>(null) }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -86,9 +91,11 @@ fun BackupRestoreSheet(
                         ?: error("The chosen location could not be opened")
                     stream.use { backupManager.exportBackup(it) }
                     statusMessage = stringRes.getString(R.string.backup_restore_library_backup_saved_successfully)
+                    statusFailed = false
                     restoreSummary = null
                 } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, (e.localizedMessage ?: stringRes.getString(R.string.settings_unknown_error)).toString())
+                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, stringRes.failureReason(e))
+                    statusFailed = true
                 } finally {
                     isProcessing = false
                 }
@@ -109,11 +116,14 @@ fun BackupRestoreSheet(
                     restoreSummary = summary
                     onBackupRestored()
                     statusMessage = stringRes.getString(R.string.backup_restore_backup_restored_successfully)
+                    statusFailed = false
                 } catch (e: NotABackupException) {
                     restoreSummary = null
                     statusMessage = stringRes.getString(R.string.backup_restore_not_a_backup)
+                    statusFailed = true
                 } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, (e.localizedMessage ?: stringRes.getString(R.string.settings_unknown_error)).toString())
+                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, stringRes.failureReason(e))
+                    statusFailed = true
                 } finally {
                     isProcessing = false
                 }
@@ -165,11 +175,22 @@ fun BackupRestoreSheet(
             ) {
                 statusMessage?.let { msg ->
                     Spacer(Modifier.height(Spacing.md))
+                    val onContainer = if (statusFailed) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    }
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            containerColor = if (statusFailed) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            }
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { liveRegion = LiveRegionMode.Polite }
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -177,16 +198,16 @@ fun BackupRestoreSheet(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             Icon(
-                                imageVector = if (restoreSummary != null) Icons.Default.CheckCircle else Icons.Default.Info,
+                                imageVector = if (statusFailed) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                tint = onContainer,
                                 modifier = Modifier.size(24.dp) // touch-target-ok: decorative feedback icon
                             )
                             Column {
                                 Text(
                                     text = msg,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    color = onContainer
                                 )
                                 restoreSummary?.let { summary ->
                                     Spacer(Modifier.height(4.dp))
@@ -322,3 +343,9 @@ fun BackupRestoreSheet(
 // Backups are JSON, but some storage providers label a .json file as plain text or
 // as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.
 private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
+
+/** Why a backup or restore failed: a full phone in plain words, else the system's reason. */
+private fun android.content.res.Resources.failureReason(e: Exception): String =
+    com.jdluu.leafline.knownStorageFailure(e)
+        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
+        ?: getString(R.string.settings_unknown_error)
