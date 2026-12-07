@@ -301,6 +301,26 @@ class OpdsViewModel(
         selectSource(newSource)
     }
 
+    /** Saves changes to catalog [id]; the open catalog reloads from its new address. */
+    fun updateCustomFeed(
+        id: String,
+        title: String,
+        url: String,
+        username: String? = null,
+        password: String? = null,
+        authToken: String? = null
+    ) {
+        feedStore.updateCustomFeed(id, title, url, username, password, authToken) ?: return
+        _feedSources.value = feedStore.loadFeeds()
+        val refreshed = _feedSources.value.firstOrNull { it.id == id } ?: return
+        if (_selectedSource.value?.id != id) return
+        // Back to the catalog's root: the old pages and search belong to the old address.
+        cancelNextPageLoad()
+        _selectedSource.value = refreshed
+        _searchQuery.value = ""
+        loadRootFeed(refreshed)
+    }
+
     fun clearCredentials(id: String) {
         if (!feedStore.clearCredentials(id)) return
         _feedSources.value = feedStore.loadFeeds()
