@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
@@ -41,10 +39,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -98,37 +98,23 @@ internal fun FeedContentView(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier.fillMaxSize()
     ) {
-        // Navigation subsections (e.g. Categories, Genres)
+        // Navigation subsections (e.g. Categories, Genres). Each shelf gets its own full-width
+        // row: some catalogs list every book as a shelf, and one sideways strip hid all but two.
         if (navigationLinks.isNotEmpty()) {
             item(span = { GridItemSpan(columns) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Text(
-                        text = stringResource(R.string.opds_feed_categories_shelves),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        navigationLinks.forEach { navLink ->
-                            SuggestionChip(
-                                onClick = { onSubfeedClick(navLink) },
-                                label = { Text(navLink.title) },
-                                icon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Folder,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp) // touch-target-ok
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.opds_feed_categories_shelves),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            items(
+                items = navigationLinks,
+                span = { GridItemSpan(columns) }
+            ) { navLink ->
+                OpdsShelfRow(navLink = navLink, onClick = { onSubfeedClick(navLink) })
             }
         }
 
@@ -228,7 +214,7 @@ internal fun FeedContentView(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                         ) {
-                            Text(if (paginationError != null) stringResource(R.string.opds_feed_retry_loading_more) else stringResource(R.string.opds_feed_load_more_books))
+                            Text(if (paginationError != null) stringResource(R.string.opds_feed_retry_loading_more) else if (feed.books.isEmpty()) stringResource(R.string.opds_feed_load_more) else stringResource(R.string.opds_feed_load_more_books))
                         }
                     }
                 }
@@ -454,5 +440,51 @@ private fun SurfaceBadge(label: String, color: Color) {
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@Composable
+private fun OpdsShelfRow(navLink: OpdsNavigationLink, onClick: () -> Unit) {
+    val countText = navLink.count?.let {
+        pluralStringResource(R.plurals.opds_feed_shelf_count, it, it)
+    }
+    val supporting = listOfNotNull(navLink.subtitle?.takeIf { it.isNotBlank() }, countText)
+        .joinToString(" · ")
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp) // touch-target-ok
+            )
+            Spacer(Modifier.width(Spacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = navLink.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (supporting.isNotEmpty()) {
+                    Text(
+                        text = supporting,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
