@@ -24,6 +24,7 @@
         android:name=".LeaflineApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/full_backup_content"
         tools:targetApi="31"
         android:icon="@mipmap/ic_launcher"
         android:label="Leafline"
