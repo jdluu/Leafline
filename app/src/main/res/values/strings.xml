@@ -165,6 +165,7 @@
     <string name="library_collection">Collection</string>
     <string name="library_collection_is_empty">Collection is empty</string>
     <string name="library_collection_name">Collection name</string>
+    <string name="library_collection_name_taken">You already have a collection with this name.</string>
     <string name="library_collections">Collections</string>
     <string name="library_create">Create</string>
     <string name="library_delete">Delete</string>
