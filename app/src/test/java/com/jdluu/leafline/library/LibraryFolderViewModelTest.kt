@@ -27,13 +27,16 @@ class LibraryFolderViewModelTest {
 
     private class FakeFolderMetadata(
         private val labels: Map<String, String?>,
-        private val grants: MutableMap<String, Boolean> = mutableMapOf()
+        private val grants: MutableMap<String, Boolean> = mutableMapOf(),
+        private val deleted: Set<String> = emptySet()
     ) : FolderMetadata {
         val released = mutableListOf<String>()
 
         override fun labelFor(uri: String): String? = labels[uri]
 
         override fun hasPersistedReadGrant(uri: String): Boolean = grants[uri] == true
+
+        override fun exists(uri: String): Boolean = uri !in deleted
 
         override fun releasePersistedReadGrant(uri: String) {
             released += uri
@@ -75,6 +78,19 @@ class LibraryFolderViewModelTest {
         assertEquals(true, folders.first { it.uri == "content://books" }.accessible)
         assertEquals(null, folders.first { it.uri == "content://archive" }.label)
         assertEquals(false, folders.first { it.uri == "content://archive" }.accessible)
+    }
+
+    @Test
+    fun `a deleted folder is not accessible even while its grant is held`() = runTest(dispatcher) {
+        store.save(listOf("content://books"))
+        val metadata = FakeFolderMetadata(
+            labels = mapOf("content://books" to "Books"),
+            grants = mutableMapOf("content://books" to true),
+            deleted = setOf("content://books")
+        )
+        val viewModel = LibraryFolderViewModel(store, metadata)
+
+        assertEquals(false, viewModel.folders.value.single().accessible)
     }
 
     @Test

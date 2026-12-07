@@ -181,7 +181,7 @@
     <string name="library_filter_bar_in_selected_tap_to_clear">%1$s %2$s in %3$s, selected. Tap to clear</string>
     <string name="library_filter_bar_search_title_or_author">Search title or author</string>
     <string name="library_folder_added">Library folder added</string>
-    <string name="library_folder_unreachable">Folder unreachable</string>
+    <string name="library_folder_could_not_be_read">Leafline couldn\'t read %1$s.</string>
     <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone to start reading.</string>
     <string name="library_import_epub">Import EPUB</string>
     <string name="library_import_problems">Import problems</string>
@@ -197,13 +197,13 @@
     <string name="library_no_saved_folders_add_a_folder">No saved folders. Add a folder to import its EPUBs.</string>
     <string name="library_ok">OK</string>
     <string name="library_order">Order</string>
-    <string name="library_permission_lost_reselect_to_restore">Permission lost, reselect to restore</string>
+    <string name="library_permission_lost_reselect_to_restore">Leafline can\'t open this folder. Reselect it.</string>
     <string name="library_remove">Remove %1$s</string>
     <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
     <string name="library_rename">Rename %1$s</string>
     <string name="library_rename_collection">Rename collection</string>
     <string name="library_rescan">Rescan</string>
-    <string name="library_rescan_failed_unexpectedly">Rescan failed unexpectedly</string>
+    <string name="library_rescan_failed_unexpectedly">Rescan stopped. Try again.</string>
     <string name="library_rescanning">Rescanning…</string>
     <string name="library_rescanning_saved_folders">Rescanning saved folders…</string>
     <string name="library_reselect">Reselect</string>
@@ -621,6 +621,12 @@
     <string name="tap_zone_action_next_page">Next page</string>
     <string name="tap_zone_action_toggle_menu">Toggle menu</string>
     <string name="tap_zone_action_none">None</string>
+    <string name="reader_tts_content_unreadable">Leafline can\'t read this part aloud.</string>
+    <string name="reader_tts_start_failed">Read aloud couldn\'t start. Try again.</string>
+    <string name="reader_tts_stopped">Read aloud stopped. Try again.</string>
+    <string name="reader_tts_voice_installing">The voice is still installing. Try again soon.</string>
+    <string name="reader_tts_voice_missing">Install a voice for this book\'s language.</string>
+    <string name="reader_tts_voice_offline">This voice needs an internet connection.</string>
     <string name="reader_tts_rate">%1$s×</string>
     <string name="settings_version_unknown">unknown</string>
     <string name="duration_about">~%1$s</string>
