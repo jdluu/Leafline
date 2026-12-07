@@ -71,6 +71,8 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 
 /**
  * Bottom sheet modal for exporting book notes and highlights to Obsidian Markdown,
@@ -137,16 +139,23 @@ fun NotesExportSheet(
     ) { uri: Uri? ->
         if (uri != null) {
             isExporting = true
+            val single = singleResult
+            val batch = batchResult
+            val resolver = context.applicationContext.contentResolver
             scope.launch {
                 try {
-                    // "w" alone keeps the end of a longer file that is being replaced.
-                    val stream = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
-                    stream.use { out ->
-                        if (singleResult != null) {
-                            notesExporter.writeSingleToStream(singleResult!!, out)
-                        } else if (batchResult != null) {
-                            notesExporter.writeBatchToStream(batchResult!!, out)
+                    // A rotation cancels this scope. Finish the write anyway, so the reader
+                    // is never left with half a file where they chose to save.
+                    withContext(NonCancellable) {
+                        // "w" alone keeps the end of a longer file that is being replaced.
+                        val stream = resolver.openOutputStream(uri, "wt")
+                            ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
+                        stream.use { out ->
+                            if (single != null) {
+                                notesExporter.writeSingleToStream(single, out)
+                            } else if (batch != null) {
+                                notesExporter.writeBatchToStream(batch, out)
+                            }
                         }
                     }
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
