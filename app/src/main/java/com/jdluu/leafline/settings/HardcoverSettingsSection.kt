@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -145,7 +146,7 @@ private fun HardcoverTrackingModePicker(
             stringResource(R.string.hardcover_settings_track_books),
             style = MaterialTheme.typography.bodyMedium
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             val options = listOf(
                 HardcoverTrackingMode.ALL_BOOKS to stringResource(R.string.library_all_books),
                 HardcoverTrackingMode.ASK_EACH_BOOK to stringResource(R.string.hardcover_settings_ask_each_book),
@@ -280,7 +281,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.hardcover_settings_send_reading_progress), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.hardcover_settings_send_reading_progress),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
+                )
                 Switch(
                     checked = activeConfig.enabled,
                     onCheckedChange = { next ->
