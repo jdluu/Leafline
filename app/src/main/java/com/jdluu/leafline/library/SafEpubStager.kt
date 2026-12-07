@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library
 
+import com.jdluu.leafline.knownStorageFailure
 import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
@@ -38,7 +39,7 @@ object SafEpubStager {
         val staged = try {
             File.createTempFile("saf-import-", ".epub", filesDir)
         } catch (e: Exception) {
-            return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, e.message)
+            return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, knownStorageFailure(e) ?: e.message)
         }
 
         return try {
@@ -96,7 +97,7 @@ object SafEpubStager {
             SafStageResult.Failed(displayName, StageFailure.DRM_PROTECTED)
         } catch (e: Exception) {
             staged.delete()
-            SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, e.message)
+            SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, knownStorageFailure(e) ?: e.message)
         }
     }
 
