@@ -104,8 +104,9 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
     val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var serverUrl by remember { mutableStateOf(stored?.serverUrl.orEmpty()) }
-    var syncUsername by remember { mutableStateOf(stored?.username.orEmpty()) }
+    // Unsaved edits survive a rotation or theme change; the password is not put in saved state.
+    var serverUrl by rememberSaveable { mutableStateOf(stored?.serverUrl.orEmpty()) }
+    var syncUsername by rememberSaveable { mutableStateOf(stored?.username.orEmpty()) }
     var syncPassword by remember { mutableStateOf(stored?.password.orEmpty()) }
     var enabled by remember { mutableStateOf(stored?.enabled ?: false) }
     var passwordVisible by remember { mutableStateOf(false) }

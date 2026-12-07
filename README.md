@@ -43,6 +43,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 - A Continue reading home screen widget shows the book you read last and opens it where you stopped.
 - Reading time and books finished over the last week, month, year, or all time, plus an estimate of the time left in a book.
 - Back up notes, positions, ratings, collections, and settings to a JSON file. The file doesn't contain the books, so import those before you restore. Passwords and tokens are never in it, and a catalog with a key in its address is left out.
+- Android's own backup and phone-to-phone transfer don't copy Leafline. To move to a new phone, make a backup file, then import your books and restore it there.
 
 ### Catalogs and sync
 

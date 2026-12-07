@@ -54,6 +54,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +113,7 @@ internal fun BookDetailSheet(
     var optimisticSeriesIndex by remember(book.stableId, book.seriesIndex) { mutableStateOf(book.seriesIndex) }
     var optimisticPublisher by remember(book.stableId, book.publisher) { mutableStateOf(book.publisher) }
     var optimisticDescription by remember(book.stableId, book.description) { mutableStateOf(book.description) }
-    var showEditMetadataDialog by remember(book.stableId) { mutableStateOf(false) }
+    var showEditMetadataDialog by rememberSaveable(book.stableId) { mutableStateOf(false) }
 
     // Hardcover tracking for this one book. Read straight from the container rather
     // than threading two more parameters through this sheet: it is a single switch, and
@@ -516,7 +517,7 @@ internal fun BookDetailSheet(
                 Spacer(Modifier.height(Spacing.xs))
             }
 
-            var newCollectionInput by remember { mutableStateOf("") }
+            var newCollectionInput by rememberSaveable { mutableStateOf("") }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
@@ -617,17 +618,18 @@ private fun EditBookMetadataDialog(
     onDismiss: () -> Unit,
     onSave: (title: String, authors: List<String>, series: String?, seriesIndex: Float?, publisher: String?, description: String?, readingStatus: ReadingStatus) -> Unit
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
-    var authors by remember { mutableStateOf(initialAuthors.joinToString(", ")) }
-    var series by remember { mutableStateOf(initialSeries.orEmpty()) }
-    var seriesIndex by remember {
+    // Saveable so a rotation or theme change keeps the reader's edits.
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var authors by rememberSaveable { mutableStateOf(initialAuthors.joinToString(", ")) }
+    var series by rememberSaveable { mutableStateOf(initialSeries.orEmpty()) }
+    var seriesIndex by rememberSaveable {
         mutableStateOf(
             initialSeriesIndex?.let { if (it % 1f == 0f) it.toInt().toString() else it.toString() }.orEmpty()
         )
     }
-    var publisher by remember { mutableStateOf(initialPublisher.orEmpty()) }
-    var description by remember { mutableStateOf(initialDescription.orEmpty()) }
-    var readingStatus by remember { mutableStateOf(initialReadingStatus) }
+    var publisher by rememberSaveable { mutableStateOf(initialPublisher.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(initialDescription.orEmpty()) }
+    var readingStatus by rememberSaveable { mutableStateOf(initialReadingStatus) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
