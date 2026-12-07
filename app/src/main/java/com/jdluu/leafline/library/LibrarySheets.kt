@@ -263,11 +263,11 @@ internal fun LibraryFoldersSheet(
                         }
                     }
                     is FolderRescanUiState.Done -> {
-                        RescanSummaryRow(summary = state.summary)
+                        RescanSummaryRow(summary = state.summary, folders = folders)
                     }
                     is FolderRescanUiState.Error -> {
                         Text(
-                            text = state.message.ifBlank { stringResource(R.string.library_rescan_failed_unexpectedly) },
+                            text = stringResource(R.string.library_rescan_failed_unexpectedly),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(bottom = Padding.compact)
@@ -369,7 +369,8 @@ internal fun LibraryFoldersSheet(
  */
 @Composable
 private fun RescanSummaryRow(
-    summary: RescanSummary
+    summary: RescanSummary,
+    folders: List<LibraryFolder>
 ) {
     val totals = summary.totals
     val total = totals.total
@@ -406,8 +407,13 @@ private fun RescanSummaryRow(
             if (failureCount > 0) {
                 summary.folderResults.filterIsInstance<FolderRescanResult.Failed>()
                     .forEach { failed ->
+                        // Name the folder, not the exception: the reason is a system message
+                        // such as a SecurityException, and with several folders the reader
+                        // needs to know which one to reselect.
+                        val label = folders.firstOrNull { it.uri == failed.folderUri }?.label
+                            ?: stringResource(R.string.library_unnamed_folder)
                         Text(
-                            text = failed.reason.ifBlank { stringResource(R.string.library_folder_unreachable) },
+                            text = stringResource(R.string.library_folder_could_not_be_read, label),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             maxLines = 2,

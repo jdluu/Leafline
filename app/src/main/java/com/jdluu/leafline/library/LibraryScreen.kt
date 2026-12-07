@@ -454,6 +454,10 @@ fun LibraryScreen(
     if (showFolderSheet && foldersViewModel != null) {
         val rescanState by folderRescanViewModel?.state?.collectAsStateWithLifecycle()
             ?: remember { mutableStateOf<FolderRescanUiState>(FolderRescanUiState.Idle) }
+        // A rescan is when a revoked folder is noticed; refresh so its row offers Reselect.
+        LaunchedEffect(rescanState) {
+            if (rescanState is FolderRescanUiState.Done) foldersViewModel.refresh()
+        }
         LibraryFoldersSheet(
             folders = foldersViewModel.folders.collectAsStateWithLifecycle().value,
             onDismiss = { showFolderSheet = false },

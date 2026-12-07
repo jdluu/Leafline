@@ -26,9 +26,22 @@ interface FolderMetadata {
     /** Human-readable label for a folder, or null when the provider cannot resolve one. */
     fun labelFor(uri: String): String?
 
+    /** False when the folder itself is gone, even though its grant may still be held. */
+    fun exists(uri: String): Boolean = true
+
     /** True when the app still holds the persisted read grant for this folder. */
     fun hasPersistedReadGrant(uri: String): Boolean
 
     /** Releases the persisted read grant for this folder, if the app holds it. */
     fun releasePersistedReadGrant(uri: String)
 }
+
+/**
+ * A folder name read from a storage tree's document id, such as `primary:Books/Fiction`,
+ * for when the provider can no longer look the folder up. Null for a storage root.
+ */
+internal fun folderNameFromTreeDocumentId(documentId: String): String? =
+    documentId.substringAfter(':', documentId)
+        .trimEnd('/')
+        .substringAfterLast('/')
+        .takeIf { it.isNotBlank() }

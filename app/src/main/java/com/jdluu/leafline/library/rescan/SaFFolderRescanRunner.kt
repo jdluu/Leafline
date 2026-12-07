@@ -82,6 +82,7 @@ class SaFFolderRescanRunner(
     ): FolderScan {
         val treeUri = Uri.parse(folderUri)
         if (!hasReadGrant(treeUri)) return FolderScan.NoPermission
+        if (!LocalEpubDocumentScanner.rootExists(contentResolver, treeUri)) return FolderScan.Missing
         val files = LocalEpubDocumentScanner.scanTree(contentResolver, treeUri)
             .map { importDocument(it, occupied) }
         return FolderScan.Scanned(files)

@@ -18,6 +18,12 @@ sealed interface FolderScan {
 
     /** The folder could not be accessed, typically a missing or revoked permission. */
     data object NoPermission : FolderScan
+
+    /**
+     * The grant is still held but the folder itself is gone, deleted or moved. Scanning it
+     * would report an empty folder, as if it simply held no books.
+     */
+    data object Missing : FolderScan
 }
 
 /** Aggregated counters for a reconciled batch of files. */

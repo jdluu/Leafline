@@ -42,6 +42,7 @@ class LibraryFolderViewModel(
     private fun toFolder(uri: String): LibraryFolder = LibraryFolder(
         uri = uri,
         label = runCatching { metadata.labelFor(uri) }.getOrNull(),
-        accessible = runCatching { metadata.hasPersistedReadGrant(uri) }.getOrDefault(false)
+        accessible = runCatching { metadata.hasPersistedReadGrant(uri) && metadata.exists(uri) }
+            .getOrDefault(false)
     )
 }

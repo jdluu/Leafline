@@ -85,6 +85,9 @@
     <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
     <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
     <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
+    <string name="hardcover_busy">Hardcover is busy. Try again in a minute.</string>
+    <string name="hardcover_token_not_accepted">Hardcover didn\'t accept this token. Copy it again from Hardcover.</string>
+    <string name="hardcover_unreachable">Couldn\'t reach Hardcover. Check your connection.</string>
     <string name="hardcover_settings_api_token">API token</string>
     <string name="hardcover_settings_ask_each_book">Ask each book</string>
     <string name="hardcover_settings_checking_u2026">Checking\u2026</string>
@@ -178,7 +181,7 @@
     <string name="library_filter_bar_in_selected_tap_to_clear">%1$s %2$s in %3$s, selected. Tap to clear</string>
     <string name="library_filter_bar_search_title_or_author">Search title or author</string>
     <string name="library_folder_added">Library folder added</string>
-    <string name="library_folder_unreachable">Folder unreachable</string>
+    <string name="library_folder_could_not_be_read">Leafline couldn\'t read %1$s.</string>
     <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone to start reading.</string>
     <string name="library_import_epub">Import EPUB</string>
     <string name="library_import_problems">Import problems</string>
@@ -194,13 +197,13 @@
     <string name="library_no_saved_folders_add_a_folder">No saved folders. Add a folder to import its EPUBs.</string>
     <string name="library_ok">OK</string>
     <string name="library_order">Order</string>
-    <string name="library_permission_lost_reselect_to_restore">Permission lost, reselect to restore</string>
+    <string name="library_permission_lost_reselect_to_restore">Leafline can\'t open this folder. Reselect it.</string>
     <string name="library_remove">Remove %1$s</string>
     <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
     <string name="library_rename">Rename %1$s</string>
     <string name="library_rename_collection">Rename collection</string>
     <string name="library_rescan">Rescan</string>
-    <string name="library_rescan_failed_unexpectedly">Rescan failed unexpectedly</string>
+    <string name="library_rescan_failed_unexpectedly">Rescan stopped. Try again.</string>
     <string name="library_rescanning">Rescanning…</string>
     <string name="library_rescanning_saved_folders">Rescanning saved folders…</string>
     <string name="library_reselect">Reselect</string>
