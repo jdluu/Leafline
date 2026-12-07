@@ -261,9 +261,7 @@ fun OpdsScreen(
                 )
             },
             onOpenInReader = {
-                val libraryBook = viewModel.libraryBooks.value.firstOrNull {
-                    it.title.trim().equals(book.title.trim(), ignoreCase = true)
-                }
+                val libraryBook = viewModel.libraryCopyOf(book)
                 if (libraryBook != null) {
                     selectedBookForDetails = null
                     onOpenBook(libraryBook)
