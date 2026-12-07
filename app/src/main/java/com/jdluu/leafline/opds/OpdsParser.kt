@@ -91,6 +91,7 @@ object OpdsParser {
                 OpdsNavigationLink(
                     title = link.title ?: "Section",
                     href = resolvedUrl,
+                    subtitle = descriptions.value.findShelf(resolvedUrl, feedUrlString),
                     count = link.properties.numberOfItems?.takeIf { it >= 0 }
                 )
             }

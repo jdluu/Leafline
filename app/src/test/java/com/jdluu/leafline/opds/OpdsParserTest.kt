@@ -290,4 +290,20 @@ class OpdsParserTest {
 
         assertEquals(listOf(42, null), result.navigationLinks.map { it.count })
     }
+
+    @Test
+    fun aShelfKeepsItsDescriptionAsASubtitle() {
+        // Gutenberg lists each popular title as a shelf whose description is its author.
+        val links = feedOf(
+            """
+            <entry><id>https://example.com/1342.opds</id><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
+              <content type="text">Jane Austen</content>
+              <link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/1342.opds"/></entry>
+            <entry><id>https://example.com/plain</id><title>Plain</title><updated>2026-11-15T12:00:00Z</updated>
+              <link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/plain"/></entry>
+            """
+        ).navigationLinks
+
+        assertEquals(listOf("Jane Austen", null), links.map { it.subtitle })
+    }
 }
