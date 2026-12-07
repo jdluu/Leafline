@@ -89,7 +89,8 @@ open class OpdsClient(
                     throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message))
                 }
                 val body = response.body ?: throw IllegalStateException("Empty response body from $url")
-                val bytes = body.bytes()
+                val bytes = body.byteStream().use { readAtMost(it, MAX_FEED_BYTES) }
+                    ?: throw IllegalStateException("This catalog page is too large to open.")
                 val contentType = response.header("Content-Type")?.lowercase().orEmpty()
                 val isJson = contentType.contains("json")
 
@@ -116,7 +117,8 @@ open class OpdsClient(
                 }
                 okHttpClient.newCall(builder.build()).executeCancellable { response ->
                     if (!response.isSuccessful) return@executeCancellable null
-                    response.body?.bytes()?.let { OpdsSearchTemplate.fromDescription(it, descriptionUrl) }
+                    response.body?.byteStream()?.use { readAtMost(it, MAX_SEARCH_DESCRIPTION_BYTES) }
+                        ?.let { OpdsSearchTemplate.fromDescription(it, descriptionUrl) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -219,5 +221,28 @@ open class OpdsClient(
         }.onFailure { error ->
             if (error is CancellationException) throw error
         }
+    }
+}
+
+/** A catalog page past this is not a feed Leafline can show; Calibre and Kavita page theirs. */
+internal const val MAX_FEED_BYTES = 32L * 1024 * 1024
+
+/** An OpenSearch description is a few hundred bytes. */
+internal const val MAX_SEARCH_DESCRIPTION_BYTES = 1L * 1024 * 1024
+
+/**
+ * Reads [input] whole, or returns null once more than [maxBytes] have arrived, so a
+ * huge or endless response never fills memory.
+ */
+internal fun readAtMost(input: java.io.InputStream, maxBytes: Long): ByteArray? {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) return out.toByteArray()
+        total += read
+        if (total > maxBytes) return null
+        out.write(buffer, 0, read)
     }
 }
