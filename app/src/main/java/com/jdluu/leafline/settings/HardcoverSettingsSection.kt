@@ -184,7 +184,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
 
     var token by remember(stored?.token) { mutableStateOf(stored?.token.orEmpty()) }
     var tokenVisible by remember { mutableStateOf(false) }
-    var showTokenEntry by remember { mutableStateOf(false) }
+    var showTokenEntry by rememberSaveable { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<SettingsStatus?>(null) }
     var trackingMode by remember { mutableStateOf(context.appContainer.hardcoverTracking.mode()) }
