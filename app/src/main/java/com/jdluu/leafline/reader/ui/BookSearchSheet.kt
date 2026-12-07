@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +97,8 @@ internal fun BookSearchSheet(
         modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
-        var query by remember { mutableStateOf(state.query.orEmpty()) }
+        // Saved so text typed but not yet searched survives a rotation or theme change.
+        var query by rememberSaveable { mutableStateOf(state.query.orEmpty()) }
         var options by remember { mutableStateOf(state.options) }
         var lastSubmittedQuery by remember { mutableStateOf(state.query) }
         var lastSubmittedOptions by remember { mutableStateOf(state.options) }
