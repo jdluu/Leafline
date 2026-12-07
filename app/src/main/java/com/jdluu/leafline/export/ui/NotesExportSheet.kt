@@ -297,15 +297,12 @@ fun NotesExportSheet(
                         selectedFormat == ExportFormat.VAULT_ZIP -> {
                             val count = batchBooksData?.size ?: 0
                             val hlCount = batchBooksData?.sumOf { it.annotations.size } ?: 0
-                            """
-                            Obsidian Vault Archive (.zip)
-                            --------------------------------
-                            Includes $count individual book markdown notes with rich YAML frontmatter, quote blocks, and ratings.
-                            Includes Index.md with Obsidian [[WikiLinks]] connecting all books.
-                            Total highlights: $hlCount
-                            
-                            Ready to extract directly into your Obsidian Vault or any markdown knowledge base.
-                            """.trimIndent()
+                            listOf(
+                                stringRes.getString(R.string.notes_export_vault_preview_title),
+                                stringRes.getQuantityString(R.plurals.notes_export_vault_preview_books, count, count),
+                                stringRes.getString(R.string.notes_export_vault_preview_index),
+                                stringRes.getQuantityString(R.plurals.notes_export_vault_preview_highlights, hlCount, hlCount)
+                            ).joinToString("\n\n")
                         }
                         else -> stringRes.getString(R.string.notes_export_generating_preview)
                     }
