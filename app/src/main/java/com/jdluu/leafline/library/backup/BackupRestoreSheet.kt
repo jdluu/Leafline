@@ -122,6 +122,10 @@ fun BackupRestoreSheet(
                     restoreSummary = null
                     statusMessage = stringRes.getString(R.string.backup_restore_not_a_backup)
                     statusFailed = true
+                } catch (e: NewerBackupException) {
+                    restoreSummary = null
+                    statusMessage = stringRes.getString(R.string.backup_restore_newer_backup)
+                    statusFailed = true
                 } catch (e: Exception) {
                     statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, stringRes.failureReason(e))
                     statusFailed = true
