@@ -392,3 +392,22 @@ internal fun android.content.res.Resources.hardcoverFailureText(
         com.jdluu.leafline.hardcover.HardcoverFailure.OTHER -> fallback
     }
 )
+
+/** Why Hardcover sign-in failed, in the reader's language; Hardcover's own explanation wins when it sent one. */
+internal fun android.content.res.Resources.hardcoverSignInProblemText(
+    e: com.jdluu.leafline.hardcover.HardcoverOAuthException
+): String = when (e.problem) {
+    com.jdluu.leafline.hardcover.SignInProblem.NOT_STARTED_HERE -> getString(R.string.hardcover_problem_not_started_here)
+    com.jdluu.leafline.hardcover.SignInProblem.MISMATCH -> getString(R.string.hardcover_problem_mismatch)
+    com.jdluu.leafline.hardcover.SignInProblem.NOT_CONFIGURED -> getString(R.string.hardcover_problem_not_configured)
+    com.jdluu.leafline.hardcover.SignInProblem.TOKEN_REJECTED -> getString(R.string.hardcover_problem_token_rejected)
+    // Declining on Hardcover's page is a choice, not a fault, and is said as one.
+    com.jdluu.leafline.hardcover.SignInProblem.REFUSED -> if (e.errorCode == "access_denied") {
+        getString(R.string.hardcover_problem_declined)
+    } else {
+        e.serverMessage ?: getString(R.string.hardcover_problem_refused, e.errorCode.orEmpty())
+    }
+    com.jdluu.leafline.hardcover.SignInProblem.PROFILE_UNREADABLE ->
+        e.serverMessage ?: getString(R.string.hardcover_problem_profile)
+    null -> hardcoverFailureText(e, R.string.hardcover_sign_in_try_again)
+}
