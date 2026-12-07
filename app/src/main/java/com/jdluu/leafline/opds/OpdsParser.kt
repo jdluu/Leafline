@@ -43,11 +43,13 @@ object OpdsParser {
 
         val feed: Feed? = parseData.feed
         val singlePub: Publication? = parseData.publication
+        // Only read again when some entry arrives without a description.
+        val descriptions = lazy { OpdsAtomDescriptions.fromAtomFeed(data, feedUrlString) }
 
         return if (feed != null) {
-            convertFeedToResult(feed, baseUrl, feedUrlString, data)
+            convertFeedToResult(feed, baseUrl, feedUrlString, data, descriptions)
         } else if (singlePub != null) {
-            val book = convertPublicationToBook(singlePub, baseUrl)
+            val book = convertPublicationToBook(singlePub, baseUrl, feedUrlString, descriptions)
             OpdsFeedResult(
                 title = singlePub.metadata.title.orEmpty().ifBlank { "Publication" },
                 feedUrl = feedUrlString,
@@ -61,9 +63,15 @@ object OpdsParser {
         }
     }
 
-    private fun convertFeedToResult(feed: Feed, baseUrl: Url, feedUrlString: String, data: ByteArray): OpdsFeedResult {
+    private fun convertFeedToResult(
+        feed: Feed,
+        baseUrl: Url,
+        feedUrlString: String,
+        data: ByteArray,
+        descriptions: Lazy<OpdsAtomDescriptions>
+    ): OpdsFeedResult {
         // A feed may list one entry twice; a repeated id would crash the keyed list.
-        val books = feed.publications.map { convertPublicationToBook(it, baseUrl) }.distinctBy { it.id }
+        val books = feed.publications.map { convertPublicationToBook(it, baseUrl, feedUrlString, descriptions) }.distinctBy { it.id }
 
         val navigationCandidateLinks = feed.navigation + feed.links.filter { link ->
             link.rels.contains("subsection") ||
@@ -88,7 +96,7 @@ object OpdsParser {
         val groups = feed.groups.map { group ->
             OpdsGroup(
                 title = group.title,
-                books = group.publications.map { convertPublicationToBook(it, baseUrl) }.distinctBy { it.id },
+                books = group.publications.map { convertPublicationToBook(it, baseUrl, feedUrlString, descriptions) }.distinctBy { it.id },
                 navigationLinks = group.links.map { link ->
                     val resolvedUrl = link.href.resolve(baseUrl)?.toString() ?: link.href.toString()
                     OpdsNavigationLink(
@@ -127,15 +135,15 @@ object OpdsParser {
 
     private fun convertPublicationToBook(
         pub: Publication,
-        baseUrl: Url
+        baseUrl: Url,
+        feedUrlString: String,
+        descriptions: Lazy<OpdsAtomDescriptions>
     ): OpdsBook {
         val title = pub.metadata.title.orEmpty().ifBlank { "Untitled" }
         val author = pub.metadata.authors
             .mapNotNull { it.name.ifBlank { null } }
             .joinToString(", ")
             .ifBlank { null }
-
-        val summary = pub.metadata.description?.ifBlank { null }
 
         val imageSubcollectionLinks = pub.subcollections["images"]
             ?.flatMap { it.links }
@@ -166,6 +174,9 @@ object OpdsParser {
         val id = pub.metadata.identifier?.ifBlank { null }
             ?: downloadUrl
             ?: "title:$title|author:${author.orEmpty()}"
+
+        val summary = pub.metadata.description?.ifBlank { null }
+            ?: descriptions.value.find(pub.metadata.identifier, downloadUrl, feedUrlString)
 
         val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
 
