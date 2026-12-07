@@ -36,6 +36,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -134,18 +136,32 @@ internal fun ReaderSettingsSheet(
             )
             // One flat list of about 25 controls made every visit a scroll hunt. Group
             // them by what they change: the text, the page layout, and how pages turn.
-            PrimaryTabRow(
-                selectedTabIndex = visibleTabs.indexOf(tab),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.padding(bottom = Spacing.sm)
-            ) {
+            val tabs: @Composable () -> Unit = {
                 visibleTabs.forEach { entry ->
                     Tab(
                         selected = tab == entry,
                         onClick = { tab = entry },
-                        text = { Text(stringResource(entry.label)) }
+                        text = { Text(stringResource(entry.label), maxLines = 1) }
                     )
                 }
+            }
+            // Equal thirds split "Controls" mid-word at the largest text sizes; there the
+            // tabs size to their labels and the row scrolls instead.
+            if (LocalDensity.current.fontScale > SCROLLING_TABS_FONT_SCALE) {
+                PrimaryScrollableTabRow(
+                    selectedTabIndex = visibleTabs.indexOf(tab),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    edgePadding = 0.dp,
+                    modifier = Modifier.padding(bottom = Spacing.sm),
+                    tabs = tabs
+                )
+            } else {
+                PrimaryTabRow(
+                    selectedTabIndex = visibleTabs.indexOf(tab),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.padding(bottom = Spacing.sm),
+                    tabs = tabs
+                )
             }
 
             // The tabs stay put; only the selected section scrolls, and each tab opens
@@ -964,3 +980,6 @@ internal fun TapZoneActionRow(
         }
     }
 }
+
+/** Above this system font scale the settings tabs scroll instead of splitting the width. */
+private const val SCROLLING_TABS_FONT_SCALE = 1.5f

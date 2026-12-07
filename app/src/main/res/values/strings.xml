@@ -250,6 +250,16 @@
     <string name="notes_export_failed_to_save">Failed to save: %1$s</string>
     <string name="notes_export_file_saved_successfully">File saved successfully</string>
     <string name="notes_export_format">Format</string>
+    <string name="notes_export_vault_preview_title">A .zip to unpack into an Obsidian vault.</string>
+    <plurals name="notes_export_vault_preview_books">
+        <item quantity="one">A Markdown note for %d book, with its highlights, notes, and rating.</item>
+        <item quantity="other">A Markdown note for each of %d books, with their highlights, notes, and ratings.</item>
+    </plurals>
+    <string name="notes_export_vault_preview_index">An Index.md that links every book.</string>
+    <plurals name="notes_export_vault_preview_highlights">
+        <item quantity="one">%d highlight in all.</item>
+        <item quantity="other">%d highlights in all.</item>
+    </plurals>
     <string name="notes_export_generating_preview">Generating preview…</string>
     <string name="notes_export_highlights_and_notes_you_add_while">Highlights and notes you add while reading show up here.</string>
     <string name="notes_export_leafline_notes">Leafline Notes</string>

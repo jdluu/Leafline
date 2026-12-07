@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Settings
@@ -267,6 +269,7 @@ fun LeaflineApp(activity: MainActivity) {
     )
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
     // Library is the start destination: Back from Explore or Settings returns to it
     // instead of closing the app. Handlers inside each tab are registered later and
     // still take Back first.
@@ -365,6 +368,18 @@ fun LeaflineApp(activity: MainActivity) {
 
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            // The library's import button lives here rather than inside the tab, so the
+            // Scaffold lifts it above a snackbar instead of letting the snackbar cover it.
+            // Hidden on an empty library: the empty state already offers the same action.
+            floatingActionButton = {
+                if (selectedTab == LeaflineTab.Library.ordinal && libraryBooks.isNotEmpty()) {
+                    FloatingActionButton(
+                        onClick = { importEpubLauncher.launch(arrayOf(MainActivity.EPUB_MIME_TYPE)) }
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.library_import_epub))
+                    }
+                }
+            },
             // Each tab's top app bar applies the status-bar inset itself. Letting the
             // Scaffold pad the top as well put an empty band above every tab's title.
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets
