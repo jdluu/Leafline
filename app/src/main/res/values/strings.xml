@@ -289,6 +289,7 @@
     <string name="opds_feed_importing">Importing…</string>
     <string name="opds_feed_in_library">In library</string>
     <string name="opds_feed_load_more_books">Load more books</string>
+    <string name="opds_feed_load_more">Load more</string>
     <string name="opds_feed_loading_more_books">Loading more books…</string>
     <string name="opds_feed_name">Catalog name</string>
     <string name="opds_feed_no_books_found_in_this_section">No books found in this section</string>
