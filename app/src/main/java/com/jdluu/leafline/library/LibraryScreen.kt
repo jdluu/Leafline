@@ -442,11 +442,13 @@ fun LibraryScreen(
     }
 
     renameCollectionTarget?.let { target ->
+        val nameTaken = collectionNameTaken(renameCollectionName, collections, excludingId = target.id)
         RenameCollectionDialog(
             name = renameCollectionName,
             onNameChange = { renameCollectionName = it },
+            nameTaken = nameTaken,
             onSave = {
-                if (renameCollectionName.isNotBlank()) {
+                if (renameCollectionName.isNotBlank() && !nameTaken) {
                     viewModel.renameCollection(target.id, renameCollectionName.trim())
                     renameCollectionId = null
                 }
@@ -486,11 +488,13 @@ fun LibraryScreen(
     }
 
     if (showCreateDialog) {
+        val nameTaken = collectionNameTaken(newCollectionName, collections)
         CreateCollectionDialog(
             name = newCollectionName,
             onNameChange = { newCollectionName = it },
+            nameTaken = nameTaken,
             onCreate = {
-                if (newCollectionName.isNotBlank()) {
+                if (newCollectionName.isNotBlank() && !nameTaken) {
                     viewModel.createCollection(newCollectionName.trim())
                     newCollectionName = ""
                     showCreateDialog = false
