@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,29 +77,33 @@ fun LibraryScreen(
     val currentSort by viewModel.sort.collectAsStateWithLifecycle()
     val currentSortAscending by viewModel.sortAscending.collectAsStateWithLifecycle()
     val collectionCounts by viewModel.collectionCounts.collectAsStateWithLifecycle()
-    var renameCollectionTarget by remember { mutableStateOf<Collection?>(null) }
-    var renameCollectionName by remember { mutableStateOf("") }
+    // Saved across rotation and theme or text-size changes, which recreate the screen:
+    // an open dialog, a half-typed name, or a selection should still be there after.
+    var renameCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var renameCollectionName by rememberSaveable { mutableStateOf("") }
     val layout by viewModel.layout.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val collections by viewModel.collections.collectAsStateWithLifecycle()
+    val renameCollectionTarget = renameCollectionId?.let { id -> collections.firstOrNull { it.id == id } }
     val selectedCollection by viewModel.selectedCollection.collectAsStateWithLifecycle()
     val readingStatusFilter by viewModel.readingStatusFilter.collectAsStateWithLifecycle()
     val continueReadingBooks by viewModel.continueReadingBooks.collectAsStateWithLifecycle()
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
-    var showSortSheet by remember { mutableStateOf(false) }
-    var showCollectionSheet by remember { mutableStateOf(false) }
-    var showCreateDialog by remember { mutableStateOf(false) }
-    var newCollectionName by remember { mutableStateOf("") }
-    var detailSheetBook by remember { mutableStateOf<LibraryBook?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf<LibraryBook?>(null) }
-    var showFolderSheet by remember { mutableStateOf(false) }
-    var showInsightsSheet by remember { mutableStateOf(false) }
-    var selectionMode by remember { mutableStateOf(false) }
-    var selectedBookIds by remember { mutableStateOf(emptySet<String>()) }
-    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
-    var showBatchCollectionDialog by remember { mutableStateOf(false) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
+    var showCollectionSheet by rememberSaveable { mutableStateOf(false) }
+    var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var newCollectionName by rememberSaveable { mutableStateOf("") }
+    // Saved by id and looked up in the whole library, which outlives a filter or search.
+    var detailSheetBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteConfirmBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showFolderSheet by rememberSaveable { mutableStateOf(false) }
+    var showInsightsSheet by rememberSaveable { mutableStateOf(false) }
+    var selectionMode by rememberSaveable { mutableStateOf(false) }
+    var selectedBookIds by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
+    var showBatchDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var showBatchCollectionDialog by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var exportBookTarget by remember { mutableStateOf<LibraryBook?>(null) }
     var exportBookData by remember { mutableStateOf<BookExportData?>(null) }
@@ -165,7 +170,7 @@ fun LibraryScreen(
                         }
                     },
                     onShowDetails = {
-                        detailSheetBook = books.firstOrNull { it.stableId in selectedBookIds }
+                        detailSheetBookId = books.firstOrNull { it.stableId in selectedBookIds }?.stableId
                         selectionMode = false
                         selectedBookIds = emptySet()
                     },
@@ -431,7 +436,7 @@ fun LibraryScreen(
             onCreate = { showCreateDialog = true },
             onRename = { collection ->
                 renameCollectionName = collection.name
-                renameCollectionTarget = collection
+                renameCollectionId = collection.id
             },
             onDelete = { collection -> viewModel.deleteCollection(collection.id) }
         )
@@ -446,10 +451,10 @@ fun LibraryScreen(
             onSave = {
                 if (renameCollectionName.isNotBlank() && !nameTaken) {
                     viewModel.renameCollection(target.id, renameCollectionName.trim())
-                    renameCollectionTarget = null
+                    renameCollectionId = null
                 }
             },
-            onDismiss = { renameCollectionTarget = null }
+            onDismiss = { renameCollectionId = null }
         )
     }
 
@@ -500,8 +505,8 @@ fun LibraryScreen(
         )
     }
 
-    detailSheetBook?.let { book ->
-        val currentBook = books.find { it.stableId == book.stableId } ?: book
+    detailSheetBookId?.let { id -> allBooks.find { it.stableId == id } }?.let { book ->
+        val currentBook = book
         val nextBook = remember(currentBook, allBooks) { currentBook.nextInSeries(allBooks) }
         BookDetailSheet(
             book = currentBook,
@@ -511,15 +516,15 @@ fun LibraryScreen(
                 .collectAsStateWithLifecycle(emptySet())
                 .value,
             nextInSeries = nextBook,
-            onSelectBook = { next -> detailSheetBook = next },
+            onSelectBook = { next -> detailSheetBookId = next.stableId },
             onOpenNextInSeries = { next ->
-                detailSheetBook = null
+                detailSheetBookId = null
                 onOpenBook(next)
             },
-            onDismiss = { detailSheetBook = null },
+            onDismiss = { detailSheetBookId = null },
             onDelete = {
-                detailSheetBook = null
-                showDeleteConfirm = book
+                detailSheetBookId = null
+                deleteConfirmBookId = book.stableId
             },
             onSetReadingStatus = { status -> viewModel.setBookReadingStatus(book.stableId, status) },
             onSetRating = { rating -> viewModel.setRating(book.stableId, rating) },
@@ -527,7 +532,7 @@ fun LibraryScreen(
             onAddToCollection = { id -> viewModel.addBookToCollection(book.stableId, id) },
             onRemoveFromCollection = { id -> viewModel.removeBookFromCollection(book.stableId, id) },
             onOpen = {
-                detailSheetBook = null
+                detailSheetBookId = null
                 onOpenBook(book)
             },
             onUpdateMetadata = { title, authors, series, seriesIndex, publisher, description ->
@@ -597,14 +602,14 @@ fun LibraryScreen(
         )
     }
 
-    showDeleteConfirm?.let { book ->
+    deleteConfirmBookId?.let { id -> allBooks.find { it.stableId == id } }?.let { book ->
         DeleteBookDialog(
             bookTitle = book.title,
             onConfirmDelete = {
                 viewModel.deleteBook(book.stableId)
-                showDeleteConfirm = null
+                deleteConfirmBookId = null
             },
-            onDismiss = { showDeleteConfirm = null }
+            onDismiss = { deleteConfirmBookId = null }
         )
     }
 }
@@ -629,3 +634,9 @@ private fun ContinueReadingSection(
         }
     }
 }
+
+/** Keeps a set of book ids across recreation; a Bundle holds a list, not a set. */
+private val StringSetSaver = listSaver<Set<String>, String>(
+    save = { it.toList() },
+    restore = { it.toSet() }
+)
