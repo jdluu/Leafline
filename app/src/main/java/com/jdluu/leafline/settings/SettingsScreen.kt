@@ -154,7 +154,7 @@ private fun YourDataSection(
     backupManager: LibraryBackupManager?,
     onBackupRestored: () -> Unit
 ) {
-    var showBackupSheet by remember { mutableStateOf(false) }
+    var showBackupSheet by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingsSectionHeading(stringResource(R.string.settings_your_data))
         if (notesExporter != null) {

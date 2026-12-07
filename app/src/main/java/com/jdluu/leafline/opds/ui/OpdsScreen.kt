@@ -40,7 +40,6 @@ import com.jdluu.leafline.opds.OpdsUiState
 import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.model.BreadcrumbItem
 import com.jdluu.leafline.opds.model.DownloadStatus
-import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.opds.splitHttpStatus
 import com.jdluu.leafline.theme.LeaflineEmptyState
@@ -92,12 +91,19 @@ fun OpdsScreen(
     // Only the title and address are kept, so a stored password never enters saved state.
     var addFeedSeedTitle by rememberSaveable { mutableStateOf("") }
     var addFeedSeedUrl by rememberSaveable { mutableStateOf("") }
-    var selectedBookForDetails by remember { mutableStateOf<OpdsBook?>(null) }
+    // Entities are saved by id and found again in the live feed, so a rotation or theme change
+    // keeps the dialog open and a feed that moved on closes it.
+    var selectedBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedBookForDetails = (uiState as? OpdsUiState.Success)?.feed?.let { feed ->
+        (feed.books.asSequence() + feed.groups.asSequence().flatMap { it.books })
+            .firstOrNull { it.id == selectedBookId }
+    }
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
     // Non-null while the confirmation for removing a catalog's stored account is open.
-    var removeCredentialsFor by remember { mutableStateOf<OpdsFeedSource?>(null) }
+    var removeCredentialsForId by rememberSaveable { mutableStateOf<String?>(null) }
+    val removeCredentialsFor = feedSources.firstOrNull { it.id == removeCredentialsForId }
 
     // Intercept hardware back button to navigate backwards in catalog hierarchy
     BackHandler(enabled = breadcrumbs.size > 1) {
@@ -125,7 +131,7 @@ fun OpdsScreen(
                 },
                 onRefreshClick = { viewModel.refresh() },
                 onDeleteSource = { sourceId -> viewModel.deleteCustomFeed(sourceId) },
-                onRemoveCredentials = { source -> removeCredentialsFor = source },
+                onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
                 isSearchActive = isSearchActive,
                 onSearchToggle = { setSearchActive(!isSearchActive) },
@@ -228,7 +234,7 @@ fun OpdsScreen(
                                 viewModel.navigateSubfeed(link.title, link.href)
                             },
                             onBookClick = { book ->
-                                selectedBookForDetails = book
+                                selectedBookId = book.id
                             },
                             onDownloadClick = { book ->
                                 viewModel.downloadBook(
@@ -252,7 +258,7 @@ fun OpdsScreen(
             book = book,
             downloadStatus = status,
             isInLibrary = isInLibrary,
-            onDismiss = { selectedBookForDetails = null },
+            onDismiss = { selectedBookId = null },
             onDownloadClick = {
                 viewModel.downloadBook(
                     book = book,
@@ -263,7 +269,7 @@ fun OpdsScreen(
             onOpenInReader = {
                 val libraryBook = viewModel.libraryCopyOf(book)
                 if (libraryBook != null) {
-                    selectedBookForDetails = null
+                    selectedBookId = null
                     onOpenBook(libraryBook)
                 }
             }
@@ -295,9 +301,9 @@ fun OpdsScreen(
             source = source,
             onConfirm = {
                 viewModel.clearCredentials(source.id)
-                removeCredentialsFor = null
+                removeCredentialsForId = null
             },
-            onDismiss = { removeCredentialsFor = null }
+            onDismiss = { removeCredentialsForId = null }
         )
     }
 }
