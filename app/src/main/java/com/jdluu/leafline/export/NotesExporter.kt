@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.jdluu.leafline.R
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.data.AnnotationRepository
 import com.jdluu.leafline.library.data.LibraryRepository
@@ -205,7 +206,7 @@ class NotesExporter(
             startChooser(context, intent, title)
         } catch (e: Exception) {
             Log.w(TAG, "Could not share the export", e)
-            Toast.makeText(context, "Could not share the notes. Try Save instead.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.notes_export_share_failed), Toast.LENGTH_LONG).show()
         }
     }
 
