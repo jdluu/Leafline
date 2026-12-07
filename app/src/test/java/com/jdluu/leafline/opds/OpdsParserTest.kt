@@ -233,4 +233,43 @@ class OpdsParserTest {
 
         assertEquals(listOf("urn:uuid:twice"), feedOf(entry + entry).books.map { it.id })
     }
+
+    @Test
+    fun anXhtmlContentDescriptionIsRead() {
+        // Project Gutenberg describes each edition only in xhtml content, which is how a
+        // reader tells the edition with images from the one without.
+        val book = feedOf(
+            """
+            <entry><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
+              <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">
+                <p>This edition has images.</p><p>Summary: A novel of <a href="/x">manners</a>.</p>
+              </div></content>
+              <link rel="http://opds-spec.org/acquisition" href="/pp.epub" type="application/epub+zip"/></entry>
+            """
+        ).books.single()
+
+        assertEquals("This edition has images.\n\nSummary: A novel of manners.", book.summary)
+    }
+
+    @Test
+    fun eachEditionKeepsItsOwnDescription() {
+        val books = feedOf(
+            """
+            <entry><id>urn:gutenberg:1342:2</id><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
+              <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>This edition had all images removed.</p></div></content>
+              <link rel="http://opds-spec.org/acquisition" href="/1342.epub.noimages" type="application/epub+zip"/></entry>
+            <entry><title>Persuasion</title><updated>2026-11-15T12:00:00Z</updated>
+              <summary>A plain summary.</summary>
+              <link rel="http://opds-spec.org/acquisition" href="/105.epub" type="application/epub+zip"/></entry>
+            <entry><title>Emma</title><updated>2026-11-15T12:00:00Z</updated>
+              <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>No id, found by its download.</p></div></content>
+              <link rel="http://opds-spec.org/acquisition" href="/158.epub" type="application/epub+zip"/></entry>
+            """
+        ).books
+
+        assertEquals(
+            listOf("This edition had all images removed.", "A plain summary.", "No id, found by its download."),
+            books.map { it.summary }
+        )
+    }
 }
