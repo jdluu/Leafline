@@ -82,6 +82,7 @@
     <string name="hardcover_problem_not_configured">Hardcover sign-in is not configured in this build</string>
     <string name="hardcover_problem_not_started_here">This sign-in was not started here, or it has already been used. Try connecting again.</string>
     <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
+    <string name="hardcover_problem_declined">Access wasn\'t allowed on Hardcover, so Leafline isn\'t connected. Try again if you meant to connect.</string>
     <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
     <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
     <string name="hardcover_busy">Hardcover is busy. Try again in a minute.</string>
@@ -617,6 +618,7 @@
     <string name="tts_previous">Previous</string>
     <string name="tts_stop">Stop</string>
     <string name="unknown_error">unknown error</string>
+    <string name="hardcover_sign_in_try_again">Hardcover didn\'t finish signing you in. Try again.</string>
     <string name="library_top_selected_count">%1$d selected</string>
     <string name="reader_overlay_back_to_source">Back to %1$s</string>
     <string name="backup_summary_settings_restored">settings restored</string>
