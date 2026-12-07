@@ -581,7 +581,6 @@
     <string name="sync_position_not_found">Could not find that position in this book</string>
     <string name="sync_progress_not_synced">Reading progress wasn\'t synced.</string>
     <string name="sync_progress_failed">Progress sync failed: %1$s</string>
-    <string name="sync_push_failed">Pushing progress failed</string>
     <string name="sync_settings_checks_for_newer_positions_automatically">Checks for newer positions automatically.</string>
     <string name="sync_settings_credentials_stay_on_this_device_the">Credentials stay on this device; the password is encrypted before it is stored.</string>
     <string name="sync_settings_enter_the_full_address_starting_with">Enter the full address, starting with http:// or https://</string>
@@ -595,7 +594,6 @@
     <string name="sync_summary_not_set_up">Not set up</string>
     <string name="sync_summary_off">Off · %1$s saved</string>
     <string name="sync_summary_on">On · %1$s</string>
-    <string name="sync_unreachable">Could not reach the server: %1$s</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_library">Library</string>
     <string name="theme_mode_dark">Dark</string>
