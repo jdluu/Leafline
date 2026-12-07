@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +110,7 @@ fun BookGridTile(
     onRemoveFromCollection: (Long) -> Unit = {}
 ) {
     val reduceMotion = rememberReduceMotion()
-    var showCollectionPicker by remember { mutableStateOf(false) }
+    var showCollectionPicker by rememberSaveable { mutableStateOf(false) }
     // The cover is the tile. A card around it added a second rounded frame and a
     // tinted band of padding to every book, which DESIGN.md calls decoration.
     Box(

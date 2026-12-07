@@ -15,14 +15,17 @@ import com.jdluu.leafline.opds.model.OpdsBook
  */
 internal object OpdsLibraryMatch {
 
-    fun isInLibrary(entry: OpdsBook, library: List<LibraryBook>): Boolean {
+    fun isInLibrary(entry: OpdsBook, library: List<LibraryBook>): Boolean = find(entry, library) != null
+
+    /** The reader's copy of [entry], which "Open in reader" opens; null when they have none. */
+    fun find(entry: OpdsBook, library: List<LibraryBook>): LibraryBook? {
         val entryId = entry.id.trim()
-        if (entryId.isNotEmpty() && library.any { BookIdentity.publicationOf(it.stableId) == entryId }) {
-            return true
+        if (entryId.isNotEmpty()) {
+            library.firstOrNull { BookIdentity.publicationOf(it.stableId) == entryId }?.let { return it }
         }
         val title = entry.title.trim().lowercase()
         val entryNames = nameTokens(entry.author.orEmpty())
-        return library.any { book ->
+        return library.firstOrNull { book ->
             book.title.trim().lowercase() == title && authorsAgree(entryNames, book.authors)
         }
     }
