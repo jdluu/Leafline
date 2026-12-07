@@ -14,10 +14,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /** Error raised for unexpected sync server responses. */
-class KoreaderSyncException(
+open class KoreaderSyncException(
     message: String,
     val statusCode: Int? = null
 ) : Exception(message)
+
+/** The sync server address is not a web address Leafline can call. */
+class KoreaderInvalidAddressException : KoreaderSyncException("Invalid sync server URL")
 
 /** Contract for the KOReader-compatible sync endpoints, testable without OkHttp. */
 interface KoreaderSyncApi {
@@ -151,7 +154,7 @@ class KoreaderSyncClient(
 
     private fun endpointUrl(serverUrl: String, pathSegments: List<String>): HttpUrl {
         val base = serverUrl.trim().trimEnd('/').toHttpUrlOrNull()
-            ?: throw KoreaderSyncException("Invalid sync server URL")
+            ?: throw KoreaderInvalidAddressException()
         val builder = base.newBuilder()
         for (segment in pathSegments) {
             builder.addPathSegment(segment)
