@@ -35,10 +35,12 @@ internal fun opdsHttpErrorMessage(
 
 /**
  * The sentence a reader sees when a catalog request fails: a common network failure
- * in plain words, or else the error's own text, which for HTTP errors is written above.
+ * or a full phone in plain words, or else the error's own text, which for HTTP errors is written above.
  */
 internal fun opdsFailureMessage(error: Throwable): String? =
-    com.jdluu.leafline.knownNetworkFailure(error) ?: error.message
+    com.jdluu.leafline.knownNetworkFailure(error)
+        ?: com.jdluu.leafline.knownStorageFailure(error)
+        ?: error.message
 
 /**
  * Splits the trailing "(HTTP nnn)" off a message. The code is real information for a
