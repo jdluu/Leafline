@@ -4,18 +4,14 @@ import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
@@ -37,10 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -54,16 +47,12 @@ import com.jdluu.leafline.sync.isKoreaderServerUrlValid
 import com.jdluu.leafline.sync.KoreaderSyncSummary
 import com.jdluu.leafline.sync.koreaderSyncSummary
 import com.jdluu.leafline.theme.FormPanel
-import com.jdluu.leafline.theme.IconSize
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
-
-/** Outcome of a save or connection test, shown beside an icon so it never relies on colour. */
-private data class SyncStatus(val message: String, val success: Boolean)
 
 @Composable
 internal fun SyncSection() {
@@ -121,7 +110,7 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
     var enabled by remember { mutableStateOf(stored?.enabled ?: false) }
     var passwordVisible by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<SyncStatus?>(null) }
+    var status by remember { mutableStateOf<SettingsStatus?>(null) }
 
     fun currentConfig() = KoreaderSyncConfig(
         serverUrl = serverUrl.trim(),
@@ -149,15 +138,15 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 val authorized = context.appContainer.koreaderSyncApi
                     .auth(serverUrl.trim(), syncUsername.trim(), syncPassword)
                 if (authorized) {
-                    SyncStatus(stringRes.getString(R.string.sync_connection_ok), success = true)
+                    SettingsStatus(stringRes.getString(R.string.sync_connection_ok), StatusKind.SUCCESS)
                 } else {
-                    SyncStatus(stringRes.getString(R.string.sync_auth_failed), success = false)
+                    SettingsStatus(stringRes.getString(R.string.sync_auth_failed), StatusKind.FAILURE)
                 }
             } catch (e: Exception) {
-                SyncStatus(
+                SettingsStatus(
                     com.jdluu.leafline.knownNetworkFailure(e)
                         ?: stringRes.getString(R.string.sync_unreachable, e.message.orEmpty()),
-                    success = false
+                    StatusKind.FAILURE
                 )
             }
             testing = false
@@ -247,39 +236,7 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 }
                 Switch(checked = enabled, onCheckedChange = null)
             }
-            status?.let { current ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                ) {
-                    Icon(
-                        imageVector = if (current.success) {
-                            Icons.Default.CheckCircle
-                        } else {
-                            Icons.Default.ErrorOutline
-                        },
-                        contentDescription = null,
-                        tint = if (current.success) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                        modifier = Modifier.size(IconSize.small) // touch-target-ok: status glyph
-                    )
-                    Text(
-                        current.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (current.success) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
-                    )
-                }
-            }
+            status?.let { SettingsStatusLine(it) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs)
@@ -293,7 +250,7 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 Button(
                     onClick = {
                         applySyncConfig(currentConfig())
-                        status = SyncStatus(stringRes.getString(R.string.sync_settings_saved), success = true)
+                        status = SettingsStatus(stringRes.getString(R.string.sync_settings_saved), StatusKind.SUCCESS)
                     },
                     enabled = urlValid,
                     modifier = Modifier.heightIn(min = 48.dp)

@@ -186,7 +186,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
     var tokenVisible by remember { mutableStateOf(false) }
     var showTokenEntry by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<SettingsStatus?>(null) }
     var trackingMode by remember { mutableStateOf(context.appContainer.hardcoverTracking.mode()) }
 
     fun persist(next: HardcoverConfig) {
@@ -214,7 +214,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     onClick = {
                         val url = coordinator.startAuthorization()
                         if (url == null) {
-                            status = stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured)
+                            status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
                         } else {
                             uriHandler.openUri(url)
                         }
@@ -238,7 +238,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                             onClick = {
                                 val url = coordinator.startAuthorization()
                                 if (url == null) {
-                                    status = stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured)
+                                    status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
                                 } else {
                                     uriHandler.openUri(url)
                                 }
@@ -252,11 +252,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                                 try {
                                     coordinator.disconnect()
                                     token = ""
-                                    status = stringRes.getString(R.string.hardcover_settings_disconnected_from_hardcover)
+                                    status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_disconnected_from_hardcover), StatusKind.SUCCESS)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    status = stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_disconnect)
+                                    status = SettingsStatus(stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_disconnect), StatusKind.FAILURE)
                                 } finally {
                                     working = false
                                 }
@@ -285,7 +285,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     checked = activeConfig.enabled,
                     onCheckedChange = { next ->
                         persist(activeConfig.copy(enabled = next))
-                        status = if (next) stringRes.getString(R.string.hardcover_settings_sending_progress) else stringRes.getString(R.string.hardcover_settings_paused)
+                        status = SettingsStatus(if (next) stringRes.getString(R.string.hardcover_settings_sending_progress) else stringRes.getString(R.string.hardcover_settings_paused), StatusKind.INFO)
                     }
                 )
             }
@@ -351,11 +351,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                                         enabled = stored?.enabled ?: false
                                     )
                                 )
-                                status = stringRes.getString(R.string.hardcover_settings_connected_as_hardcover_user_2, userId.toString())
+                                status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_connected_as_hardcover_user_2, userId.toString()), StatusKind.SUCCESS)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                status = stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_reach_hardcover)
+                                status = SettingsStatus(stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_reach_hardcover), StatusKind.FAILURE)
                             } finally {
                                 working = false
                             }
@@ -368,13 +368,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
             }
         }
 
-        status?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        status?.let { SettingsStatusLine(it) }
     }
 }
 
