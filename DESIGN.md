@@ -277,6 +277,12 @@ These are non-negotiable, same as the quality bar for the app:
   setting that needs a form stays collapsed behind its row until opened. Rows do
   not end in filled buttons: one emphasized button per screen would outrank
   every other decision sharing the screen.
+- Results. What a save, test, restore, or rescan did sits under its form or
+  action, in words. A success carries a check icon, a failure the error color
+  and an error icon, and a neutral update ("Paused") neither. Screen readers
+  hear each new result without moving focus. A failure says what happened and
+  what to do in the reader's terms, never a system message such as an error
+  code or an exception's text.
 - Theme choice. The app scheme is a radio list, one row per scheme with its
   name and a one-line summary, the way the phone's own settings offer it. A
   small page swatch ends each row, the scheme's surface with a primary rule
