@@ -462,7 +462,7 @@ internal fun ReaderSettingsSheet(
 
             if (tab == ReaderSettingsTab.LAYOUT) {
             Text(stringResource(R.string.reader_settings_columns), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = Spacing.xs, bottom = Spacing.xs),
@@ -529,7 +529,7 @@ internal fun ReaderSettingsSheet(
             )
 
             Text(stringResource(R.string.reader_settings_styles), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Row(modifier = Modifier.padding(top = 8.dp)) {
+            FlowRow(modifier = Modifier.padding(top = 8.dp)) {
                 listOf(
                     StyleMode.PUBLISHER to stringResource(R.string.book_detail_publisher),
                     StyleMode.CUSTOM to stringResource(R.string.reader_settings_custom)
@@ -628,7 +628,7 @@ internal fun ReaderSettingsSheet(
             Spacer(modifier = Modifier.height(Spacing.sm))
 
             Text(stringResource(R.string.reader_settings_screen_orientation), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
+            FlowRow(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
                     ReaderOrientation.AUTO to stringResource(R.string.reader_settings_auto),
                     ReaderOrientation.PORTRAIT to stringResource(R.string.reader_settings_portrait),
@@ -645,7 +645,7 @@ internal fun ReaderSettingsSheet(
 
             Spacer(modifier = Modifier.height(Spacing.xs))
             Text(stringResource(R.string.reader_settings_page_turn_animation), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Row(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
+            FlowRow(modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)) {
                 listOf(
                     PageTurnAnimation.SLIDE to stringResource(R.string.reader_settings_slide),
                     PageTurnAnimation.NONE to stringResource(R.string.opds_none)
@@ -676,7 +676,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_reduce_motion),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.reduceMotion,
@@ -706,7 +707,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_preview_footnotes_notes),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.previewFootnotes,
@@ -736,7 +738,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_full_screen),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.fullScreen,
@@ -766,7 +769,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_keep_screen_on),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.keepScreenOn,
@@ -796,7 +800,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_minimal_reading_hud),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.showMinimalHud,
@@ -826,7 +831,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_haptic_feedback),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.hapticFeedback,
@@ -856,7 +862,8 @@ internal fun ReaderSettingsSheet(
             ) {
                 Text(
                     stringResource(R.string.reader_settings_volume_key_navigation),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                 )
                 Switch(
                     checked = settings.volumeKeyNavigation,
@@ -887,7 +894,8 @@ internal fun ReaderSettingsSheet(
                 ) {
                     Text(
                         stringResource(R.string.reader_settings_invert_volume_buttons),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                     )
                     Switch(
                         checked = settings.invertVolumeKeys,

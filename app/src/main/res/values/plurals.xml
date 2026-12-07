@@ -88,4 +88,8 @@
         <item quantity="one">%d highlight</item>
         <item quantity="other">%d highlights</item>
     </plurals>
+    <plurals name="opds_feed_shelf_count">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
 </resources>

@@ -699,6 +699,68 @@ class OpdsViewModelTest {
     }
 
     @Test
+    fun loadNextPage_appendsShelvesFromCatalogsThatPageThroughShelves() = runTest(testDispatcher) {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
+        feedStore.addCustomFeed("Shelf catalog", "https://shelves.test/page1")
+        val start = OpdsNavigationLink(title = "Start Page", href = "https://shelves.test/start")
+        val pagedClient = object : OpdsClient() {
+            override suspend fun fetchFeed(url: String, authHeader: String?): Result<OpdsFeedResult> {
+                return when (url) {
+                    "https://shelves.test/page1" -> Result.success(
+                        OpdsFeedResult(
+                            title = "Popular",
+                            feedUrl = url,
+                            navigationLinks = listOf(
+                                OpdsNavigationLink(title = "Pride and Prejudice", href = "https://shelves.test/1342"),
+                                start
+                            ),
+                            nextPageUrl = "https://shelves.test/page2"
+                        )
+                    )
+                    "https://shelves.test/page2" -> Result.success(
+                        OpdsFeedResult(
+                            title = "Popular",
+                            feedUrl = url,
+                            navigationLinks = listOf(
+                                OpdsNavigationLink(title = "Moby Dick", href = "https://shelves.test/2701"),
+                                start
+                            ),
+                            nextPageUrl = null
+                        )
+                    )
+                    else -> Result.failure(IllegalArgumentException("Unexpected url $url"))
+                }
+            }
+        }
+        val repo = FakeLibraryRepository()
+        val downloadManager = OpdsDownloadManager(
+            context = context,
+            opdsClient = pagedClient,
+            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
+            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
+            scope = this
+        )
+        val viewModel = OpdsViewModel(
+            feedStore = feedStore,
+            opdsClient = pagedClient,
+            downloadManager = downloadManager,
+            libraryRepository = repo
+        )
+        testScheduler.advanceUntilIdle()
+
+        viewModel.loadNextPage()
+        testScheduler.advanceUntilIdle()
+
+        val success = viewModel.uiState.value as OpdsUiState.Success
+        assertEquals(
+            listOf("Pride and Prejudice", "Start Page", "Moby Dick"),
+            success.feed.navigationLinks.map { it.title }
+        )
+        assertEquals(null, success.feed.nextPageUrl)
+    }
+
+    @Test
     fun loadNextPage_failurePreservesLoadedBooks_andRetrySucceeds() = runTest(testDispatcher) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
