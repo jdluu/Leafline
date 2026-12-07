@@ -10,6 +10,7 @@ import org.readium.r2.shared.opds.Feed
 import org.readium.r2.shared.opds.ParseData
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.opds.numberOfItems
 import org.readium.r2.shared.util.Url
 
 /**
@@ -89,7 +90,9 @@ object OpdsParser {
                 val resolvedUrl = link.href.resolve(baseUrl)?.toString() ?: link.href.toString()
                 OpdsNavigationLink(
                     title = link.title ?: "Section",
-                    href = resolvedUrl
+                    href = resolvedUrl,
+                    subtitle = descriptions.value.findShelf(resolvedUrl, feedUrlString),
+                    count = link.properties.numberOfItems?.takeIf { it >= 0 }
                 )
             }
 
@@ -101,7 +104,8 @@ object OpdsParser {
                     val resolvedUrl = link.href.resolve(baseUrl)?.toString() ?: link.href.toString()
                     OpdsNavigationLink(
                         title = link.title ?: "Section",
-                        href = resolvedUrl
+                        href = resolvedUrl,
+                        count = link.properties.numberOfItems?.takeIf { it >= 0 }
                     )
                 }
             )

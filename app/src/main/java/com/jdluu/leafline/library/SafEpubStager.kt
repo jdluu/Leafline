@@ -39,7 +39,7 @@ object SafEpubStager {
         val staged = try {
             File.createTempFile("saf-import-", ".epub", filesDir)
         } catch (e: Exception) {
-            return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, knownStorageFailure(e) ?: e.message)
+            return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, knownStorageFailure(e))
         }
 
         return try {
@@ -97,7 +97,7 @@ object SafEpubStager {
             SafStageResult.Failed(displayName, StageFailure.DRM_PROTECTED)
         } catch (e: Exception) {
             staged.delete()
-            SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, knownStorageFailure(e) ?: e.message)
+            SafStageResult.Failed(displayName, StageFailure.IMPORT_FAILED, knownStorageFailure(e))
         }
     }
 

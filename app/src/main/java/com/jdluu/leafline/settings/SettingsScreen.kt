@@ -154,7 +154,7 @@ private fun YourDataSection(
     backupManager: LibraryBackupManager?,
     onBackupRestored: () -> Unit
 ) {
-    var showBackupSheet by remember { mutableStateOf(false) }
+    var showBackupSheet by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingsSectionHeading(stringResource(R.string.settings_your_data))
         if (notesExporter != null) {
@@ -191,28 +191,29 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
     var batchData by remember { mutableStateOf<List<BookExportData>?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var showExportSheet by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
 
     SettingsRow(
         title = stringResource(R.string.book_detail_export_notes_highlights),
         summary = when {
             isLoading -> stringResource(R.string.settings_preparing_u2026)
-            errorMessage != null ->
-                stringRes.getString(R.string.settings_could_not_read_your_notes_tap, errorMessage.toString())
+            loadFailed ->
+                stringRes.getString(R.string.settings_could_not_read_your_notes_tap)
             else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
         },
         onClick = {
             if (!isLoading) {
                 isLoading = true
-                errorMessage = null
+                loadFailed = false
                 scope.launch {
                     try {
                         batchData = notesExporter.getAllExportData(includeEmptyBooks = false)
                         showExportSheet = true
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (e: Exception) {
-                        errorMessage = e.message ?: stringRes.getString(R.string.settings_unknown_error)
+                    } catch (_: Exception) {
+                        // The reason is a database detail no reader can act on; retrying is the fix.
+                        loadFailed = true
                     } finally {
                         isLoading = false
                     }

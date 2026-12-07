@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -88,7 +89,7 @@ fun BackupRestoreSheet(
                 try {
                     // "w" alone keeps the end of a longer file that is being replaced.
                     val stream = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: error("The chosen location could not be opened")
+                        ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
                     stream.use { backupManager.exportBackup(it) }
                     statusMessage = stringRes.getString(R.string.backup_restore_library_backup_saved_successfully)
                     statusFailed = false
@@ -111,7 +112,7 @@ fun BackupRestoreSheet(
             scope.launch {
                 try {
                     val stream = context.contentResolver.openInputStream(uri)
-                        ?: error("The chosen file could not be opened")
+                        ?: throw java.io.FileNotFoundException("The chosen file could not be opened")
                     val summary = stream.use { backupManager.importBackup(it) }
                     restoreSummary = summary
                     onBackupRestored()
@@ -344,8 +345,6 @@ fun BackupRestoreSheet(
 // as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.
 private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
 
-/** Why a backup or restore failed: a full phone in plain words, else the system's reason. */
+/** Why a backup or restore failed, in the reader's terms. */
 private fun android.content.res.Resources.failureReason(e: Exception): String =
-    com.jdluu.leafline.knownStorageFailure(e)
-        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
-        ?: getString(R.string.settings_unknown_error)
+    fileFailureText(e)

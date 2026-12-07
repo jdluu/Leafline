@@ -298,8 +298,10 @@ fun LeaflineApp(activity: MainActivity) {
 
     var pendingReplaceFolderUri by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // A book the reader has not yet decided about, held while the prompt is open.
-    var pendingTrackingBook by remember { mutableStateOf<LibraryBook?>(null) }
+    // A book the reader has not yet decided about, held by id while the prompt is open so
+    // a rotation keeps the question on screen.
+    var pendingTrackingBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingTrackingBook = libraryBooks.firstOrNull { it.stableId == pendingTrackingBookId }
 
     val addLibraryFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -349,7 +351,7 @@ fun LeaflineApp(activity: MainActivity) {
             }.getOrDefault(false)
 
             if (shouldAsk) {
-                pendingTrackingBook = book
+                pendingTrackingBookId = book.stableId
             } else {
                 launchReader(book)
             }
@@ -466,13 +468,13 @@ fun LeaflineApp(activity: MainActivity) {
                                         HardcoverBookPreference.IGNORE
                                     }
                                 )
-                                pendingTrackingBook = null
+                                pendingTrackingBookId = null
                                 launchReader(book)
                             },
                             onDismiss = {
                                 // Dismissing is not an answer: nothing is remembered and
                                 // the book opens, so the question can be asked again.
-                                pendingTrackingBook = null
+                                pendingTrackingBookId = null
                                 launchReader(book)
                             }
                         )

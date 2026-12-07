@@ -13,7 +13,8 @@ internal fun Resources.importSummary(counts: ImportCounts): String = listOfNotNu
 
 internal fun Resources.importMessage(message: ImportMessage): String = when (message) {
     is ImportMessage.Finished -> importSummary(message.counts)
-    is ImportMessage.Stopped -> getString(R.string.import_failed, message.detail ?: getString(R.string.unknown_error))
+    is ImportMessage.Stopped -> message.detail?.let { getString(R.string.import_failed, it) }
+        ?: getString(R.string.import_stopped)
 }
 
 internal fun Resources.importStage(stage: ImportStage): String = getString(
@@ -24,13 +25,15 @@ internal fun Resources.importStage(stage: ImportStage): String = getString(
     }
 )
 
-/** Why one file was not added, with the system's message when it gave one. */
+/** Why one file was not added, with the cause when it is one the reader can act on. */
 internal fun Resources.stageFailure(failure: SafStageResult.Failed): String = when (failure.reason) {
-    StageFailure.COPY_FAILED -> getString(R.string.import_copy_failed, failure.detail ?: getString(R.string.unknown_error))
+    StageFailure.COPY_FAILED -> failure.detail?.let { getString(R.string.import_copy_failed, it) }
+        ?: getString(R.string.import_copy_failed_plain)
     StageFailure.CANNOT_OPEN -> getString(R.string.import_cannot_open)
     StageFailure.EMPTY -> getString(R.string.import_file_empty)
     StageFailure.NOT_EPUB -> getString(R.string.import_not_epub)
     StageFailure.DRM_PROTECTED -> getString(R.string.import_drm_protected)
     StageFailure.SAVE_FAILED -> getString(R.string.import_save_failed)
-    StageFailure.IMPORT_FAILED -> getString(R.string.import_could_not_import, failure.detail ?: getString(R.string.unknown_error))
+    StageFailure.IMPORT_FAILED -> failure.detail?.let { getString(R.string.import_could_not_import, it) }
+        ?: getString(R.string.import_could_not_import_plain)
 }
