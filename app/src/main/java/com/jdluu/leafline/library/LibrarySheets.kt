@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,10 +205,12 @@ internal fun LibraryFoldersSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
-            Row(
+            // A flow row: at the largest text sizes the buttons wrap below the title
+            // instead of being squeezed until "Add" stands one letter per line.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     stringResource(R.string.library_saved_folders),
@@ -225,7 +228,10 @@ internal fun LibraryFoldersSheet(
                             modifier = Modifier.size(IconSize.small) // touch-target-ok: decorative icon in button
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(if (rescanState is FolderRescanUiState.Running) stringResource(R.string.library_rescanning) else stringResource(R.string.library_rescan))
+                        Text(
+                            if (rescanState is FolderRescanUiState.Running) stringResource(R.string.library_rescanning) else stringResource(R.string.library_rescan),
+                            maxLines = 1
+                        )
                     }
                     TextButton(onClick = onAddFolder) {
                         Icon(
@@ -234,7 +240,7 @@ internal fun LibraryFoldersSheet(
                             modifier = Modifier.size(18.dp) // touch-target-ok: decorative icon in button
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.library_add))
+                        Text(stringResource(R.string.library_add), maxLines = 1)
                     }
                 }
             }
