@@ -29,6 +29,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -250,7 +257,32 @@ internal fun AddOpdsFeedDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                // Three equal segments cut "Token" short at the largest text sizes, so
+                // there the same choice is a list of radio buttons with room for each label.
+                if (LocalDensity.current.fontScale > STACKED_AUTH_CHOICE_FONT_SCALE) {
+                    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                        OpdsAuthType.entries.forEach { type ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(
+                                        selected = authType == type,
+                                        onClick = { authType = type },
+                                        role = Role.RadioButton
+                                    )
+                            ) {
+                                RadioButton(selected = authType == type, onClick = null)
+                                Text(
+                                    stringResource(type.label),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.padding(start = Spacing.sm)
+                                )
+                            }
+                        }
+                    }
+                } else SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     OpdsAuthType.entries.forEachIndexed { index, type ->
                         SegmentedButton(
                             selected = authType == type,
@@ -371,3 +403,6 @@ internal fun OpdsRemoveCredentialsDialog(
         }
     )
 }
+
+/** Above this system font scale the sign-in choice stacks instead of sitting in one row. */
+private const val STACKED_AUTH_CHOICE_FONT_SCALE = 1.5f
