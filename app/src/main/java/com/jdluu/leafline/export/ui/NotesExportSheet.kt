@@ -153,7 +153,8 @@ fun NotesExportSheet(
                     throw cancelled
                 } catch (e: Exception) {
                     // An exception without a message used to read "Failed to save: null".
-                    val reason = e.localizedMessage?.takeIf { it.isNotBlank() }
+                    val reason = com.jdluu.leafline.knownStorageFailure(e)
+                        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
                         ?: stringRes.getString(R.string.settings_unknown_error)
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, reason))
                 } finally {

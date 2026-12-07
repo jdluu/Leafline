@@ -246,6 +246,7 @@
     <string name="notes_export_copy">Copy</string>
     <string name="notes_export_export_book_notes">Export book notes</string>
     <string name="notes_export_export_library_notes">Export library notes</string>
+    <string name="notes_export_share_failed">Couldn\'t share the notes. Try Save instead.</string>
     <string name="notes_export_failed_to_save">Failed to save: %1$s</string>
     <string name="notes_export_file_saved_successfully">File saved successfully</string>
     <string name="notes_export_format">Format</string>
