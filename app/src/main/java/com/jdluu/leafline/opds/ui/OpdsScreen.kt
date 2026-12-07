@@ -86,10 +86,12 @@ fun OpdsScreen(
     val downloadStatuses by viewModel.downloadStatuses.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var showAddFeedDialog by remember { mutableStateOf(false) }
+    var showAddFeedDialog by rememberSaveable { mutableStateOf(false) }
     // Non-null when the dialog should open pre-filled, which is how the 401 screen turns
     // "this catalog needs an account" into something the reader can finish.
-    var addFeedSeed by remember { mutableStateOf<OpdsFeedSource?>(null) }
+    // Only the title and address are kept, so a stored password never enters saved state.
+    var addFeedSeedTitle by rememberSaveable { mutableStateOf("") }
+    var addFeedSeedUrl by rememberSaveable { mutableStateOf("") }
     var selectedBookForDetails by remember { mutableStateOf<OpdsBook?>(null) }
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
@@ -117,7 +119,8 @@ fun OpdsScreen(
                     viewModel.selectSource(source)
                 },
                 onAddFeedClick = {
-                    addFeedSeed = null
+                    addFeedSeedTitle = ""
+                    addFeedSeedUrl = ""
                     showAddFeedDialog = true
                 },
                 onRefreshClick = { viewModel.refresh() },
@@ -170,7 +173,8 @@ fun OpdsScreen(
                             body = stringResource(R.string.opds_add_the_address_of_a_calibre),
                             actionLabel = stringResource(R.string.opds_add_catalog),
                             onAction = {
-                                addFeedSeed = null
+                                addFeedSeedTitle = ""
+                                addFeedSeedUrl = ""
                                 showAddFeedDialog = true
                             }
                         )
@@ -199,12 +203,14 @@ fun OpdsScreen(
                             selectedSource = selectedSource,
                             breadcrumbs = breadcrumbs,
                             onAddWithCredentials = { seed ->
-                                addFeedSeed = seed
+                                addFeedSeedTitle = seed.title
+                                addFeedSeedUrl = seed.url
                                 showAddFeedDialog = true
                             },
                             onRetry = { viewModel.refresh() },
                             onAddCatalog = {
-                                addFeedSeed = null
+                                addFeedSeedTitle = ""
+                                addFeedSeedUrl = ""
                                 showAddFeedDialog = true
                             }
                         )
@@ -270,14 +276,16 @@ fun OpdsScreen(
         AddOpdsFeedDialog(
             onDismiss = {
                 showAddFeedDialog = false
-                addFeedSeed = null
+                addFeedSeedTitle = ""
+                addFeedSeedUrl = ""
             },
-            initialTitle = addFeedSeed?.title.orEmpty(),
-            initialUrl = addFeedSeed?.url.orEmpty(),
+            initialTitle = addFeedSeedTitle,
+            initialUrl = addFeedSeedUrl,
             onAdd = { title, url, username, password, authToken ->
                 viewModel.addCustomFeed(title, url, username, password, authToken)
                 showAddFeedDialog = false
-                addFeedSeed = null
+                addFeedSeedTitle = ""
+                addFeedSeedUrl = ""
             }
         )
     }
