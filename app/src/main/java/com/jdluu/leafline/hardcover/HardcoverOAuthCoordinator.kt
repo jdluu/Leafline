@@ -58,8 +58,7 @@ class HardcoverOAuthCoordinator(
             is HardcoverOAuth.Redirect.Denied -> throw HardcoverOAuthException(
                 redirect.description ?: "Hardcover sign-in was refused (${redirect.error})",
                 errorCode = redirect.error,
-                problem = SignInProblem.REFUSED,
-                serverMessage = redirect.description
+                problem = SignInProblem.REFUSED
             )
 
             is HardcoverOAuth.Redirect.Authorized -> {
@@ -88,8 +87,7 @@ class HardcoverOAuthCoordinator(
                             e.message ?: "Could not read the Hardcover profile"
                         },
                         statusCode = e.statusCode,
-                        problem = if (e.isUnauthorized) SignInProblem.TOKEN_REJECTED else SignInProblem.PROFILE_UNREADABLE,
-                        serverMessage = e.message.takeUnless { e.isUnauthorized }
+                        problem = if (e.isUnauthorized) SignInProblem.TOKEN_REJECTED else SignInProblem.PROFILE_UNREADABLE
                     )
                 }
 

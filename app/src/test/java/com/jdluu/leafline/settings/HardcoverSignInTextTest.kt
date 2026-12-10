@@ -21,8 +21,7 @@ class HardcoverSignInTextTest {
         val declined = HardcoverOAuthException(
             "denied",
             errorCode = "access_denied",
-            problem = SignInProblem.REFUSED,
-            serverMessage = "User said no"
+            problem = SignInProblem.REFUSED
         )
         assertEquals(
             "Access wasn't allowed on Hardcover, so Leafline isn't connected. Try again if you meant to connect.",
@@ -31,14 +30,28 @@ class HardcoverSignInTextTest {
     }
 
     @Test
-    fun anotherRefusalKeepsHardcoversOwnExplanation() {
+    fun anotherRefusalNeverShowsTheRedirectsText() {
         val refused = HardcoverOAuthException(
             "refused",
             errorCode = "server_error",
-            problem = SignInProblem.REFUSED,
-            serverMessage = "Hardcover is down for maintenance"
+            problem = SignInProblem.REFUSED
         )
-        assertEquals("Hardcover is down for maintenance", resources.hardcoverSignInProblemText(refused))
+        assertEquals(
+            "Hardcover didn't let Leafline connect. Try connecting again.",
+            resources.hardcoverSignInProblemText(refused)
+        )
+    }
+
+    @Test
+    fun anUnreadableProfileNeverShowsHardcoversErrorText() {
+        val unreadable = HardcoverOAuthException(
+            "Field 'me' is not defined on query_root",
+            problem = SignInProblem.PROFILE_UNREADABLE
+        )
+        assertEquals(
+            "Leafline couldn't read your Hardcover profile. Try connecting again.",
+            resources.hardcoverSignInProblemText(unreadable)
+        )
     }
 
     @Test
