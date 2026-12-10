@@ -28,10 +28,8 @@ import androidx.compose.ui.platform.LocalContext
  * "Animator duration scale = Off" both set `Settings.Global.ANIMATOR_DURATION_SCALE`
  * to `0f` (or below).
  */
-internal fun resolveReduceMotion(
-    animatorDurationScale: Float,
-    explicitReduceMotion: Boolean = false
-): Boolean = explicitReduceMotion || !animatorDurationScale.isFinite() || animatorDurationScale <= 0f
+internal fun resolveReduceMotion(animatorDurationScale: Float): Boolean =
+    !animatorDurationScale.isFinite() || animatorDurationScale <= 0f
 
 /**
  * Returns `0` when [reduceMotion] is true so transitions snap instantly;
@@ -56,7 +54,7 @@ internal val LocalReduceMotion = staticCompositionLocalOf { false }
  * Observes `Settings.Global.ANIMATOR_DURATION_SCALE` once for the enclosing theme root.
  */
 @Composable
-internal fun observeReduceMotion(explicitReduceMotion: Boolean = false): Boolean {
+internal fun observeReduceMotion(): Boolean {
     val contentResolver = LocalContext.current.contentResolver
     var animatorScale by remember(contentResolver) {
         mutableFloatStateOf(readAnimatorDurationScale(contentResolver))
@@ -84,7 +82,7 @@ internal fun observeReduceMotion(explicitReduceMotion: Boolean = false): Boolean
         }
     }
 
-    return resolveReduceMotion(animatorScale, explicitReduceMotion)
+    return resolveReduceMotion(animatorScale)
 }
 
 @Composable

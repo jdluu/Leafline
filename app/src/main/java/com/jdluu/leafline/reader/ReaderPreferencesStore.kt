@@ -31,18 +31,19 @@ class ReaderPreferencesStore(
 
     internal fun isCustomFont(name: String): Boolean = fontStore?.findByName(name) != null
 
-    fun load(initialReduceMotion: Boolean = false): ReaderSettings {
+    fun load(): ReaderSettings {
         return ReaderSettings(
             epub = loadEpubPreferences(),
             theme = restoreTheme(),
             tapZoneConfig = loadTapZoneConfig(),
-            pageTurnAnimation = enumFromName(KEY_PAGE_TURN_ANIMATION, PageTurnAnimation.SLIDE),
-            brightness = restoreBrightness(),
-            reduceMotion = if (preferences.contains(KEY_REDUCE_MOTION)) {
-                preferences.getBoolean(KEY_REDUCE_MOTION, false)
+            // Versions up to 0.9 had a separate "Reduce motion" switch that only stopped page
+            // turns animating; a reader who turned it on keeps instant turns.
+            pageTurnAnimation = if (preferences.getBoolean(KEY_REDUCE_MOTION, false)) {
+                PageTurnAnimation.NONE
             } else {
-                initialReduceMotion
+                enumFromName(KEY_PAGE_TURN_ANIMATION, PageTurnAnimation.SLIDE)
             },
+            brightness = restoreBrightness(),
             previewFootnotes = preferences.getBoolean(KEY_PREVIEW_FOOTNOTES, true),
             keepScreenOn = preferences.getBoolean(KEY_KEEP_SCREEN_ON, true),
             orientation = enumFromName(KEY_ORIENTATION, ReaderOrientation.AUTO),
@@ -73,7 +74,7 @@ class ReaderPreferencesStore(
             .remove(KEY_TAP_ZONES)
             .putString(KEY_PAGE_TURN_ANIMATION, settings.pageTurnAnimation.name)
             .putNullableFloat(KEY_BRIGHTNESS, settings.brightness)
-            .putBoolean(KEY_REDUCE_MOTION, settings.reduceMotion)
+            .remove(KEY_REDUCE_MOTION)
             .putBoolean(KEY_PREVIEW_FOOTNOTES, settings.previewFootnotes)
             .putBoolean(KEY_KEEP_SCREEN_ON, settings.keepScreenOn)
             .putString(KEY_ORIENTATION, settings.orientation.name)

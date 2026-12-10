@@ -361,36 +361,29 @@ class ReaderPreferencesStoreTest {
 
 
     @Test
-    fun `reduce motion defaults to initialReduceMotion on first load`() {
-        val store = ReaderPreferencesStore.fromContext(context)
-        assertTrue(store.load(initialReduceMotion = true).reduceMotion)
-    }
-
-    @Test
-    fun `stored reduce motion overrides initialReduceMotion`() {
+    fun `the retired reduce motion switch keeps page turns instant`() {
         val preferences =
             context.getSharedPreferences(ReaderPreferencesStore.PREFS_NAME, Context.MODE_PRIVATE)
-        preferences.edit().putBoolean("reader_reduce_motion", true).commit()
+        preferences.edit()
+            .putBoolean("reader_reduce_motion", true)
+            .putString("reader_page_turn_animation", PageTurnAnimation.SLIDE.name)
+            .commit()
         val store = ReaderPreferencesStore.fromContext(context)
-        assertTrue(store.load(initialReduceMotion = false).reduceMotion)
+
+        val loaded = store.load()
+        assertEquals(PageTurnAnimation.NONE, loaded.pageTurnAnimation)
+
+        store.save(loaded)
+        assertFalse(preferences.contains("reader_reduce_motion"))
+        assertEquals(PageTurnAnimation.NONE, store.load().pageTurnAnimation)
     }
 
     @Test
-    fun `stored reduce motion false is returned even when initial is true`() {
+    fun `reduce motion left off keeps the stored page turn`() {
         val preferences =
             context.getSharedPreferences(ReaderPreferencesStore.PREFS_NAME, Context.MODE_PRIVATE)
         preferences.edit().putBoolean("reader_reduce_motion", false).commit()
-        val store = ReaderPreferencesStore.fromContext(context)
-        assertFalse(store.load(initialReduceMotion = true).reduceMotion)
-    }
-
-    @Test
-    fun `save and reload reduce motion round-trips`() {
-        val store = ReaderPreferencesStore.fromContext(context)
-        store.save(ReaderSettings(reduceMotion = true))
-        assertTrue(store.load().reduceMotion)
-        store.save(ReaderSettings(reduceMotion = false))
-        assertFalse(store.load().reduceMotion)
+        assertEquals(PageTurnAnimation.SLIDE, ReaderPreferencesStore.fromContext(context).load().pageTurnAnimation)
     }
 
     @Test
