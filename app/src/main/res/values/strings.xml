@@ -592,14 +592,14 @@
     <string name="sync_position_not_found">The synced position isn\'t in this copy of the book, so you\'re still on this page.</string>
     <string name="sync_progress_not_synced">Reading progress wasn\'t synced.</string>
     <string name="sync_progress_failed">Progress sync failed: %1$s</string>
-    <string name="sync_settings_checks_for_newer_positions_automatically">Checks for newer positions automatically.</string>
+    <string name="sync_settings_sync_reading_position_detail">Checks for a newer place when you open a book, sends yours when you close it, and checks again every hour.</string>
     <string name="sync_settings_credentials_stay_on_this_device_the">Credentials stay on this device; the password is encrypted before it is stored.</string>
     <string name="sync_settings_enter_the_full_address_starting_with">Enter the full address, starting with http:// or https://</string>
     <string name="sync_settings_koreader_compatible_server">KOReader-compatible server</string>
     <string name="sync_settings_saved">Saved</string>
     <string name="sync_settings_server_url">Server URL</string>
     <string name="sync_settings_set_a_server_url_first">Set a server URL first.</string>
-    <string name="sync_settings_sync_in_the_background">Sync in the background</string>
+    <string name="sync_settings_sync_reading_position">Sync reading position</string>
     <string name="sync_settings_test_connection">Test connection</string>
     <string name="sync_settings_testing_u2026">Testing\u2026</string>
     <string name="sync_summary_not_set_up">Not set up</string>
@@ -643,6 +643,8 @@
     <string name="tap_zone_action_toggle_menu">Toggle menu</string>
     <string name="tap_zone_action_none">None</string>
     <string name="reader_tts_content_unreadable">Leafline can\'t read this part aloud.</string>
+    <string name="reader_tts_no_engine">Your phone\'s text-to-speech didn\'t start. Check that a speech engine is installed and chosen in Android\'s text-to-speech settings.</string>
+    <string name="reader_tts_book_unsupported">This book has no text Leafline can read aloud.</string>
     <string name="reader_tts_start_failed">Read aloud couldn\'t start. Try again.</string>
     <string name="reader_tts_stopped">Read aloud stopped. Try again.</string>
     <string name="reader_tts_voice_installing">The voice is still installing. Try again soon.</string>
