@@ -122,14 +122,21 @@ class OpdsErrorMessageTest {
     }
 
     @Test
+    fun `a library's own message never reaches the reader, since it can carry the address`() {
+        val leaky = java.io.IOException("unexpected end of stream on http://books.example/opds?apikey=secret")
+        assertEquals(null, opdsFailureMessage(leaky))
+        assertEquals(null, opdsFailureMessage(IllegalStateException("Expected BEGIN_OBJECT at path \$")))
+    }
+
+    @Test
     fun `an HTTP message is passed through unchanged`() {
         val http = opdsHttpErrorMessage(404, "")
-        assertEquals(http, opdsFailureMessage(IllegalStateException(http)))
+        assertEquals(http, opdsFailureMessage(OpdsReadableException(http)))
     }
 
     @Test
     fun `a search that is not found blames the search, not the catalog`() {
-        val error = IllegalStateException(opdsHttpErrorMessage(404, "Not Found"))
+        val error = OpdsReadableException(opdsHttpErrorMessage(404, "Not Found"))
         assertEquals(
             "This catalog's search isn't working. You can still browse the catalog. (HTTP 404)",
             opdsSearchFailureMessage(error)
@@ -138,7 +145,7 @@ class OpdsErrorMessageTest {
 
     @Test
     fun `other search failures keep the catalog's wording`() {
-        val error = IllegalStateException(opdsHttpErrorMessage(503, ""))
+        val error = OpdsReadableException(opdsHttpErrorMessage(503, ""))
         assertEquals(opdsFailureMessage(error), opdsSearchFailureMessage(error))
     }
 }

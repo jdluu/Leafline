@@ -812,7 +812,8 @@ class OpdsViewModelTest {
         viewModel.loadNextPage()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(LoadMoreError("Timeout"), viewModel.paginationError.value)
+        // A library's own text is never shown; the screen falls back to its sentence.
+        assertEquals(LoadMoreError(null), viewModel.paginationError.value)
         assertEquals(1, (viewModel.uiState.value as OpdsUiState.Success).feed.books.size)
 
         failNext = false

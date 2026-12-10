@@ -26,7 +26,7 @@ object OpdsParser {
     private const val REL_PREVIOUS = "previous"
 
     fun parse(data: ByteArray, feedUrlString: String, isJson: Boolean = false): OpdsFeedResult {
-        val baseUrl = Url(feedUrlString) ?: error("Invalid feed URL: $feedUrlString")
+        val baseUrl = Url(feedUrlString) ?: throw OpdsReadableException("That isn't a web address. Check the catalog's address.")
 
         // Try the format the server named first, then the other: some servers label
         // an Atom feed as JSON or the reverse. When neither reads, the address is a web
@@ -205,6 +205,6 @@ object OpdsParser {
 }
 
 /** The address answered, but with a web page or other document instead of a catalog feed. */
-internal class OpdsNotAFeedException : IllegalStateException(
+internal class OpdsNotAFeedException : OpdsReadableException(
     "This address doesn't lead to a catalog. Check the catalog's OPDS address, which often ends in /opds."
 )
