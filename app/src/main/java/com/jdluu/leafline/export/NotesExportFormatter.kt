@@ -505,14 +505,23 @@ object NotesExportFormatter {
     }
 
     /**
-     * Sanitizes file names for safe use across file systems (removes forbidden characters).
+     * Makes a title safe as a file name on every common file system and as an Obsidian
+     * note name. Obsidian reads `#`, `^`, `[`, `]` and `|` inside a `[[link]]` as link
+     * syntax, so "C# in Depth" would link to a heading of a note called "C". Line breaks
+     * and other control characters become spaces. A name cut to length must not end in
+     * a space or a dot, which Windows drops when the vault is unzipped there.
      */
     fun sanitizeFileName(name: String): String {
-        val sanitized = name.replace(Regex("""[\\\\/:*?\"<>|]"""), "_").trim()
+        val sanitized = name
+            .replace(Regex("""\p{Cntrl}+"""), " ")
+            .replace(Regex("""[\\\\/:*?\"<>|#^\[\]]"""), "_")
+            .trim()
         if (sanitized.all { it == '_' || it.isWhitespace() }) {
             return "Untitled"
         }
-        return sanitized.take(100)
+        // Cutting between the two halves of an emoji would leave an unpaired surrogate.
+        val cut = sanitized.take(100).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+        return cut.trimEnd(' ', '.').ifEmpty { "Untitled" }
     }
 
     /**
