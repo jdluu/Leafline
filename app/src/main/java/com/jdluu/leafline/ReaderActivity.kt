@@ -80,6 +80,7 @@ import com.jdluu.leafline.reader.tts.TtsMediaSessionManager
 import com.jdluu.leafline.reader.ui.FloatingControlRegions
 import com.jdluu.leafline.reader.ui.ReaderWindowController
 import com.jdluu.leafline.reader.ui.ReaderLoadingScreen
+import com.jdluu.leafline.reader.ui.ReaderPageLoadingIndicator
 import com.jdluu.leafline.reader.ui.ReaderOverlay
 import com.jdluu.leafline.reader.ui.annotationExcerpt
 import com.jdluu.leafline.reader.withStyleMode
@@ -134,6 +135,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     companion object {
         private const val TAG = "ReaderActivity"
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
+        /** How long the loading screen waits for the first page before the reader shows. */
+        private const val SLOW_FIRST_PAGE_MILLIS = 3_000L
         private const val EXTRA_FILE_PATH = "extra_file_path"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         private const val ANNOTATION_DECORATION_PREFIX = "annotation-"
@@ -213,6 +216,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * already reports the book as loaded, so the overlay needs its own signal.
      */
     private var readerReady by mutableStateOf(false)
+    // The book is open before its first page is laid out, and one long chapter can take the
+    // WebView many seconds. The loading screen waits for the page a little, then the reader
+    // shows with a spinner so its controls and contents work in the meantime.
+    private var firstPageLoaded by mutableStateOf(false)
+    private var pageLoadIsSlow by mutableStateOf(false)
     /** A fixed-layout book keeps its publisher's pages, so the settings sheet offers less. */
     private var fixedLayout by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
@@ -605,6 +613,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     initialLocator = initialLocator,
                     initialPreferences = settingsController.settings.value.toNavigatorPreferences(),
                     listener = this@ReaderActivity,
+                    paginationListener = object : EpubNavigatorFragment.PaginationListener {
+                        override fun onPageLoaded() {
+                            firstPageLoaded = true
+                        }
+                    },
                     configuration = EpubNavigatorFragment.Configuration(
                         selectionActionModeCallback = textSelectionManager.selectionActionMode()
                     ).apply {
@@ -769,6 +782,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 )
                 fixedLayout = pub.metadata.layout == Layout.FIXED
                 readerReady = true
+                launch {
+                    delay(SLOW_FIRST_PAGE_MILLIS)
+                    pageLoadIsSlow = true
+                }
             } catch (e: CancellationException) {
                 // Rotation or leaving the screen, not a broken book.
                 throw e
@@ -993,7 +1010,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     val reduceMotion = rememberReduceMotion()
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     Crossfade(
-                        targetState = !uiState.isLoadingPublication && readerReady,
+                        targetState = !uiState.isLoadingPublication && readerReady &&
+                            (firstPageLoaded || pageLoadIsSlow),
                         animationSpec = leaflineTween(300, reduceMotion),
                         label = "reader_loading_crossfade"
                     ) { isReady ->
@@ -1187,6 +1205,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                     } catch (_: Exception) {}
                                 }
                             )
+                            if (!firstPageLoaded) {
+                                ReaderPageLoadingIndicator()
+                            }
                             val exportData = uiState.exportSheetData
                             if (uiState.exportSheetVisible && exportData != null) {
                                 NotesExportSheet(

@@ -596,3 +596,21 @@ internal fun ReaderLoadingScreen(
         }
     }
 }
+
+/**
+ * Shown over the reader while its first page is still being laid out. It takes no touches,
+ * so the reader's controls and contents stay usable behind it.
+ */
+@Composable
+internal fun ReaderPageLoadingIndicator(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.reader_overlay_opening_book)
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 3.dp,
+            modifier = Modifier
+                .size(36.dp) // touch-target-ok: non-interactive progress indicator
+                .semantics { contentDescription = description }
+        )
+    }
+}
