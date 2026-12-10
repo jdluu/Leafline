@@ -54,6 +54,18 @@
                      MainActivity checks the path before acting on it. -->
                 <data android:scheme="com.jdluu.leafline" />
             </intent-filter>
+            <!-- Open with and Share from other apps. MainActivity imports the book and opens it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/epub+zip" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/epub+zip" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".ReaderActivity"
