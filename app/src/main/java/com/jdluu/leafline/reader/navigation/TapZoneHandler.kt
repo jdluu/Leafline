@@ -113,7 +113,7 @@ class TapZoneHandler(
             android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
             1f
         )
-        return pageTurnIsAnimated(settings.pageTurnAnimation, animatorScale, settings.reduceMotion)
+        return pageTurnIsAnimated(settings.pageTurnAnimation, animatorScale)
     }
 
     fun onReadingPositionChanged(locator: Locator) {

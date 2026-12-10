@@ -665,37 +665,6 @@ internal fun ReaderSettingsSheet(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .toggleable(
-                        value = settings.reduceMotion,
-                        role = Role.Switch,
-                        onValueChange = { reduce ->
-                            onSettingsChange(settings.copy(reduceMotion = reduce))
-                        }
-                    ),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.reader_settings_reduce_motion),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.weight(1f).padding(end = Spacing.sm)
-                )
-                Switch(
-                    checked = settings.reduceMotion,
-                    onCheckedChange = null
-                )
-            }
-            Text(
-                stringResource(R.string.reader_settings_disable_page_turn_animations_and_sheet),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .toggleable(
                         value = settings.previewFootnotes,
                         role = Role.Switch,
                         onValueChange = { preview ->

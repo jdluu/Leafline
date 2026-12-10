@@ -31,7 +31,7 @@ class ReaderFullScreenTest {
     @Before
     fun setUp() {
         ReaderTestHelper.prepareDevice(uiDevice)
-        before = preferences.load(initialReduceMotion = false)
+        before = preferences.load()
         book = ReaderTestHelper.copyAssetToPrivateStorage("test-book.epub", "full-screen-test.epub")
     }
 

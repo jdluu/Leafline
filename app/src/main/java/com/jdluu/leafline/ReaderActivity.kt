@@ -321,12 +321,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             )
         )
 
-        val animatorScale = android.provider.Settings.Global.getFloat(
-            contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-        val savedSettings = readerPreferencesStore.load(initialReduceMotion = animatorScale == 0f)
+        val savedSettings = readerPreferencesStore.load()
         settingsController = ReaderSettingsController(
             initialSettings = savedSettings,
             submitToNavigator = { navigator?.submitPreferences(it.toNavigatorPreferences()) },
