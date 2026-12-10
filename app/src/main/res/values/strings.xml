@@ -642,6 +642,8 @@
     <string name="tap_zone_action_toggle_menu">Toggle menu</string>
     <string name="tap_zone_action_none">None</string>
     <string name="reader_tts_content_unreadable">Leafline can\'t read this part aloud.</string>
+    <string name="reader_tts_no_engine">Your phone\'s text-to-speech didn\'t start. Check that a speech engine is installed and chosen in Android\'s text-to-speech settings.</string>
+    <string name="reader_tts_book_unsupported">This book has no text Leafline can read aloud.</string>
     <string name="reader_tts_start_failed">Read aloud couldn\'t start. Try again.</string>
     <string name="reader_tts_stopped">Read aloud stopped. Try again.</string>
     <string name="reader_tts_voice_installing">The voice is still installing. Try again soon.</string>
