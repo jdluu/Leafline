@@ -1,0 +1,53 @@
+package com.jdluu.leafline.reader.session
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.data.Container
+import org.readium.r2.shared.util.resource.Resource
+import org.readium.r2.shared.util.resource.StringResource
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HeadlessChapterContainerTest {
+
+    private val withHead = Url("OEBPS/c1.xhtml")!!
+    private val headless = Url("OEBPS/c2.xhtml")!!
+    private val image = Url("OEBPS/cover.svg")!!
+
+    private val resources = mapOf(
+        withHead to StringResource("<html><head><title>t</title></head><body>One</body></html>"),
+        headless to StringResource("<html><body>Two</body></html>"),
+        image to StringResource("<svg><body/></svg>")
+    )
+
+    private val inner = object : Container<Resource> {
+        override val entries: Set<Url> = resources.keys
+        override fun get(url: Url): Resource? = resources[url.removeFragment()]
+        override fun close() {}
+    }
+
+    private val container = HeadlessChapterContainer(inner, listOf(withHead, headless))
+
+    private suspend fun text(url: Url) = container[url]!!.read().getOrNull()!!.decodeToString()
+
+    @Test
+    fun aChapterWithAHeadReadsUnchanged() = runTest {
+        assertEquals("<html><head><title>t</title></head><body>One</body></html>", text(withHead))
+    }
+
+    @Test
+    fun aChapterWithoutAHeadGetsOne() = runTest {
+        val url = Url("OEBPS/c2.xhtml#part")!!
+        assertEquals("<html><head></head><body>Two</body></html>", text(url))
+        assertEquals(42L, container[url]!!.length().getOrNull())
+    }
+
+    @Test
+    fun aResourceOutsideTheHtmlReadingOrderIsTheSameObject() {
+        assertSame(resources[image], container[image])
+    }
+}

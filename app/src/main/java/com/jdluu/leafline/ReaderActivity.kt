@@ -130,6 +130,7 @@ import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
+import com.jdluu.leafline.reader.session.HeadlessChapterContainer
 import com.jdluu.leafline.reader.session.MissingChapterContainer
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
@@ -459,10 +460,15 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         asset,
                         allowUserInteraction = true,
                         onCreatePublication = {
-                            container = MissingChapterContainer(
-                                inner = container,
-                                readingOrder = manifest.readingOrder.map { it.url() },
-                                message = missingChapterMessage
+                            container = HeadlessChapterContainer(
+                                inner = MissingChapterContainer(
+                                    inner = container,
+                                    readingOrder = manifest.readingOrder.map { it.url() },
+                                    message = missingChapterMessage
+                                ),
+                                htmlReadingOrder = manifest.readingOrder
+                                    .filter { it.mediaType?.isHtml == true }
+                                    .map { it.url() }
                             )
                         }
                     ).getOrElse {
@@ -473,6 +479,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     if (openedPub.isRestricted) {
                         runCatching { openedPub.close() }
                         throw DrmProtectedEpubException()
+                    }
+                    // A book whose spine lists no pages has nothing to show, and the
+                    // navigator throws on it; older imports did not refuse one.
+                    if (openedPub.readingOrder.isEmpty()) {
+                        runCatching { openedPub.close() }
+                        throw IllegalStateException("Publication has an empty reading order")
                     }
                     book to openedPub
                 }
