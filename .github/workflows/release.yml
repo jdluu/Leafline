@@ -188,9 +188,16 @@ jobs:
             *) echo "FAIL: unexpected tag name: $TAG"; exit 1 ;;
           esac
           previous=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          # Everything before 1.0.0 is a pre-release: the on-device schema is not
+          # yet stable, and GitHub's "Latest" release stays empty until 1.0.0.
+          prerelease=""
+          case "$TAG" in
+            v0.*) prerelease="--prerelease" ;;
+          esac
           # --verify-tag refuses to invent a release for a tag that does not exist.
           gh release create "$TAG" \
             --verify-tag \
+            ${prerelease:+"$prerelease"} \
             --title "Leafline $TAG" \
             --generate-notes \
             ${previous:+--notes-start-tag "$previous"} \

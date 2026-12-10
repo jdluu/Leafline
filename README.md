@@ -65,7 +65,7 @@ Requires **Android 8.0 (API 26) or newer**.
 
 [![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fjdluu%2FLeafline)
 
-Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases).
+Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases). Until 1.0, every release is marked as a pre-release, so turn on "Include prereleases" when you add Leafline to Obtainium.
 
 Leafline is still before 1.0. Updates migrate your existing library, but a future one could require a reinstall, so keep a backup and your original EPUB files.
 
