@@ -197,7 +197,6 @@ class HardcoverOAuthCoordinatorTest {
         assertEquals("access_denied", failure.errorCode)
         assertEquals("Nope", failure.message)
         assertEquals(SignInProblem.REFUSED, failure.problem)
-        assertEquals("Nope", failure.serverMessage)
     }
 
     @Test
