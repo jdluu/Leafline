@@ -617,7 +617,6 @@
     <string name="tts_play">Play</string>
     <string name="tts_previous">Previous</string>
     <string name="tts_stop">Stop</string>
-    <string name="unknown_error">unknown error</string>
     <string name="hardcover_sign_in_try_again">Hardcover didn\'t finish signing you in. Try again.</string>
     <string name="library_top_selected_count">%1$d selected</string>
     <string name="reader_overlay_back_to_source">Back to %1$s</string>
