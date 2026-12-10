@@ -6,12 +6,9 @@ import androidx.compose.ui.res.stringResource
 import com.jdluu.leafline.sync.ReadingPace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -197,6 +194,11 @@ internal fun ReaderOverlay(
     }
 
     val reduceMotion = rememberReduceMotion()
+    // The bars stay composed while hidden. Holding their position still until they show again
+    // keeps page turns from recomposing controls nobody can see.
+    val barLocatorJson = remember(toolbarVisible, if (toolbarVisible) currentLocatorJson else null) {
+        currentLocatorJson
+    }
     var sleepTimerSheetVisible by rememberSaveable { mutableStateOf(false) }
     var selectedNavigationTab by rememberSaveable { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
@@ -268,22 +270,10 @@ internal fun ReaderOverlay(
                 )
             }
 
-            AnimatedVisibility(
+            KeptComposedSlide(
                 visible = toolbarVisible,
-                enter = leaflineEnterTransition(
-                    reduceMotion,
-                    slideInVertically(
-                        initialOffsetY = { -it },
-                        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(durationMillis = 200))
-                ),
-                exit = leaflineExitTransition(
-                    reduceMotion,
-                    slideOutVertically(
-                        targetOffsetY = { -it },
-                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-                    ) + fadeOut(animationSpec = tween(durationMillis = 150))
-                ),
+                fromTop = true,
+                reduceMotion = reduceMotion,
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
@@ -303,7 +293,7 @@ internal fun ReaderOverlay(
                             title = title,
                             bookmarks = bookmarks,
                             bookmarkActionsEnabled = bookmarkActionsEnabled,
-                            currentLocatorJson = currentLocatorJson,
+                            currentLocatorJson = barLocatorJson,
                             onBack = onBack,
                             onOpenToc = {
                                 selectedNavigationTab = ReaderNavigationTab.CONTENTS
@@ -439,28 +429,16 @@ internal fun ReaderOverlay(
                 )
             }
 
-            AnimatedVisibility(
+            KeptComposedSlide(
                 visible = toolbarVisible,
-                enter = leaflineEnterTransition(
-                    reduceMotion,
-                    slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(durationMillis = 200))
-                ),
-                exit = leaflineExitTransition(
-                    reduceMotion,
-                    slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-                    ) + fadeOut(animationSpec = tween(durationMillis = 150))
-                ),
+                fromTop = false,
+                reduceMotion = reduceMotion,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
             ) {
                 ReaderBottomBar(
-                    currentLocatorJson = currentLocatorJson,
+                    currentLocatorJson = barLocatorJson,
                     readingPace = bookReadingPace,
                     currentChapterTitle = currentChapterTitle,
                     rightToLeft = bookIsRightToLeft,
