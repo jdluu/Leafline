@@ -148,7 +148,7 @@ class LibraryBackupManager(
         val preferences = buildPreferencesBackup()
 
         LibraryBackup(
-            version = 4,
+            version = BACKUP_FORMAT_VERSION,
             exportedAt = System.currentTimeMillis(),
             appVersion = appVersion,
             books = books,

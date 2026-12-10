@@ -164,11 +164,11 @@ class NotesExporter(
     }
 
     fun shareSingle(context: Context, result: SingleExportResult) {
-        shareText(context, result.filename, result.mimeType, result.content, "Export notes")
+        shareText(context, result.filename, result.mimeType, result.content, context.getString(R.string.library_top_export_notes))
     }
 
     fun shareBatch(context: Context, result: BatchExportResult) {
-        val title = "Export library notes"
+        val title = context.getString(R.string.notes_export_export_library_notes)
         if (result.textPayload != null) {
             shareText(context, result.filename, result.mimeType, result.textPayload, title)
         } else if (result.binaryPayload != null) {

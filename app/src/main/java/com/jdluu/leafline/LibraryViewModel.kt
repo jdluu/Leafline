@@ -10,6 +10,7 @@ import com.jdluu.leafline.library.ContinueReadingShelf
 import com.jdluu.leafline.library.LibraryImportReconciler
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.LibrarySearch
 import com.jdluu.leafline.library.LibrarySort
 import com.jdluu.leafline.library.LibraryLayout
 import com.jdluu.leafline.library.LibraryLayoutStore
@@ -119,7 +120,9 @@ class LibraryViewModel(
     private val searchedBooks: Flow<List<LibraryBook>> = _query
         .debounce { query -> if (query.isBlank()) 0L else 200L }
         .flatMapLatest { query ->
-            if (query.isBlank()) sharedAllBooks else repository.searchBooks(query.trim())
+            // Matched here rather than in SQL, whose LIKE folds only ASCII case and no accents.
+            if (query.isBlank()) sharedAllBooks
+            else sharedAllBooks.map { books -> books.filter { LibrarySearch.matches(it, query) } }
         }
 
     /** Collections available in the library. */

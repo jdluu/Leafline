@@ -469,8 +469,14 @@ class AccessibilitySemanticsTest {
                 assertTrue("$bounds is under 48dp", bounds.height() >= minimum && bounds.width() >= minimum)
             }
 
-            remove.click()
-            assertTrue(uiDevice.wait(Until.gone(By.text("lantern")), 5000L))
+            // The sheet may still be sliding up when the button first appears, and a tap
+            // on a moving target can miss. Let it settle, then find the button again.
+            uiDevice.waitForIdle()
+            checkNotNull(uiDevice.findObject(By.desc("Remove lantern from history"))).click()
+            assertTrue(
+                "Removing a recent search should drop it from the list. Dump:\n${dumpActiveWindow()}",
+                uiDevice.wait(Until.gone(By.text("lantern")), 5000L)
+            )
             uiDevice.findObject(By.text("chapter")).click()
             assertTrue(
                 "Choosing a recent search should search for it. Dump:\n${dumpActiveWindow()}",
