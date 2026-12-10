@@ -52,9 +52,18 @@ class OpdsErrorMessageTest {
     }
 
     @Test
-    fun `an auth error names a recovery the app can actually offer`() {
+    fun `an auth error sends the reader to edit the catalog, not add it again`() {
         val message = opdsHttpErrorMessage(401, "")
-        assertTrue(message.contains("Add it again with your username and password"))
+        assertTrue(message.contains("Edit the catalog to add your username and password"))
+        assertFalse(message.contains("Add it again"))
+    }
+
+    @Test
+    fun `a rejected sign-in says so instead of asking for one`() {
+        val message = opdsHttpErrorMessage(401, "", signedIn = true)
+        assertTrue(message.contains("didn't accept your sign-in"))
+        assertFalse(message.contains("needs a sign-in"))
+        assertTrue(message.endsWith("(HTTP 401)"))
     }
 
     @Test

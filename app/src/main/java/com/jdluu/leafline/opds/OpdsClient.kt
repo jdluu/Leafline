@@ -19,11 +19,14 @@ import kotlin.coroutines.coroutineContext
 internal fun opdsHttpErrorMessage(
     code: Int,
     serverMessage: String,
-    action: String? = null
+    action: String? = null,
+    signedIn: Boolean = false
 ): String {
     val detail = when {
+        (code == 401 || code == 403) && signedIn ->
+            "The catalog didn't accept your sign-in. Edit the catalog to check it."
         code == 401 || code == 403 ->
-            "This catalog needs a sign-in. Add it again with your username and password."
+            "This catalog needs a sign-in. Edit the catalog to add your username and password."
         code == 404 -> "Catalog not found. The feed address may have moved."
         code in 500..599 -> "The catalog server had a problem. Try again later."
         serverMessage.isNotBlank() -> serverMessage
@@ -103,7 +106,7 @@ open class OpdsClient(
             val request = builder.build()
             okHttpClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message))
+                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message, signedIn = !authHeader.isNullOrBlank()))
                 }
                 val body = response.body ?: throw IllegalStateException("Empty response body from $url")
                 val bytes = body.byteStream().use { readAtMost(it, MAX_FEED_BYTES) }
@@ -188,7 +191,7 @@ open class OpdsClient(
 
             okHttpClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message, "download failed"))
+                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message, "download failed", signedIn = !authHeader.isNullOrBlank()))
                 }
 
                 val body = response.body ?: throw IllegalStateException("Download body was empty")
