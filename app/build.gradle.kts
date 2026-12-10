@@ -118,6 +118,8 @@ android {
         buildConfig = true
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    // Readium bundles a player for Divina comics; Leafline opens only EPUB, so it never runs.
+    androidResources { ignoreAssetsPatterns += "<dir>divina" }
     // Robolectric tests read the app's strings, so messages are checked as the reader sees them.
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
