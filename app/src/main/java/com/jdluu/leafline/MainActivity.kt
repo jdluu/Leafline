@@ -71,12 +71,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jdluu.leafline.di.appContainer
-import com.jdluu.leafline.hardcover.HardcoverBookPreference
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverOAuthException
-import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
 import com.jdluu.leafline.library.BookArtifactCleanup
-import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ImportProgress
 import com.jdluu.leafline.library.ImportProblemsDialog
@@ -98,7 +95,6 @@ import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
 import com.jdluu.leafline.settings.hardcoverFailureText
 import com.jdluu.leafline.settings.hardcoverSignInProblemText
-import com.jdluu.leafline.settings.HardcoverTrackingPrompt
 import com.jdluu.leafline.settings.SettingsTab
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.LeaflineTheme
@@ -321,8 +317,6 @@ fun LeaflineApp(activity: MainActivity) {
 
     // A book the reader has not yet decided about, held by id while the prompt is open so
     // a rotation keeps the question on screen.
-    var pendingTrackingBookId by rememberSaveable { mutableStateOf<String?>(null) }
-    val pendingTrackingBook = libraryBooks.firstOrNull { it.stableId == pendingTrackingBookId }
 
     val addLibraryFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -353,36 +347,11 @@ fun LeaflineApp(activity: MainActivity) {
             activity.overridePendingTransition(if (reduceMotion) 0 else android.R.anim.fade_in, 0)
         }
 
-        /**
-         * Opens a book, asking first when Hardcover is on and the reader has chosen to be
-         * asked about this one. Any failure to read the setting opens the book rather than
-         * blocking reading behind a question about a background feature.
-         */
-        val openReaderOrAsk: (LibraryBook) -> Unit = { book ->
-            val shouldAsk = runCatching {
-                // The in-memory config restored at startup, not load(): load() reads
-                // preferences and decrypts through the Keystore on the main thread on
-                // every tap. Before the restore finishes this reads as off, which opens
-                // the book, the same outcome as any other failure here.
-                HardcoverConfigStore.config?.enabled == true &&
-                    activity.appContainer.hardcoverTracking.decide(
-                        book.stableId,
-                        BookIdentity.publicationOf(book.stableId)
-                    ) == HardcoverTrackingDecision.Ask
-            }.getOrDefault(false)
-
-            if (shouldAsk) {
-                pendingTrackingBookId = book.stableId
-            } else {
-                launchReader(book)
-            }
-        }
-
         // A book another app handed over opens once it is in the library, the same way a
-        // tap on its cover would, including the Hardcover question when that applies.
+        // tap on its cover would.
         LaunchedEffect(activity) {
             importRunner.toOpen.collect { fileHash ->
-                activity.appContainer.libraryRepository.getBookByFileHash(fileHash)?.let(openReaderOrAsk)
+                activity.appContainer.libraryRepository.getBookByFileHash(fileHash)?.let(launchReader)
             }
         }
 
@@ -455,14 +424,14 @@ fun LeaflineApp(activity: MainActivity) {
                                 pendingReplaceFolderUri = uri
                                 addLibraryFolderLauncher.launch(null)
                             },
-                            onOpenBook = openReaderOrAsk
+                            onOpenBook = launchReader
                         )
                         LeaflineTab.Explore -> OpdsScreen(
                             viewModel = opdsViewModel,
                             gridState = opdsGridState,
                             searchActive = opdsSearchActive,
                             onSearchActiveChange = { opdsSearchActive = it },
-                            onOpenBook = openReaderOrAsk
+                            onOpenBook = launchReader
                         )
                         LeaflineTab.Settings -> SettingsTab(
                             appearance = appearance,
@@ -479,29 +448,6 @@ fun LeaflineApp(activity: MainActivity) {
 
                     importProblems.firstOrNull()?.let { report ->
                         ImportProblemsDialog(report = report, onDismiss = importRunner::dismissProblem)
-                    }
-
-                    pendingTrackingBook?.let { book ->
-                        HardcoverTrackingPrompt(
-                            onAnswer = { tracked ->
-                                activity.appContainer.hardcoverTracking.remember(
-                                    book.stableId,
-                                    if (tracked) {
-                                        HardcoverBookPreference.TRACK
-                                    } else {
-                                        HardcoverBookPreference.IGNORE
-                                    }
-                                )
-                                pendingTrackingBookId = null
-                                launchReader(book)
-                            },
-                            onDismiss = {
-                                // Dismissing is not an answer: nothing is remembered and
-                                // the book opens, so the question can be asked again.
-                                pendingTrackingBookId = null
-                                launchReader(book)
-                            }
-                        )
                     }
                 }
             }

@@ -38,9 +38,16 @@ class HardcoverConfigStorageTest {
 
     private fun storage() = HardcoverConfigStorage(prefs, FakeCipher())
 
+    private fun connected(token: String, userId: Int? = 42, enabled: Boolean = true) =
+        HardcoverConfig.oauth(
+            HardcoverTokens(accessToken = token, refreshToken = "refresh-1", expiresAtEpochMillis = 1_000L),
+            userId = userId,
+            enabled = enabled
+        )
+
     @Test
     fun `a token is never written in plaintext`() {
-        storage().save(HardcoverConfig.apiToken("hc_live_token_123", userId = 42, enabled = true))
+        storage().save(connected("hc_live_token_123"))
 
         assertFalse("token reached disk: ${raw()}", raw().contains("hc_live_token_123"))
         assertTrue("token did not go through the cipher", raw().contains("enc:v1:"))
@@ -48,7 +55,7 @@ class HardcoverConfigStorageTest {
 
     @Test
     fun `a saved token round-trips with its settings`() {
-        storage().save(HardcoverConfig.apiToken("hc_live_token_123", userId = 42, enabled = true))
+        storage().save(connected("hc_live_token_123"))
 
         val loaded = storage().load()!!
         assertEquals("hc_live_token_123", loaded.token)
@@ -152,7 +159,11 @@ class HardcoverConfigStorageTest {
 
     @Test
     fun `a legacy plaintext token still loads and is re-encrypted on save`() {
-        prefs.edit().putString("token", "legacy_token").putBoolean("enabled", true).commit()
+        prefs.edit()
+            .putString("token", "legacy_token")
+            .putString("auth_method", "OAUTH")
+            .putBoolean("enabled", true)
+            .commit()
 
         val storage = storage()
         assertEquals("legacy_token", storage.load()!!.token)
@@ -175,7 +186,7 @@ class HardcoverConfigStorageTest {
         }
 
         val legacyStorage = HardcoverConfigStorage(prefs, legacyCipher)
-        legacyStorage.save(HardcoverConfig.apiToken("hc_migrated", userId = 9, enabled = true))
+        legacyStorage.save(connected("hc_migrated", userId = 9))
 
         val migratedStorage = HardcoverConfigStorage(
             prefs,
@@ -187,5 +198,26 @@ class HardcoverConfigStorageTest {
         migratedStorage.save(loaded)
         val primaryOnlyStorage = HardcoverConfigStorage(prefs, newCipher)
         assertEquals("hc_migrated", primaryOnlyStorage.load()!!.token)
+    }
+
+    @Test
+    fun `a pasted token from an earlier version asks the reader to sign in again`() {
+        listOf("API_TOKEN", null).forEach { method ->
+            prefs.edit().clear()
+                .putString("token", "hc_pasted")
+                .putBoolean("enabled", true)
+                .putInt("user_id", 7)
+                .also { if (method != null) it.putString("auth_method", method) }
+                .commit()
+
+            val loaded = storage().load()!!
+            assertTrue("method $method", loaded.needsReauthorization)
+            assertFalse("method $method must not keep sending", loaded.enabled)
+            assertNull(loaded.userId)
+
+            val reloaded = storage().load()!!
+            assertTrue("the change is saved, method $method", reloaded.needsReauthorization)
+            assertFalse("the pasted token is gone from disk: ${raw()}", raw().contains("hc_pasted"))
+        }
     }
 }

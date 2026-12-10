@@ -9,9 +9,6 @@ enum class HardcoverAuthMethod {
     /** Nothing connected. */
     NONE,
 
-    /** A personal API token the reader pasted; no refresh, no expiry. */
-    API_TOKEN,
-
     /** OAuth: an access token with an expiry and usually a refresh token. */
     OAUTH
 }
@@ -23,8 +20,8 @@ enum class HardcoverAuthMethod {
  * false. [userId] is cached from the token check so a push does not spend one
  * request per book just to ask who the user is.
  *
- * [token] is always the current access token, whichever way the account was
- * connected. [refreshToken] and [accessExpiresAtEpochMillis] exist only for OAuth.
+ * [token] is the current OAuth access token; blank once the reader has to sign in
+ * again.
  */
 data class HardcoverConfig(
     val token: String = "",
@@ -41,14 +38,6 @@ data class HardcoverConfig(
             token.isBlank()
 
     companion object {
-        /** A pasted token: never expires, nothing to refresh. */
-        fun apiToken(token: String, userId: Int? = null, enabled: Boolean = false) = HardcoverConfig(
-            token = token,
-            enabled = enabled,
-            userId = userId,
-            authMethod = HardcoverAuthMethod.API_TOKEN
-        )
-
         /** An OAuth connection. */
         fun oauth(tokens: HardcoverTokens, userId: Int? = null, enabled: Boolean = false) =
             HardcoverConfig(

@@ -259,7 +259,20 @@ class AppContainer(private val context: Context) {
 
     val hardcoverConfigStore: HardcoverConfigPersistence by lazy {
         HardcoverConfigStorage(context).also { storage ->
-            runCatching { HardcoverConfigStore.config = storage.load() }
+            runCatching {
+                HardcoverConfigStore.config = storage.load()?.let { loaded ->
+                    // Only a connected reader can have a leftover tracking mode, so
+                    // nobody else opens that preference file.
+                    val tracking = HardcoverTrackingStorage(context)
+                    val migrated = if (tracking.legacyModeWasOff() && loaded.enabled) {
+                        loaded.copy(enabled = false).also(storage::save)
+                    } else {
+                        loaded
+                    }
+                    tracking.clearLegacyMode()
+                    migrated
+                }
+            }
         }
     }
 
@@ -286,7 +299,7 @@ class AppContainer(private val context: Context) {
     }
 
     /**
-     * Which books may be sent: the mode plus the reader's per-book answers. Kept
+     * Which books may be sent: the reader's per-book answers. Kept
      * separate from the connection so declining one book never disturbs the account.
      */
     val hardcoverTracking: HardcoverTrackingResolver by lazy {

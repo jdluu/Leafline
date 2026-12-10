@@ -43,7 +43,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 All of these are off until you set them up.
 
 - Browse and download from OPDS 1.x and 2.0 catalogs you add, such as Calibre-Web or Kavita.
-- Send reading progress to Hardcover, matched by ISBN.
+- Sign in to Hardcover to send reading progress, matched by ISBN. Any book can be kept out from its details.
 - Sync your position with KOReader and other Leafline installs through a KOReader sync server.
 
 ## Known problems

@@ -4,11 +4,10 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /**
- * Remembers the tracking mode and the reader's answers per book.
+ * Remembers the reader's answers per book.
  *
  * Per-book answers live here rather than in the library database on purpose: a Room
- * column would mean a schema migration for what is a small, disposable map of
- * decisions, and losing one only costs a single prompt.
+ * column would mean a schema migration for what is a small map of exceptions.
  *
  * Keys are book stable ids, which is the same identity the rest of the app uses.
  */
@@ -20,14 +19,15 @@ class HardcoverTrackingStorage internal constructor(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     )
 
-    override fun mode(): HardcoverTrackingMode {
-        val stored = prefs.getString(KEY_MODE, null)
-            ?: return DEFAULT_MODE
-        return runCatching { HardcoverTrackingMode.valueOf(stored) }.getOrDefault(DEFAULT_MODE)
-    }
+    /**
+     * True when an earlier version stored the "Off" tracking mode, which meant
+     * "stay connected, send nothing". The caller turns the integration's switch off
+     * instead, then calls [clearLegacyMode], so removing the mode never starts sending.
+     */
+    fun legacyModeWasOff(): Boolean = prefs.getString(KEY_LEGACY_MODE, null) == LEGACY_MODE_OFF
 
-    override fun setMode(mode: HardcoverTrackingMode) {
-        prefs.edit().putString(KEY_MODE, mode.name).apply()
+    fun clearLegacyMode() {
+        if (prefs.contains(KEY_LEGACY_MODE)) prefs.edit().remove(KEY_LEGACY_MODE).apply()
     }
 
     override fun preferenceFor(stableId: String): HardcoverBookPreference? {
@@ -40,23 +40,15 @@ class HardcoverTrackingStorage internal constructor(
     }
 
     companion object {
-        /**
-         * Tracking every matchable book is the sane default: turning sync on is
-         * already the consent, and asking about each book would be a second question
-         * the reader has effectively answered.
-         */
-        val DEFAULT_MODE = HardcoverTrackingMode.ALL_BOOKS
-
         private const val PREFS_NAME = "leafline_hardcover_tracking"
-        private const val KEY_MODE = "mode"
+        private const val KEY_LEGACY_MODE = "mode"
+        private const val LEGACY_MODE_OFF = "OFF"
         private const val KEY_PREFIX = "book:"
     }
 }
 
 /** Seam, kept Android-free at the call sites that only need the rules. */
 interface HardcoverTrackingStore {
-    fun mode(): HardcoverTrackingMode
-    fun setMode(mode: HardcoverTrackingMode)
     fun preferenceFor(stableId: String): HardcoverBookPreference?
     fun setPreference(stableId: String, preference: HardcoverBookPreference)
 }
