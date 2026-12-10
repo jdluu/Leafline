@@ -390,17 +390,17 @@ class AccessibilitySemanticsTest {
             uiDevice.findObject(By.desc("Right zone: Next page"))
         )
 
-        // 3. Scroll down further to reach Reduce motion
-        var reduceMotionRow: UiObject2? = null
+        // 3. Scroll down further to reach the footnote preview switch
+        var footnoteRow: UiObject2? = null
         for (i in 0 until 10) {
-            reduceMotionRow = uiDevice.findObject(By.text("Reduce motion"))
-            if (reduceMotionRow != null) break
+            footnoteRow = uiDevice.findObject(By.text("Preview footnotes & notes"))
+            if (footnoteRow != null) break
             scrollSheetDownSmall()
         }
 
-        checkNotNull(reduceMotionRow) { "Reduce motion row should exist. Dump:\n${dumpActiveWindow()}" }
-        val switchContainer = reduceMotionRow.parent ?: reduceMotionRow
-        assertTrue("Reduce motion switch should be checkable", switchContainer.isCheckable)
+        checkNotNull(footnoteRow) { "Footnote preview row should exist. Dump:\n${dumpActiveWindow()}" }
+        val switchContainer = footnoteRow.parent ?: footnoteRow
+        assertTrue("Footnote preview switch should be checkable", switchContainer.isCheckable)
     }
 
     @Test

@@ -19,10 +19,9 @@ class MotionTest {
     }
 
     @Test
-    fun resolveReduceMotion_positiveScale_returnsFalseUnlessExplicit() {
+    fun resolveReduceMotion_positiveScale_returnsFalse() {
         assertFalse(resolveReduceMotion(animatorDurationScale = 1f))
         assertFalse(resolveReduceMotion(animatorDurationScale = 0.5f))
-        assertTrue(resolveReduceMotion(animatorDurationScale = 1f, explicitReduceMotion = true))
     }
 
     @Test

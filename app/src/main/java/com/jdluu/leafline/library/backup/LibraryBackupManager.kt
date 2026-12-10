@@ -189,7 +189,6 @@ class LibraryBackupManager(
                 tapZoneRight = settings.tapZoneConfig.rightZone.name,
                 pageTurnAnimation = settings.pageTurnAnimation.name,
                 brightness = settings.brightness,
-                reduceMotion = settings.reduceMotion,
                 previewFootnotes = settings.previewFootnotes,
                 keepScreenOn = settings.keepScreenOn,
                 orientation = settings.orientation.name,
@@ -552,10 +551,8 @@ class LibraryBackupManager(
             epub = normalizedEpub,
             theme = restoredTheme,
             tapZoneConfig = tapZones,
-            pageTurnAnimation = backup.pageTurnAnimation?.let { enumOrNull<PageTurnAnimation>(it) }
-                ?: fallback.pageTurnAnimation,
+            pageTurnAnimation = restoredPageTurnAnimation(backup, fallback.pageTurnAnimation),
             brightness = (backup.brightness ?: fallback.brightness)?.let(::clampBrightness),
-            reduceMotion = backup.reduceMotion ?: fallback.reduceMotion,
             previewFootnotes = backup.previewFootnotes ?: fallback.previewFootnotes,
             keepScreenOn = backup.keepScreenOn ?: fallback.keepScreenOn,
             orientation = backup.orientation?.let { enumOrNull<ReaderOrientation>(it) }
@@ -578,4 +575,18 @@ class LibraryBackupManager(
         val backup = LibraryBackupSerializer.deserialize(json)
         restoreBackup(backup)
     }
+}
+
+/**
+ * The page turn a backup restores. Backups from versions with the old "Reduce motion"
+ * switch keep its effect, which was only ever to make page turns instant.
+ */
+internal fun restoredPageTurnAnimation(
+    backup: ReaderPreferencesBackup,
+    fallback: PageTurnAnimation
+): PageTurnAnimation = when {
+    backup.reduceMotion == true -> PageTurnAnimation.NONE
+    else -> backup.pageTurnAnimation
+        ?.let { name -> PageTurnAnimation.entries.firstOrNull { it.name == name } }
+        ?: fallback
 }

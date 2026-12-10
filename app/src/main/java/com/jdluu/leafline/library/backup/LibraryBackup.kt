@@ -94,6 +94,7 @@ data class ReaderPreferencesBackup(
     val tapZoneRight: String? = null,
     val pageTurnAnimation: String? = null,
     val brightness: Float? = null,
+    /** Only read from older backups: a true value restores as instant page turns. */
     val reduceMotion: Boolean? = null,
     val previewFootnotes: Boolean? = null,
     val keepScreenOn: Boolean? = null,

@@ -439,7 +439,6 @@
     <string name="reader_settings_decrease_line_height">Decrease line height</string>
     <string name="reader_settings_decrease_page_margins">Decrease page margins</string>
     <string name="reader_settings_decrease_text_size">Decrease text size</string>
-    <string name="reader_settings_disable_page_turn_animations_and_sheet">Disable page-turn animations and sheet transitions</string>
     <string name="reader_settings_display_a_popup_preview_when_tapping">Display a popup preview when tapping footnotes instead of jumping to the end of the chapter</string>
     <string name="reader_settings_e_ink">E-Ink</string>
     <string name="reader_settings_font">Font</string>
@@ -466,7 +465,6 @@
     <string name="reader_settings_presets">Presets</string>
     <string name="reader_settings_prevent_screen_from_timing_out_while">Prevent screen from timing out while reading</string>
     <string name="reader_settings_preview_footnotes_notes">Preview footnotes &amp; notes</string>
-    <string name="reader_settings_reduce_motion">Reduce motion</string>
     <string name="reader_settings_right_zone">Right zone</string>
     <string name="reader_settings_screen_orientation">Screen orientation</string>
     <string name="reader_settings_fixed_layout_note">This book has a fixed layout. Its pages keep the publisher\'s fonts, spacing, and margins, so only the theme around the page and the brightness change here.</string>
