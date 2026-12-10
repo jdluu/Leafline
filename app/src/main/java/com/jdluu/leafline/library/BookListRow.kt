@@ -51,6 +51,7 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
+import com.jdluu.leafline.theme.withTitleHyphens
 import kotlin.math.roundToInt
 
 /**
@@ -126,7 +127,7 @@ fun BookListRow(
             ) {
                 Text(
                     text = book.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.withTitleHyphens(),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
