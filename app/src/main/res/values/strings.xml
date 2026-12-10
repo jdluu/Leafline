@@ -205,7 +205,7 @@
     <string name="library_order">Order</string>
     <string name="library_permission_lost_reselect_to_restore">Leafline can\'t open this folder. Reselect it.</string>
     <string name="library_remove">Remove %1$s</string>
-    <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
+    <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? Its highlights, notes, and bookmarks are deleted with it, and this can\'t be undone.</string>
     <string name="library_rename">Rename %1$s</string>
     <string name="library_rename_collection">Rename collection</string>
     <string name="library_rescan">Rescan</string>
