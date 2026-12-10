@@ -225,8 +225,8 @@ class ReaderTtsControllerTest {
             assertEquals(ReaderTtsState.ERROR, awaitItem())
         }
         assertEquals(listOf("play"), harness.calls)
-        assertEquals(listOf("Failed to start text-to-speech"), harness.errorNotifications)
-        assertEquals("Failed to start text-to-speech", harness.controller.lastErrorMessage.value)
+        assertEquals(listOf("Read aloud couldn't start. Try again."), harness.errorNotifications)
+        assertEquals("Read aloud couldn't start. Try again.", harness.controller.lastErrorMessage.value)
     }
 
     @Test
@@ -242,7 +242,7 @@ class ReaderTtsControllerTest {
             assertEquals(ReaderTtsState.ERROR, awaitItem())
         }
         assertEquals(listOf("play"), harness.calls)
-        assertEquals(listOf("Failed to start text-to-speech"), harness.errorNotifications)
+        assertEquals(listOf("Read aloud couldn't start. Try again."), harness.errorNotifications)
     }
 
     @Test

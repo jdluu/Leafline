@@ -78,7 +78,9 @@ class ReaderTtsController(
     private val onSetRate: (Float) -> Unit = {},
     private val onSkipPrevious: () -> Unit = {},
     private val onSkipNext: () -> Unit = {},
-    private val onError: (String?) -> Unit = {}
+    private val onError: (String?) -> Unit = {},
+    /** What the reader sees when playback won't start; the activity passes the string resource. */
+    private val startFailedMessage: String = "Read aloud couldn't start. Try again."
 ) {
     constructor(
         adapter: TtsPlayerAdapter,
@@ -143,7 +145,7 @@ class ReaderTtsController(
                     _lastErrorMessage.value = null
                     _state.value = ReaderTtsState.PLAYING
                 } else {
-                    val message = "Failed to start text-to-speech"
+                    val message = startFailedMessage
                     _lastErrorMessage.value = message
                     _state.value = ReaderTtsState.ERROR
                     onError(message)
