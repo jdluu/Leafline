@@ -15,45 +15,36 @@ Leafline only connects to catalogs and sync services you set up yourself.
 
 ### Reading
 
-- EPUB 2 and 3, as pages or as a continuous scroll, with right-to-left and vertical Japanese text.
-- Fixed-layout books, such as picture books and comics, keep the publisher's pages. Their settings offer only the theme, brightness, and page turning.
-- Type size, line height, margins, columns, and hyphenation. OpenDyslexic, Accessible DfA, and iA Writer Duospace are available, or you can import a font file.
-- Give one book its own font, size, spacing, and layout with This book only. Every other book keeps your usual settings.
-- Light, Sepia, Dark, and E-Ink pages, or Auto to follow the app's theme.
-- Read full screen, without the status and navigation bars, if you turn it on.
-- Turn pages with edge taps, volume keys, a keyboard, or a gamepad. You choose what each tap zone does. In right-to-left books, the left edge and the left arrow turn forward.
-- Footnotes open in a preview. After you follow a link, a Return button takes you back.
-- Read aloud through your phone's text-to-speech engine, with sentence skipping, lock-screen controls, and a sleep timer.
+- EPUB 2 and 3 as pages or a continuous scroll, including right-to-left and vertical Japanese text. Fixed-layout books, such as comics, keep the publisher's pages.
+- Type size, line height, margins, columns, and hyphenation, for every book or just one. OpenDyslexic, Accessible DfA, and iA Writer Duospace are built in, or import your own font.
+- Light, Sepia, Dark, E-Ink, or Auto themes, and an optional full-screen mode.
+- Turn pages with taps, volume keys, a keyboard, or a gamepad, and choose what each tap zone does.
+- Footnote previews, and a Return button after you follow a link.
+- Read aloud with your phone's text-to-speech, with lock-screen controls and a sleep timer.
 
 ### Notes and search
 
-- Bookmarks, plus highlights in five colors with notes. Filter highlights by color.
-- Search the whole book or the current chapter, with match-case and whole-word options.
-- Look up a word in a dictionary app you have installed. If there isn't one, Leafline can open a web search.
+- Bookmarks, and highlights in five colors with notes.
+- Search the book or the current chapter, with match-case and whole-word options.
+- Look up words in a dictionary app or on the web.
 - Export notes as Markdown, an Obsidian vault, Readwise CSV, Anki TSV, JSON, or plain text.
 
 ### Library
 
-- Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later. A rescan names any file it couldn't add and says why.
-- Organize with collections, ratings, reading status, and series. Batch actions work on several books at once.
-- Search the library by title, author, or series. Case and accents don't matter, so "mystere" finds "Mystère".
-- Importing the same book again updates the existing entry.
-- A book with no title in its file is named after the file, or after its catalog entry when you download it.
-- A damaged book still opens where it can. A chapter missing from the file shows a short note in its place, and a book that can't be opened at all says why.
-- Books locked with DRM, such as Adobe-protected store purchases, can't be opened. Leafline says so when you import one.
-- A Continue reading home screen widget shows the book you read last and opens it where you stopped.
-- Reading time and books finished over the last week, month, year, or all time, plus an estimate of the time left in a book.
-- Back up notes, positions, ratings, collections, and settings to a JSON file. The file doesn't contain the books, so import those before you restore. Passwords and tokens are never in it, and a catalog with a key in its address is left out. A backup from a newer version of Leafline is refused, and nothing changes, until you update.
-- Android's own backup and phone-to-phone transfer don't copy Leafline. To move to a new phone, make a backup file, then import your books and restore it there.
+- Import files one at a time, several at once, or a whole folder, which you can rescan later.
+- Collections, ratings, reading status, series, and batch actions.
+- Search by title, author, or series, ignoring case and accents.
+- A Continue reading widget, and reading stats with an estimate of the time left in a book.
+- Back up notes, positions, ratings, collections, and settings to a JSON file. Books, passwords, and tokens aren't included, and Android's own backup doesn't copy Leafline.
+- Books with DRM, such as Adobe-protected store purchases, can't be opened.
 
 ### Catalogs and sync
 
-All of this is off until you set it up.
+All of these are off until you set them up.
 
-- Browse and download from OPDS 1.x and 2.0 catalogs that you add, such as Calibre-Web or Kavita. None are built in.
-- Edit a saved catalog's name, address, or sign-in. If you move a catalog to a different server, its saved password or token is dropped rather than sent to the new server.
-- Send reading progress to Hardcover, using sign-in or an API token. Books are matched by ISBN. Once connected, it sends every matched book unless you choose "Ask each book".
-- Sync your position with KOReader and other Leafline installs through a KOReader sync server. KOReader opens at the start of the chapter, and Leafline goes by percentage.
+- Browse and download from OPDS 1.x and 2.0 catalogs you add, such as Calibre-Web or Kavita.
+- Send reading progress to Hardcover, matched by ISBN.
+- Sync your position with KOReader and other Leafline installs through a KOReader sync server.
 
 ## Known problems
 
@@ -65,9 +56,9 @@ Requires **Android 8.0 (API 26) or newer**.
 
 [![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fjdluu%2FLeafline)
 
-Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases). Until 1.0, every release is marked as a pre-release, so turn on "Include prereleases" when you add Leafline to Obtainium.
+Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates (turn on "Include prereleases" until 1.0), or download an APK from [Releases](https://github.com/jdluu/Leafline/releases).
 
-Leafline is still before 1.0. Updates migrate your existing library, but a future one could require a reinstall, so keep a backup and your original EPUB files.
+Updates migrate your library, but before 1.0 one could require a reinstall, so keep a backup and your original EPUB files.
 
 ## Build
 
