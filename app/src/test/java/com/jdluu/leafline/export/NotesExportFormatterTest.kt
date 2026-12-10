@@ -320,4 +320,35 @@ class NotesExportFormatterTest {
         val escaped = NotesExportFormatter.escapeHtml("<b>\"Test\" & 'Quote'</b>\tTab")
         assertEquals("&lt;b&gt;&quot;Test&quot; &amp; 'Quote'&lt;/b&gt;    Tab", escaped)
     }
+
+    @Test
+    fun vaultNoteNamesHoldNoObsidianLinkSyntax() {
+        val book = bookExportData.copy(book = sampleBook.copy(title = "C# in [Depth] ^2", authors = emptyList()))
+
+        val names = mutableListOf<String>()
+        var index = ""
+        ZipInputStream(ByteArrayInputStream(NotesExportFormatter.buildVaultZip(listOf(book)))).use { zis ->
+            generateSequence { zis.nextEntry }.forEach { entry ->
+                names += entry.name
+                if (entry.name == "Index.md") index = zis.bufferedReader(Charsets.UTF_8).readText()
+            }
+        }
+
+        assertEquals(listOf("C_ in _Depth_ _2.md", "Index.md"), names)
+        assertTrue(index.contains("[[C_ in _Depth_ _2]]"))
+    }
+
+    @Test
+    fun fileNamesDropLineBreaksAndNeverEndInADotOrSpace() {
+        assertEquals("Part one Part two", NotesExportFormatter.sanitizeFileName("Part one\nPart two"))
+        assertEquals("Untitled", NotesExportFormatter.sanitizeFileName("..."))
+        val long = "a".repeat(98) + ". b"
+        assertEquals("a".repeat(98), NotesExportFormatter.sanitizeFileName(long))
+    }
+
+    @Test
+    fun aCutNameKeepsEmojiWhole() {
+        val name = NotesExportFormatter.sanitizeFileName("a".repeat(99) + "\uD83D\uDCDA")
+        assertEquals("a".repeat(99), name)
+    }
 }
