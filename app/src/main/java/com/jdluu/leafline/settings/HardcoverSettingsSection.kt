@@ -13,13 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,15 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.leafline.di.appContainer
 import com.jdluu.leafline.hardcover.HardcoverConfig
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
-import com.jdluu.leafline.hardcover.HardcoverTrackingMode
 import com.jdluu.leafline.sync.SyncWorker
-import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
@@ -54,12 +45,9 @@ import kotlinx.coroutines.launch
 /**
  * Opt-in Hardcover sync.
  *
- * Two ways in: "Connect" runs the OAuth flow, which is the normal path and keeps a
- * refresh token so the connection does not expire mid-read; pasting a personal API
- * token stays available underneath for anyone who already has one, or for builds
- * with no OAuth app registered.
- *
- * Neither path sends anything on its own: the switch is the opt-in.
+ * "Connect" runs the OAuth flow, which keeps a refresh token so the connection does
+ * not expire mid-read. Connecting sends nothing on its own: the switch is the opt-in,
+ * and each book's details can then keep that one book out.
  */
 @Composable
 internal fun HardcoverSection() {
@@ -98,83 +86,6 @@ internal fun HardcoverSection() {
     }
 }
 
-/**
- * Asks once whether one book may be sent to Hardcover.
- *
- * Dismissing is deliberately not an answer: it opens the book and records nothing, so
- * an accidental tap does not silently opt a book out for good.
- */
-@Composable
-fun HardcoverTrackingPrompt(
-    onAnswer: (tracked: Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.hardcover_settings_send_this_book_to_hardcover)) },
-        text = {
-            Text(
-                stringResource(R.string.hardcover_settings_leafline_can_send_this_book_s)
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onAnswer(true) }) { Text(stringResource(R.string.hardcover_settings_send)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.hardcover_settings_don_t_send)) }
-        }
-    )
-}
-
-/**
- * Which books are allowed to reach Hardcover.
- *
- * "All books" is the default because switching sync on is already the consent;
- * asking about each book would be a second question the reader has effectively
- * answered. "Ask each book" exists for people who want to keep some out.
- */
-@Composable
-private fun HardcoverTrackingModePicker(
-    mode: HardcoverTrackingMode,
-    onModeChange: (HardcoverTrackingMode) -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-    ) {
-        Text(
-            stringResource(R.string.hardcover_settings_track_books),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            val options = listOf(
-                HardcoverTrackingMode.ALL_BOOKS to stringResource(R.string.library_all_books),
-                HardcoverTrackingMode.ASK_EACH_BOOK to stringResource(R.string.hardcover_settings_ask_each_book),
-                HardcoverTrackingMode.OFF to stringResource(R.string.reader_utility_off)
-            )
-            options.forEach { (option, label) ->
-                FilterChip(
-                    selected = mode == option,
-                    onClick = { onModeChange(option) },
-                    label = { Text(label) }
-                )
-            }
-        }
-        Text(
-            text = when (mode) {
-                HardcoverTrackingMode.ALL_BOOKS ->
-                    stringResource(R.string.hardcover_settings_every_book_with_a_matching_isbn)
-                HardcoverTrackingMode.ASK_EACH_BOOK ->
-                    stringResource(R.string.hardcover_settings_you_are_asked_once_for_each)
-                HardcoverTrackingMode.OFF ->
-                    stringResource(R.string.hardcover_settings_nothing_is_sent_your_hardcover_connection)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 @Composable
 private fun HardcoverForm(stored: HardcoverConfig?) {
     val stringRes = LocalResources.current
@@ -183,12 +94,8 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
     val uriHandler = LocalUriHandler.current
     val coordinator = remember { context.appContainer.hardcoverOAuth }
 
-    var token by remember(stored?.token) { mutableStateOf(stored?.token.orEmpty()) }
-    var tokenVisible by remember { mutableStateOf(false) }
-    var showTokenEntry by rememberSaveable { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<SettingsStatus?>(null) }
-    var trackingMode by remember { mutableStateOf(context.appContainer.hardcoverTracking.mode()) }
 
     fun persist(next: HardcoverConfig) {
         HardcoverConfigStore.config = next
@@ -256,7 +163,6 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                             scope.launch {
                                 try {
                                     coordinator.disconnect()
-                                    token = ""
                                     status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_disconnected_from_hardcover), StatusKind.SUCCESS)
                                 } catch (e: CancellationException) {
                                     throw e
@@ -299,81 +205,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                 )
             }
             if (activeConfig.enabled) {
-                HardcoverTrackingModePicker(
-                    mode = trackingMode,
-                    onModeChange = { mode ->
-                        trackingMode = mode
-                        context.appContainer.hardcoverTracking.setMode(mode)
-                    }
+                Text(
+                    stringResource(R.string.hardcover_settings_every_book_with_a_matching_isbn),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-
-        TextButton(onClick = { showTokenEntry = !showTokenEntry }) {
-            Text(if (showTokenEntry) stringResource(R.string.hardcover_settings_hide_api_token_option) else stringResource(R.string.hardcover_settings_use_an_api_token_instead))
-        }
-
-        if (showTokenEntry) {
-            Text(
-                stringResource(R.string.hardcover_settings_create_a_token_at_hardcover_app),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            LeaflineTextField(
-                value = token,
-                onValueChange = {
-                    token = it
-                    status = null
-                },
-                label = stringResource(R.string.hardcover_settings_api_token),
-                modifier = Modifier.fillMaxWidth(),
-                visualTransformation = if (tokenVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-                trailingIcon = {
-                    IconButton(onClick = { tokenVisible = !tokenVisible }) {
-                        Icon(
-                            imageVector = if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (tokenVisible) stringResource(R.string.hardcover_settings_hide_token) else stringResource(R.string.hardcover_settings_show_token)
-                        )
-                    }
-                }
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Button(
-                    onClick = {
-                        val clean = token.trim()
-                        if (clean.isEmpty() || working) return@Button
-                        working = true
-                        status = null
-                        scope.launch {
-                            try {
-                                val userId = context.appContainer.hardcoverApi.userId(clean)
-                                // Saving a token leaves the switch as it was, so the
-                                // integration still only runs when the reader turns it on.
-                                persist(
-                                    HardcoverConfig.apiToken(
-                                        token = clean,
-                                        userId = userId,
-                                        enabled = stored?.enabled ?: false
-                                    )
-                                )
-                                status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_connected_as_hardcover_user_2, userId.toString()), StatusKind.SUCCESS)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                status = SettingsStatus(stringRes.hardcoverFailureText(e, R.string.hardcover_settings_could_not_reach_hardcover), StatusKind.FAILURE)
-                            } finally {
-                                working = false
-                            }
-                        }
-                    },
-                    enabled = token.isNotBlank() && !working
-                ) {
-                    Text(if (working) stringResource(R.string.hardcover_settings_checking_u2026) else stringResource(R.string.hardcover_settings_test_and_save))
-                }
             }
         }
 

@@ -101,17 +101,6 @@ class HardcoverTokenProviderTest {
     }
 
     @Test
-    fun `a pasted api token is used as-is and never refreshed`() = runBlocking {
-        val store = storeWith(HardcoverConfig.apiToken("pat", userId = 3))
-        val client = RecordingOAuthClient { error("must not refresh") }
-
-        val token = HardcoverTokenProvider(store, client) { now }.accessToken()
-
-        assertEquals("pat", token)
-        assertEquals(0, client.refreshCount)
-    }
-
-    @Test
     fun `a dead refresh token empties the credentials and stops sending`() = runBlocking {
         val store = storeWith(
             HardcoverConfig.oauth(

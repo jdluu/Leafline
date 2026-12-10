@@ -1,6 +1,7 @@
 package com.jdluu.leafline.settings
 
 import app.cash.turbine.test
+import com.jdluu.leafline.hardcover.HardcoverAuthMethod
 import com.jdluu.leafline.hardcover.HardcoverConfig
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.sync.KoreaderSyncConfig
@@ -31,7 +32,7 @@ class ConfigStoreStateFlowTest {
         HardcoverConfigStore.state.test {
             assertNull(awaitItem())
 
-            val first = HardcoverConfig.apiToken(token = "tok-1", userId = 42, enabled = true)
+            val first = HardcoverConfig(token = "tok-1", enabled = true, userId = 42, authMethod = HardcoverAuthMethod.OAUTH)
             HardcoverConfigStore.config = first
             assertEquals(first, awaitItem())
             assertEquals(first, HardcoverConfigStore.config)

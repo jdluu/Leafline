@@ -10,7 +10,7 @@ import com.jdluu.leafline.storage.SecretCipher
  * Stores the Hardcover credentials on device, encrypted with an Android Keystore
  * key, so a backup of the preference file does not expose an account credential.
  *
- * Both the access token and the OAuth refresh token go through the cipher: the
+ * Both the access token and the refresh token go through the cipher: the
  * refresh token is the more dangerous of the two, since it mints new access tokens
  * without the reader present.
  *
@@ -32,16 +32,22 @@ class HardcoverConfigStorage internal constructor(
             ?.let { runCatching { HardcoverAuthMethod.valueOf(it) }.getOrNull() }
 
         val token = storedToken?.let { decrypt(it) }.orEmpty()
+
+        if (method != HardcoverAuthMethod.OAUTH) {
+            if (token.isBlank()) return null
+            // A pasted personal token from an earlier version, which no longer
+            // signs in. It is forgotten and the connection waits, switched off, for
+            // the reader to sign in again.
+            return HardcoverConfig(authMethod = HardcoverAuthMethod.OAUTH).also(::save)
+        }
+
         // An OAuth link with no access token is kept: it is a connection the reader
         // has to re-authorize, and forgetting it would silently drop the switch.
-        val survivesWithoutToken = method == HardcoverAuthMethod.OAUTH
-        if (token.isBlank() && !survivesWithoutToken) return null
-
         return HardcoverConfig(
             token = token,
             enabled = prefs.getBoolean(KEY_ENABLED, false),
             userId = prefs.getInt(KEY_USER_ID, 0).takeIf { it > 0 },
-            authMethod = method ?: HardcoverAuthMethod.API_TOKEN,
+            authMethod = method,
             refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null)?.let { decrypt(it) },
             accessExpiresAtEpochMillis = prefs.getLong(KEY_EXPIRES_AT, 0L).takeIf { it > 0 }
         )

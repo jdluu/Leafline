@@ -3,13 +3,15 @@ package com.jdluu.leafline.hardcover
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The mode and per-book answers must survive a restart, since they are the reader's decisions. */
+/** Per-book answers must survive a restart, since they are the reader's decisions. */
 @RunWith(RobolectricTestRunner::class)
 class HardcoverTrackingStorageTest {
 
@@ -20,19 +22,6 @@ class HardcoverTrackingStorageTest {
     fun setUp() {
         prefs = context.getSharedPreferences("leafline_hardcover_tracking", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()
-    }
-
-    @Test
-    fun `an untouched install reports the default mode`() {
-        assertEquals(HardcoverTrackingMode.ALL_BOOKS, HardcoverTrackingStorage(prefs).mode())
-    }
-
-    @Test
-    fun `the mode round-trips`() {
-        val storage = HardcoverTrackingStorage(prefs)
-        storage.setMode(HardcoverTrackingMode.ASK_EACH_BOOK)
-
-        assertEquals(HardcoverTrackingMode.ASK_EACH_BOOK, HardcoverTrackingStorage(prefs).mode())
     }
 
     @Test
@@ -48,9 +37,26 @@ class HardcoverTrackingStorageTest {
     }
 
     @Test
-    fun `a corrupt stored mode falls back to the default rather than crashing`() {
-        prefs.edit().putString("mode", "NOT_A_MODE").commit()
+    fun `only a stored Off mode from an earlier version reads as off`() {
+        assertFalse(HardcoverTrackingStorage(prefs).legacyModeWasOff())
+        listOf("ALL_BOOKS", "ASK_EACH_BOOK", "NOT_A_MODE").forEach { mode ->
+            prefs.edit().putString("mode", mode).commit()
+            assertFalse(mode, HardcoverTrackingStorage(prefs).legacyModeWasOff())
+        }
 
-        assertEquals(HardcoverTrackingMode.ALL_BOOKS, HardcoverTrackingStorage(prefs).mode())
+        prefs.edit().putString("mode", "OFF").commit()
+        assertTrue(HardcoverTrackingStorage(prefs).legacyModeWasOff())
+    }
+
+    @Test
+    fun `clearing the old mode keeps every book answer`() {
+        val storage = HardcoverTrackingStorage(prefs)
+        prefs.edit().putString("mode", "ASK_EACH_BOOK").commit()
+        storage.setPreference("a", HardcoverBookPreference.IGNORE)
+
+        storage.clearLegacyMode()
+
+        assertFalse(prefs.contains("mode"))
+        assertEquals(HardcoverBookPreference.IGNORE, storage.preferenceFor("a"))
     }
 }

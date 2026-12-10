@@ -230,7 +230,7 @@ class HardcoverOAuthCoordinatorTest {
 
     @Test
     fun `disconnecting forgets even when revocation fails`() = runBlocking {
-        val store = CoordStore(HardcoverConfig.apiToken("pat", userId = 1))
+        val store = CoordStore(HardcoverConfig(token = "at", userId = 1, authMethod = HardcoverAuthMethod.OAUTH))
 
         coordinator(store, oauth = null).disconnect()
 
