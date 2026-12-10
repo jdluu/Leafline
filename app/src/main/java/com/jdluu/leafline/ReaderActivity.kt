@@ -508,7 +508,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         if (message != null) {
                             lifecycleScope.launch { snackbarHostState.showSnackbar(message) }
                         }
-                    }
+                    },
+                    startFailedMessage = getString(R.string.reader_tts_start_failed)
                 )
                 if (ttsFactory != null) {
                     val sessionMgr = TtsMediaSessionManager.create(
