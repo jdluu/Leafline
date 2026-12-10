@@ -275,23 +275,23 @@ class AccessibilitySemanticsTest {
             scrollSheetDownSmall()
 
             // Expand the collapsible KOReader-compatible server form if needed
-            var syncRow = uiDevice.findObject(By.text("Sync in the background"))
+            var syncRow = uiDevice.findObject(By.text("Sync reading position"))
             if (syncRow == null) {
                 val serverRow = waitForAny(5000L, By.text("KOReader-compatible server"))
                 checkNotNull(serverRow) { "KOReader-compatible server row should exist. Dump:\n${dumpActiveWindow()}" }
                 serverRow.click()
                 SystemClock.sleep(500)
                 uiDevice.waitForIdle()
-                syncRow = waitForAny(3000L, By.text("Sync in the background"))
+                syncRow = waitForAny(3000L, By.text("Sync reading position"))
             }
 
-            // Scroll down until "Sync in the background" is in view if still below the fold
+            // Scroll down until "Sync reading position" is in view if still below the fold
             for (i in 0 until 5) {
                 if (syncRow != null) break
                 scrollSheetDownSmall()
-                syncRow = waitForAny(1500L, By.text("Sync in the background"))
+                syncRow = waitForAny(1500L, By.text("Sync reading position"))
             }
-            checkNotNull(syncRow) { "Sync in the background row should exist. Dump:\n${dumpActiveWindow()}" }
+            checkNotNull(syncRow) { "Sync reading position row should exist. Dump:\n${dumpActiveWindow()}" }
 
             // The toggleable row container exposes checkable state
             val switchContainer = syncRow.parent ?: syncRow
@@ -303,13 +303,13 @@ class AccessibilitySemanticsTest {
 
             val toggled = waitForAny(
                 3000L,
-                By.text("Sync in the background")
+                By.text("Sync reading position")
             )?.let { row ->
                 val container = row.parent ?: row
                 if (container.isChecked == !beforeState) container else null
             } ?: run {
                 SystemClock.sleep(300)
-                val row = checkNotNull(uiDevice.findObject(By.text("Sync in the background")))
+                val row = checkNotNull(uiDevice.findObject(By.text("Sync reading position")))
                 row.parent ?: row
             }
             assertEquals("Switch state should invert after click", !beforeState, toggled.isChecked)
