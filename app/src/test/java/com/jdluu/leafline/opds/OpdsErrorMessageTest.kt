@@ -46,9 +46,11 @@ class OpdsErrorMessageTest {
     }
 
     @Test
-    fun `the download action is prefixed and capitalised`() {
-        val message = opdsHttpErrorMessage(404, "", "download failed")
-        assertTrue(message.startsWith("Download failed: "))
+    fun `a missing download names the book's file, not the catalog, with no prefix`() {
+        assertEquals(
+            "The catalog doesn't have this book's file anymore. Refresh the catalog and try again. (HTTP 404)",
+            opdsHttpErrorMessage(404, "", download = true)
+        )
     }
 
     @Test
@@ -82,8 +84,8 @@ class OpdsErrorMessageTest {
 
     @Test
     fun `a stale download prefix survives the split`() {
-        val (detail, code) = splitHttpStatus("Download failed: Catalog not found (HTTP 404)")
-        assertEquals("Download failed: Catalog not found", detail)
+        val (detail, code) = splitHttpStatus("Catalog not found (HTTP 404)")
+        assertEquals("Catalog not found", detail)
         assertEquals("HTTP 404", code)
     }
 
