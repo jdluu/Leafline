@@ -115,4 +115,19 @@ class OpdsErrorMessageTest {
         val http = opdsHttpErrorMessage(404, "")
         assertEquals(http, opdsFailureMessage(IllegalStateException(http)))
     }
+
+    @Test
+    fun `a search that is not found blames the search, not the catalog`() {
+        val error = IllegalStateException(opdsHttpErrorMessage(404, "Not Found"))
+        assertEquals(
+            "This catalog's search isn't working. You can still browse the catalog. (HTTP 404)",
+            opdsSearchFailureMessage(error)
+        )
+    }
+
+    @Test
+    fun `other search failures keep the catalog's wording`() {
+        val error = IllegalStateException(opdsHttpErrorMessage(503, ""))
+        assertEquals(opdsFailureMessage(error), opdsSearchFailureMessage(error))
+    }
 }

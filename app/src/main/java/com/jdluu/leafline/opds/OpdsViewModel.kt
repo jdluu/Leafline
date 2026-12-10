@@ -163,7 +163,7 @@ class OpdsViewModel(
                     _uiState.value = OpdsUiState.Success(feed)
                 },
                 onFailure = { error ->
-                    _uiState.value = OpdsUiState.Error(opdsFailureMessage(error), searching = true)
+                    _uiState.value = OpdsUiState.Error(opdsSearchFailureMessage(error), searching = true)
                 }
             )
         }

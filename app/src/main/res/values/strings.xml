@@ -324,7 +324,8 @@
     <string name="opds_remove_credentials">Remove credentials</string>
     <string name="opds_remove_saved_credentials">Remove saved credentials?</string>
     <string name="opds_retry">Retry</string>
-    <string name="opds_search_failed">Search failed</string>
+    <string name="opds_search_failed">Search didn\'t work</string>
+    <string name="opds_back_to_browsing">Back to browsing</string>
     <string name="opds_searching">Searching…</string>
     <string name="opds_show_password">Show password</string>
     <string name="opds_this_catalog_does_not_offer_an">This catalog does not offer an EPUB of this book.</string>

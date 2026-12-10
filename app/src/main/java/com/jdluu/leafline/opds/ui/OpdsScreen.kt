@@ -206,6 +206,11 @@ fun OpdsScreen(
                     is OpdsUiState.Error -> {
                         OpdsErrorContent(
                             message = state.message ?: if (state.searching) stringResource(R.string.opds_search_failed) else stringResource(R.string.opds_connect_failed),
+                            searching = state.searching,
+                            onLeaveSearch = {
+                                viewModel.clearSearch()
+                                setSearchActive(false)
+                            },
                             selectedSource = selectedSource,
                             breadcrumbs = breadcrumbs,
                             onAddWithCredentials = { seed ->
@@ -213,7 +218,10 @@ fun OpdsScreen(
                                 addFeedSeedUrl = seed.url
                                 showAddFeedDialog = true
                             },
-                            onRetry = { viewModel.refresh() },
+                            // Retrying a failed search searches again rather than reloading the shelf.
+                            onRetry = {
+                                if (state.searching) viewModel.search(searchQuery) else viewModel.refresh()
+                            },
                             onAddCatalog = {
                                 addFeedSeedTitle = ""
                                 addFeedSeedUrl = ""
@@ -311,6 +319,8 @@ fun OpdsScreen(
 @Composable
 private fun OpdsErrorContent(
     message: String,
+    searching: Boolean,
+    onLeaveSearch: () -> Unit,
     selectedSource: OpdsFeedSource?,
     breadcrumbs: List<BreadcrumbItem>,
     onAddWithCredentials: (OpdsFeedSource) -> Unit,
@@ -331,7 +341,7 @@ private fun OpdsErrorContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
-                text = stringResource(R.string.opds_failed_to_load_catalog),
+                text = stringResource(if (searching) R.string.opds_search_failed else R.string.opds_failed_to_load_catalog),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -362,10 +372,18 @@ private fun OpdsErrorContent(
                         Spacer(modifier = Modifier.width(Spacing.xs))
                         Text(stringResource(R.string.opds_retry))
                     }
-                    OutlinedButton(onClick = onAddCatalog) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(Spacing.xs))
-                        Text(stringResource(R.string.opds_add_catalog))
+                    // A failed search leaves the catalog itself working, so the way out is
+                    // back to browsing it, not adding another catalog.
+                    if (searching) {
+                        OutlinedButton(onClick = onLeaveSearch) {
+                            Text(stringResource(R.string.opds_back_to_browsing))
+                        }
+                    } else {
+                        OutlinedButton(onClick = onAddCatalog) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(Spacing.xs))
+                            Text(stringResource(R.string.opds_add_catalog))
+                        }
                     }
                 }
             }
