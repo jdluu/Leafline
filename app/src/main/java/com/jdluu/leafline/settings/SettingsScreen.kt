@@ -45,7 +45,7 @@ import com.jdluu.leafline.export.BookExportData
 import com.jdluu.leafline.export.NotesExporter
 import com.jdluu.leafline.export.ui.NotesExportSheet
 import com.jdluu.leafline.library.backup.BackupRestoreSheet
-import com.jdluu.leafline.library.backup.LibraryBackupManager
+import com.jdluu.leafline.library.backup.BackupRestoreRunner
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
@@ -57,8 +57,7 @@ fun SettingsTab(
     appearance: ThemeMode,
     onAppearanceChange: (ThemeMode) -> Unit,
     notesExporter: NotesExporter? = null,
-    backupManager: LibraryBackupManager? = null,
-    onBackupRestored: () -> Unit = {},
+    backupRunner: BackupRestoreRunner? = null,
     scrollState: ScrollState = rememberScrollState()
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -81,11 +80,10 @@ fun SettingsTab(
             Spacer(Modifier.height(Spacing.lg))
             HardcoverSection()
             Spacer(Modifier.height(Spacing.lg))
-            if (notesExporter != null || backupManager != null) {
+            if (notesExporter != null || backupRunner != null) {
                 YourDataSection(
                     notesExporter = notesExporter,
-                    backupManager = backupManager,
-                    onBackupRestored = onBackupRestored
+                    backupRunner = backupRunner,
                 )
                 Spacer(Modifier.height(Spacing.lg))
             }
@@ -151,8 +149,7 @@ internal fun SettingsRow(
 @Composable
 private fun YourDataSection(
     notesExporter: NotesExporter?,
-    backupManager: LibraryBackupManager?,
-    onBackupRestored: () -> Unit
+    backupRunner: BackupRestoreRunner?,
 ) {
     var showBackupSheet by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -160,7 +157,7 @@ private fun YourDataSection(
         if (notesExporter != null) {
             ExportNotesRow(notesExporter = notesExporter)
         }
-        if (backupManager != null) {
+        if (backupRunner != null) {
             SettingsRow(
                 title = stringResource(R.string.library_top_backup_restore),
                 summary = stringResource(R.string.settings_backup_summary),
@@ -175,11 +172,10 @@ private fun YourDataSection(
             )
         }
     }
-    if (showBackupSheet && backupManager != null) {
+    if (showBackupSheet && backupRunner != null) {
         BackupRestoreSheet(
-            backupManager = backupManager,
+            runner = backupRunner,
             onDismiss = { showBackupSheet = false },
-            onBackupRestored = onBackupRestored
         )
     }
 }
