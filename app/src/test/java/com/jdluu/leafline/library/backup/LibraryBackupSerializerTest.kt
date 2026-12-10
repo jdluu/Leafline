@@ -337,4 +337,23 @@ class LibraryBackupSerializerTest {
 
         assertEquals(listOf("Sci-Fi", "Classic"), restored.books.single().tags)
     }
+
+    @Test
+    fun aBackupFromANewerLeaflineIsRefusedWhole() {
+        val newer = """{"version": ${BACKUP_FORMAT_VERSION + 1}, "books": []}"""
+
+        try {
+            LibraryBackupSerializer.deserialize(newer)
+            fail("expected NewerBackupException")
+        } catch (expected: NewerBackupException) {
+            assertEquals(BACKUP_FORMAT_VERSION + 1, expected.version)
+        }
+    }
+
+    @Test
+    fun aBackupInThisBuildsFormatStillReads() {
+        val current = LibraryBackupSerializer.serialize(LibraryBackup())
+
+        assertEquals(BACKUP_FORMAT_VERSION, LibraryBackupSerializer.deserialize(current).version)
+    }
 }

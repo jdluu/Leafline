@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -37,11 +38,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -55,7 +53,6 @@ import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.rememberReduceMotion
 import com.jdluu.leafline.theme.sheetBelowStatusBar
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,77 +61,52 @@ import androidx.compose.ui.res.pluralStringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupRestoreSheet(
-    backupManager: LibraryBackupManager,
+    runner: BackupRestoreRunner,
     onDismiss: () -> Unit,
-    onBackupRestored: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val stringRes = LocalResources.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val contentResolver = LocalContext.current.applicationContext.contentResolver
 
-    var isProcessing by remember { mutableStateOf(false) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
+    // The runner outlives this sheet, so a rotation mid-export neither cancels the
+    // write nor loses the result.
+    val state by runner.state.collectAsState()
+    val isProcessing = state == BackupRestoreState.Working
+    val restoreSummary = (state as? BackupRestoreState.Restored)?.summary
     // A failure must not look like the success it replaced, so the card changes with it.
-    var statusFailed by remember { mutableStateOf(false) }
-    var restoreSummary by remember { mutableStateOf<BackupRestoreSummary?>(null) }
-
+    val statusFailed = state is BackupRestoreState.ExportFailed || state is BackupRestoreState.RestoreFailed
+    val statusMessage = when (val current = state) {
+        BackupRestoreState.Idle, BackupRestoreState.Working -> null
+        BackupRestoreState.Exported -> stringResource(R.string.backup_restore_library_backup_saved_successfully)
+        is BackupRestoreState.Restored -> stringResource(R.string.backup_restore_backup_restored_successfully)
+        is BackupRestoreState.ExportFailed ->
+            stringResource(R.string.backup_restore_export_failed, stringRes.fileFailureText(current.error))
+        is BackupRestoreState.RestoreFailed -> when (current.error) {
+            is NotABackupException -> stringResource(R.string.backup_restore_not_a_backup)
+            is NewerBackupException -> stringResource(R.string.backup_restore_newer_backup)
+            else -> stringResource(R.string.backup_restore_restore_failed, stringRes.fileFailureText(current.error))
+        }
+    }
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
-        if (uri != null) {
-            isProcessing = true
-            scope.launch {
-                try {
-                    // "w" alone keeps the end of a longer file that is being replaced.
-                    val stream = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: error("The chosen location could not be opened")
-                    stream.use { backupManager.exportBackup(it) }
-                    statusMessage = stringRes.getString(R.string.backup_restore_library_backup_saved_successfully)
-                    statusFailed = false
-                    restoreSummary = null
-                } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_export_failed, stringRes.failureReason(e))
-                    statusFailed = true
-                } finally {
-                    isProcessing = false
-                }
-            }
-        }
+        // "w" alone keeps the end of a longer file that is being replaced.
+        if (uri != null) runner.exportTo { contentResolver.openOutputStream(uri, "wt") }
     }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) {
-            isProcessing = true
-            scope.launch {
-                try {
-                    val stream = context.contentResolver.openInputStream(uri)
-                        ?: error("The chosen file could not be opened")
-                    val summary = stream.use { backupManager.importBackup(it) }
-                    restoreSummary = summary
-                    onBackupRestored()
-                    statusMessage = stringRes.getString(R.string.backup_restore_backup_restored_successfully)
-                    statusFailed = false
-                } catch (e: NotABackupException) {
-                    restoreSummary = null
-                    statusMessage = stringRes.getString(R.string.backup_restore_not_a_backup)
-                    statusFailed = true
-                } catch (e: Exception) {
-                    statusMessage = stringRes.getString(R.string.backup_restore_restore_failed, stringRes.failureReason(e))
-                    statusFailed = true
-                } finally {
-                    isProcessing = false
-                }
-            }
-        }
+        if (uri != null) runner.restoreFrom { contentResolver.openInputStream(uri) }
     }
 
     val reduceMotion = rememberReduceMotion()
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            runner.clearResult()
+            onDismiss()
+        },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = modifier.sheetBelowStatusBar()
     ) {
@@ -343,9 +315,3 @@ fun BackupRestoreSheet(
 // Backups are JSON, but some storage providers label a .json file as plain text or
 // as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.
 private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
-
-/** Why a backup or restore failed: a full phone in plain words, else the system's reason. */
-private fun android.content.res.Resources.failureReason(e: Exception): String =
-    com.jdluu.leafline.knownStorageFailure(e)
-        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
-        ?: getString(R.string.settings_unknown_error)

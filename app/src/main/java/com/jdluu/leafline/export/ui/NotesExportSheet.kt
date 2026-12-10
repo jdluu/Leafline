@@ -1,5 +1,6 @@
 package com.jdluu.leafline.export.ui
 
+import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +71,8 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 
 /**
  * Bottom sheet modal for exporting book notes and highlights to Obsidian Markdown,
@@ -112,7 +116,7 @@ fun NotesExportSheet(
         }
     }
 
-    var selectedFormat by remember {
+    var selectedFormat by rememberSaveable {
         mutableStateOf(if (isBatch) ExportFormat.VAULT_ZIP else ExportFormat.OBSIDIAN_MARKDOWN)
     }
 
@@ -135,16 +139,23 @@ fun NotesExportSheet(
     ) { uri: Uri? ->
         if (uri != null) {
             isExporting = true
+            val single = singleResult
+            val batch = batchResult
+            val resolver = context.applicationContext.contentResolver
             scope.launch {
                 try {
-                    // "w" alone keeps the end of a longer file that is being replaced.
-                    val stream = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: error("The chosen location could not be opened")
-                    stream.use { out ->
-                        if (singleResult != null) {
-                            notesExporter.writeSingleToStream(singleResult!!, out)
-                        } else if (batchResult != null) {
-                            notesExporter.writeBatchToStream(batchResult!!, out)
+                    // A rotation cancels this scope. Finish the write anyway, so the reader
+                    // is never left with half a file where they chose to save.
+                    withContext(NonCancellable) {
+                        // "w" alone keeps the end of a longer file that is being replaced.
+                        val stream = resolver.openOutputStream(uri, "wt")
+                            ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
+                        stream.use { out ->
+                            if (single != null) {
+                                notesExporter.writeSingleToStream(single, out)
+                            } else if (batch != null) {
+                                notesExporter.writeBatchToStream(batch, out)
+                            }
                         }
                     }
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
@@ -152,10 +163,7 @@ fun NotesExportSheet(
                     // The sheet closed mid-save: nothing failed, and there is no snackbar to show.
                     throw cancelled
                 } catch (e: Exception) {
-                    // An exception without a message used to read "Failed to save: null".
-                    val reason = com.jdluu.leafline.knownStorageFailure(e)
-                        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: stringRes.getString(R.string.settings_unknown_error)
+                    val reason = stringRes.fileFailureText(e)
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, reason))
                 } finally {
                     isExporting = false

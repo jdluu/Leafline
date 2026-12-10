@@ -1,6 +1,7 @@
 package com.jdluu.leafline
 
 import com.jdluu.leafline.library.importStage
+import com.jdluu.leafline.library.backup.BackupRestoreState
 import com.jdluu.leafline.library.importMessage
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -74,7 +75,6 @@ import com.jdluu.leafline.hardcover.HardcoverBookPreference
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverOAuthException
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
-import com.jdluu.leafline.hardcover.SignInProblem
 import com.jdluu.leafline.library.BookArtifactCleanup
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
@@ -97,6 +97,7 @@ import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
 import com.jdluu.leafline.settings.hardcoverFailureText
+import com.jdluu.leafline.settings.hardcoverSignInProblemText
 import com.jdluu.leafline.settings.HardcoverTrackingPrompt
 import com.jdluu.leafline.settings.SettingsTab
 import com.jdluu.leafline.theme.AppearanceStore
@@ -164,25 +165,14 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, signInProblemText(e)))
+                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverSignInProblemText(e)))
             } catch (e: Exception) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.unknown_error)))
+                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again)))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
             }
         }
-    }
-
-    /** The reason in the reader's language; Hardcover's own explanation wins when it sent one. */
-    private fun signInProblemText(e: HardcoverOAuthException): String = when (e.problem) {
-        SignInProblem.NOT_STARTED_HERE -> getString(R.string.hardcover_problem_not_started_here)
-        SignInProblem.MISMATCH -> getString(R.string.hardcover_problem_mismatch)
-        SignInProblem.NOT_CONFIGURED -> getString(R.string.hardcover_problem_not_configured)
-        SignInProblem.TOKEN_REJECTED -> getString(R.string.hardcover_problem_token_rejected)
-        SignInProblem.REFUSED -> e.serverMessage ?: getString(R.string.hardcover_problem_refused, e.errorCode.orEmpty())
-        SignInProblem.PROFILE_UNREADABLE -> e.serverMessage ?: getString(R.string.hardcover_problem_profile)
-        null -> e.message ?: getString(R.string.unknown_error)
     }
 
     fun showMessage(message: String) {
@@ -289,6 +279,17 @@ fun LeaflineApp(activity: MainActivity) {
     val importRunner = activity.appContainer.libraryImportRunner
     val importProgress by importRunner.progress.collectAsStateWithLifecycle()
     val importProblems by importRunner.problems.collectAsStateWithLifecycle()
+    val backupState by activity.appContainer.backupRunner.state.collectAsStateWithLifecycle()
+
+    // A restore can finish after its sheet has closed, so the reload watches the runner,
+    // not the sheet. Each restore is a new Restored, so a second identical one reloads too.
+    LaunchedEffect(backupState as? BackupRestoreState.Restored) {
+        if (backupState is BackupRestoreState.Restored) {
+            appearance = appearanceStore.load()
+            libraryViewModel.reloadPreferences()
+            opdsViewModel.reloadFeeds()
+        }
+    }
 
     LaunchedEffect(activity) {
         importRunner.messages.collect { activity.showMessage(activity.resources.importMessage(it)) }
@@ -453,12 +454,7 @@ fun LeaflineApp(activity: MainActivity) {
                                 appearanceStore.save(selected)
                             },
                             notesExporter = activity.appContainer.notesExporter,
-                            backupManager = activity.appContainer.backupManager,
-                            onBackupRestored = {
-                                appearance = appearanceStore.load()
-                                libraryViewModel.reloadPreferences()
-                                opdsViewModel.reloadFeeds()
-                            },
+                            backupRunner = activity.appContainer.backupRunner,
                             scrollState = settingsScrollState
                         )
                         null -> {}

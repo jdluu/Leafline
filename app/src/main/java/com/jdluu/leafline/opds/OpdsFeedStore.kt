@@ -105,6 +105,39 @@ class OpdsFeedStore internal constructor(
     }
 
     /**
+     * Changes a saved catalog in place, keeping its id and so its selection. As in
+     * [addCustomFeed], a blank credential keeps the stored one, but only while the
+     * address stays on the same server: a password must never follow a catalog to a
+     * host it was not given to. Another row already at the new address is folded into
+     * this one. Returns null when no catalog has that id.
+     */
+    fun updateCustomFeed(
+        id: String,
+        title: String,
+        url: String,
+        username: String? = null,
+        password: String? = null,
+        authToken: String? = null
+    ): OpdsFeedSource? {
+        val trimmedUrl = url.trim()
+        val currentCustom = loadCustomFeedsOnly().toMutableList()
+        val existing = currentCustom.firstOrNull { it.id == id } ?: return null
+        val keepSecrets = OpdsAuthScope.sameOrigin(existing.url, trimmedUrl)
+        val saved = existing.copy(
+            title = title.trim().ifEmpty { "Custom catalog" },
+            url = trimmedUrl,
+            username = username?.trim()?.ifBlank { null } ?: existing.username.takeIf { keepSecrets },
+            password = password?.ifBlank { null } ?: existing.password.takeIf { keepSecrets },
+            authToken = authToken?.trim()?.ifBlank { null } ?: existing.authToken.takeIf { keepSecrets }
+        )
+        val updated = currentCustom
+            .filterNot { it.id != id && it.url == trimmedUrl }
+            .map { if (it.id == id) saved else it }
+        saveCustomFeeds(updated)
+        return saved
+    }
+
+    /**
      * Removes the stored credentials from a custom feed, keeping the row, its id, title,
      * URL and selection. Returns false when no custom feed has that id. A second call on
      * an already-cleared row succeeds without writing.

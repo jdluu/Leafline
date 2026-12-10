@@ -24,6 +24,12 @@ object OpdsAuthScope {
         return if (request == catalog) authHeader else null
     }
 
+    /** True when both addresses name the same scheme, host and port. */
+    fun sameOrigin(first: String, second: String): Boolean {
+        val a = origin(first) ?: return false
+        return a == origin(second)
+    }
+
     private data class Origin(val scheme: String, val host: String, val port: Int)
 
     private fun origin(url: String): Origin? =

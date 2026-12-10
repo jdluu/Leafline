@@ -96,4 +96,68 @@ class OpdsFeedStoreTest {
         assertFalse(store.removeCustomFeed("standard_ebooks"))
         assertEquals(listOf(saved.id), store.loadFeeds().map { it.id })
     }
+
+    private fun freshStore(): OpdsFeedStore {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return OpdsFeedStore.fromContext(context, TestSecretCipher())
+    }
+
+    @Test
+    fun editingACatalogKeepsItsIdAndTheSavedPasswordOnTheSameServer() {
+        val store = freshStore()
+        val feed = store.addCustomFeed("Calibre", "https://books.example.com/opds", "reader", "s3cret")
+
+        val edited = store.updateCustomFeed(feed.id, "Home library", "https://books.example.com/opds/v1.2/catalog")
+
+        assertEquals(feed.id, edited!!.id)
+        val loaded = store.loadFeeds().single()
+        assertEquals("Home library", loaded.title)
+        assertEquals("https://books.example.com/opds/v1.2/catalog", loaded.url)
+        assertEquals(feed.authHeader(), loaded.authHeader())
+    }
+
+    @Test
+    fun movingACatalogToAnotherServerDropsTheSavedAccount() {
+        val store = freshStore()
+        val feed = store.addCustomFeed("Kavita", "https://kavita.example.com/api/opds", authToken = "key-123")
+
+        store.updateCustomFeed(feed.id, "Kavita", "https://elsewhere.example.net/api/opds")
+
+        val loaded = store.loadFeeds().single()
+        assertFalse("A token must not follow the catalog to another host", loaded.hasAuth)
+    }
+
+    @Test
+    fun movingACatalogToAnotherServerTakesTheNewAccount() {
+        val store = freshStore()
+        val feed = store.addCustomFeed("Calibre", "http://192.168.1.10:8080/opds", "old", "old-pass")
+
+        store.updateCustomFeed(feed.id, "Calibre", "https://calibre.example.com/opds", "new", "new-pass")
+
+        assertEquals(
+            "Basic " + java.util.Base64.getEncoder().encodeToString("new:new-pass".toByteArray()),
+            store.loadFeeds().single().authHeader()
+        )
+    }
+
+    @Test
+    fun editingOntoAnotherSavedAddressLeavesOneRow() {
+        val store = freshStore()
+        val first = store.addCustomFeed("First", "https://one.example.com/opds")
+        store.addCustomFeed("Second", "https://two.example.com/opds")
+
+        store.updateCustomFeed(first.id, "First", "https://two.example.com/opds")
+
+        val loaded = store.loadFeeds()
+        assertEquals(listOf(first.id), loaded.map { it.id })
+    }
+
+    @Test
+    fun editingAMissingCatalogChangesNothing() {
+        val store = freshStore()
+        store.addCustomFeed("Only", "https://one.example.com/opds")
+
+        assertEquals(null, store.updateCustomFeed("gone", "X", "https://x.example.com/opds"))
+        assertEquals(listOf("Only"), store.loadFeeds().map { it.title })
+    }
 }
