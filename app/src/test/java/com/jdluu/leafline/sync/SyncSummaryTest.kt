@@ -95,4 +95,17 @@ class SyncSummaryTest {
         assertFalse(isKoreaderServerUrlValid("http://"))
         assertFalse(isKoreaderServerUrlValid("https:///api/koreader"))
     }
+
+    @Test
+    fun savingTheFirstServerTurnsSyncOn() {
+        assertTrue(koreaderConfigToSave(config(enabled = false), stored = null).enabled)
+        assertTrue(koreaderConfigToSave(config(enabled = false), stored = config(serverUrl = "")).enabled)
+    }
+
+    @Test
+    fun savingAgainKeepsTheSwitchAsTheReaderLeftIt() {
+        val stored = config(enabled = false)
+        assertFalse(koreaderConfigToSave(config(enabled = false), stored).enabled)
+        assertTrue(koreaderConfigToSave(config(enabled = true), stored).enabled)
+    }
 }

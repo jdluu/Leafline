@@ -39,3 +39,16 @@ internal fun isKoreaderServerUrlValid(raw: String): Boolean {
     val scheme = uri.scheme?.lowercase() ?: return false
     return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
 }
+
+/**
+ * The config a Save writes. Saving a server for the first time turns sync on: the reader
+ * has just typed an address and account, so a switch left off would quietly sync nothing,
+ * not on opening a book, not on closing it. Later saves keep whatever the switch says.
+ */
+internal fun koreaderConfigToSave(
+    form: KoreaderSyncConfig,
+    stored: KoreaderSyncConfig?
+): KoreaderSyncConfig {
+    val firstServer = stored == null || stored.serverUrl.isBlank()
+    return if (firstServer) form.copy(enabled = true) else form
+}

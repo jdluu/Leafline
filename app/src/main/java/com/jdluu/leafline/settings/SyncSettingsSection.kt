@@ -49,6 +49,7 @@ import com.jdluu.leafline.sync.SyncWorker
 import com.jdluu.leafline.sync.isKoreaderServerUrlValid
 import com.jdluu.leafline.sync.KoreaderSyncSummary
 import com.jdluu.leafline.sync.koreaderSyncSummary
+import com.jdluu.leafline.sync.koreaderConfigToSave
 import com.jdluu.leafline.theme.FormPanel
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
@@ -226,10 +227,10 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                     )
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.sync_settings_sync_in_the_background), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.sync_settings_sync_reading_position), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         if (urlValid || enabled) {
-                            stringResource(R.string.sync_settings_checks_for_newer_positions_automatically)
+                            stringResource(R.string.sync_settings_sync_reading_position_detail)
                         } else {
                             stringResource(R.string.sync_settings_set_a_server_url_first)
                         },
@@ -254,7 +255,9 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 ) { Text(if (testing) stringResource(R.string.sync_settings_testing_u2026) else stringResource(R.string.sync_settings_test_connection)) }
                 Button(
                     onClick = {
-                        applySyncConfig(currentConfig())
+                        val saved = koreaderConfigToSave(currentConfig(), KoreaderSyncConfigStore.config)
+                        enabled = saved.enabled
+                        applySyncConfig(saved)
                         status = SettingsStatus(stringRes.getString(R.string.sync_settings_saved), StatusKind.SUCCESS)
                     },
                     enabled = urlValid,
