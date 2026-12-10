@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.KeyEvent
@@ -59,6 +60,9 @@ import com.jdluu.leafline.reader.navigation.NavigationHistoryManager
 import com.jdluu.leafline.reader.navigation.PageNavigationDirection
 import com.jdluu.leafline.reader.navigation.ActiveTocFragment
 import com.jdluu.leafline.reader.navigation.TapZoneHandler
+import com.jdluu.leafline.reader.render.RendererGoneGuard
+import com.jdluu.leafline.reader.render.RendererRecovery
+import com.jdluu.leafline.reader.render.rendererRecovery
 import com.jdluu.leafline.reader.search.BookSearcher
 import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
@@ -137,6 +141,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
         /** How long the loading screen waits for the first page before the reader shows. */
         private const val SLOW_FIRST_PAGE_MILLIS = 3_000L
+
+        /** When the reader last reopened after losing its page renderer, across recreations. */
+        private var lastRendererReopenMillis: Long? = null
         private const val EXTRA_FILE_PATH = "extra_file_path"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
         private const val ANNOTATION_DECORATION_PREFIX = "annotation-"
@@ -221,6 +228,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     // shows with a spinner so its controls and contents work in the meantime.
     private var firstPageLoaded by mutableStateOf(false)
     private var pageLoadIsSlow by mutableStateOf(false)
+
+    /** Every page's WebView reports a lost renderer; only the first report acts. */
+    private var rendererGoneHandled = false
     /** A fixed-layout book keeps its publisher's pages, so the settings sheet offers less. */
     private var fixedLayout by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
@@ -248,6 +258,29 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
+    /**
+     * The process drawing the pages crashed or Android reclaimed it. Reopening rebuilds the
+     * pages at the saved place; a page that crashes it again straight away closes the reader.
+     */
+    private fun onPageRendererGone(crashed: Boolean) {
+        if (rendererGoneHandled) return
+        rendererGoneHandled = true
+        val now = SystemClock.elapsedRealtime()
+        when (rendererRecovery(crashed, now, lastRendererReopenMillis)) {
+            RendererRecovery.Reopen -> {
+                Log.w(TAG, "Page renderer gone (crashed=$crashed); reopening the reader")
+                lastRendererReopenMillis = now
+                recreate()
+            }
+            RendererRecovery.Close -> {
+                Log.w(TAG, "Page renderer crashed again; closing the reader")
+                lastRendererReopenMillis = null
+                Toast.makeText(this, R.string.reader_page_crashed, Toast.LENGTH_LONG).show()
+                finish()
+            }
+        }
+    }
+
     @OptIn(ExperimentalReadiumApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         // The fragment manager restores EpubNavigatorFragment before the publication is
@@ -260,6 +293,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG)?.let { restored ->
             supportFragmentManager.commitNow { remove(restored) }
         }
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            RendererGoneGuard(::onPageRendererGone),
+            true
+        )
         bookmarkRepository = appContainer.bookmarkRepository
         annotationRepository = appContainer.annotationRepository
         libraryRepository = appContainer.libraryRepository

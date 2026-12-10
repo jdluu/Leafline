@@ -402,6 +402,7 @@
     <string name="reader_overlay_hide_reader_controls">Hide reader controls</string>
     <string name="reader_overlay_opening_book">Opening book…</string>
     <string name="reader_overlay_return">Return</string>
+    <string name="reader_page_crashed">This page of the book couldn\'t be shown, so the reader closed.</string>
     <string name="reader_pause">Pause</string>
     <string name="reader_pause_text_to_speech">Pause text-to-speech</string>
     <string name="reader_preset_balanced">Balanced</string>
