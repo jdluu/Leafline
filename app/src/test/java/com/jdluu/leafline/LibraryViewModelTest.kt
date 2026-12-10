@@ -543,7 +543,7 @@ class LibraryViewModelTest {
                 books = MutableStateFlow(listOf(book)),
                 bookIdsByCollection = mapOf(7L to flowOf(listOf("b1")))
             )
-            val viewModel = LibraryViewModel(repository = repository)
+            val viewModel = LibraryViewModel(repository = repository, listDispatcher = dispatcher)
             val collectJob = launch { viewModel.sortedBooks.collect {} }
 
             viewModel.setQuery("nonexistent")

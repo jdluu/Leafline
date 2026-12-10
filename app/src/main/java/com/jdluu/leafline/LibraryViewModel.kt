@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -58,7 +59,12 @@ class LibraryViewModel(
     private val importScope: CoroutineScope? = null,
     private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> },
     /** Called after the reader marks a book finished in the library. */
-    private val onMarkedFinished: (stableId: String) -> Unit = {}
+    private val onMarkedFinished: (stableId: String) -> Unit = {},
+    /**
+     * Where search, filters, and sorting run. Folding every title for an accent-blind
+     * search on each keystroke is too much for the main thread in a large library.
+     */
+    private val listDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val sharedAllBooks: SharedFlow<List<LibraryBook>> = repository.getAllBooks()
@@ -203,7 +209,7 @@ class LibraryViewModel(
                 byCollection.filter { it.readingStatus == criteria.statusFilter }
             }
             criteria.sort.sorted(byStatus, criteria.sortAscending)
-        }.stateIn(
+        }.flowOn(listDispatcher).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
