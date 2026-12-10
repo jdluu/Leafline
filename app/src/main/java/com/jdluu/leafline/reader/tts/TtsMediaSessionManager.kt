@@ -63,39 +63,24 @@ class TtsMediaSessionManager(
                 Intent.EXTRA_KEY_EVENT,
                 KeyEvent::class.java
             )
-            if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_UP) {
-                when (keyEvent.keyCode) {
-                    KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                        this@TtsMediaSessionManager.onPlay()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                        this@TtsMediaSessionManager.onPause()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-                    KeyEvent.KEYCODE_HEADSETHOOK -> {
-                        // Toggle play/pause based on current playback state
-                        if (isPlaying) {
-                            this@TtsMediaSessionManager.onPause()
-                        } else {
-                            this@TtsMediaSessionManager.onPlay()
-                        }
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                        this@TtsMediaSessionManager.onSkipNext()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                        this@TtsMediaSessionManager.onSkipPrevious()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_STOP -> {
-                        this@TtsMediaSessionManager.onStop()
-                        return true
-                    }
+            val action: (() -> Unit)? = when (keyEvent?.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY -> this@TtsMediaSessionManager.onPlay
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> this@TtsMediaSessionManager.onPause
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                KeyEvent.KEYCODE_HEADSETHOOK -> {
+                    { if (isPlaying) this@TtsMediaSessionManager.onPause() else this@TtsMediaSessionManager.onPlay() }
                 }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> this@TtsMediaSessionManager.onSkipNext
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> this@TtsMediaSessionManager.onSkipPrevious
+                KeyEvent.KEYCODE_MEDIA_STOP -> this@TtsMediaSessionManager.onStop
+                else -> null
+            }
+            if (action != null) {
+                // Act once, on release, and keep the press too: passed on, the press reached
+                // the default handler, which toggles play/pause a moment later and undid
+                // every headset or play/pause button press.
+                if (keyEvent?.action == KeyEvent.ACTION_UP) action()
+                return true
             }
             return super.onMediaButtonEvent(mediaButtonIntent)
         }

@@ -104,6 +104,24 @@ class TtsMediaSessionManagerTest {
     }
 
     @Test
+    fun `a headset or play-pause press pauses once and keeps the press from the default handler`() {
+        fun press(keyCode: Int, action: Int): Boolean = manager.callback.onMediaButtonEvent(
+            Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(action, keyCode))
+        )
+        manager.updatePlaybackState(ReaderTtsState.PLAYING)
+
+        for (keyCode in listOf(KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
+            // Passed on, the press reached the default handler, which toggled again and resumed.
+            assertTrue(press(keyCode, KeyEvent.ACTION_DOWN))
+            assertEquals(0, pauseCalls)
+            assertTrue(press(keyCode, KeyEvent.ACTION_UP))
+            assertEquals(1, pauseCalls)
+            assertEquals(0, playCalls)
+            pauseCalls = 0
+        }
+    }
+
+    @Test
     fun `updatePlaybackState sets active flag and playback state correctly`() {
         manager.updatePlaybackState(ReaderTtsState.PLAYING, 1.25f)
         assertTrue(session.isActive)
