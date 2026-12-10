@@ -79,7 +79,7 @@ server, by chapter and overall percentage, with encrypted stored credentials;
 on-device reading statistics, estimated time remaining, and a history by week, month, or year; multi-color
 highlights, notes, bookmarks, dictionary lookup through an installed app, and full-text in-book
 search; notes and highlights export to Markdown, Obsidian vault ZIP, Readwise
-CSV, and Anki TSV; JSON backup and restore of library metadata, reading positions,
+CSV, and JSON; JSON backup and restore of library metadata, reading positions,
 annotations, saved OPDS feeds, and non-secret preferences; typography and accessibility
 presets that one book can keep for itself, themes including sepia, margins, line height, reader brightness, edge tap
 zones, volume-key page turning, and page-turn animation; text-to-speech with a sleep timer;

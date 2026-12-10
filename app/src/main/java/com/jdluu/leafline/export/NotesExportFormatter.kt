@@ -239,39 +239,6 @@ object NotesExportFormatter {
     }
 
     /**
-     * Formats a single book and its annotations into simple plain text.
-     */
-    fun formatSingleBookPlainText(data: BookExportData): String = buildString {
-        appendLine(data.book.title)
-        if (data.book.authors.isNotEmpty()) {
-            appendLine("by ${data.book.authors.joinToString(", ")}")
-        }
-        appendLine("=".repeat(data.book.title.length.coerceAtLeast(20)))
-        appendLine()
-
-        val parsed = data.annotations.map(::parseHighlight)
-        if (parsed.isEmpty()) {
-            appendLine("No highlights or notes recorded.")
-        } else {
-            parsed.forEachIndexed { index, highlight ->
-                if (!highlight.chapterTitle.isNullOrBlank()) {
-                    appendLine("[${highlight.chapterTitle}]")
-                }
-                appendLine("\"${highlight.excerpt}\"")
-                if (!highlight.note.isNullOrBlank()) {
-                    appendLine("Note: ${highlight.note}")
-                }
-                val dateStr = humanDateFormat.format(Date(highlight.createdAtEpochMillis))
-                val prog = highlight.progressFraction?.let { " (${Math.round(it * 100)}%)" } ?: ""
-                appendLine("- $dateStr$prog")
-                if (index < parsed.lastIndex) {
-                    appendLine()
-                }
-            }
-        }
-    }
-
-    /**
      * Formats multiple books and their annotations into a combined master Markdown document.
      */
     fun formatBatchCombinedMarkdown(booksData: List<BookExportData>): String = buildString {
@@ -369,72 +336,6 @@ object NotesExportFormatter {
                 appendLine()
             }
         }
-    }
-
-    /**
-     * Formats a single book's annotations into Anki flashcard TSV format with headers:
-     * #separator:tab
-     * #html:true
-     * #tags column:4
-     */
-    fun formatSingleBookAnkiTsv(data: BookExportData): String = buildString {
-        appendLine("#separator:tab")
-        appendLine("#html:true")
-        appendLine("#tags column:4")
-        val parsed = data.annotations.map(::parseHighlight)
-        parsed.forEach { highlight ->
-            appendAnkiCardRow(this, data, highlight)
-        }
-    }
-
-    /**
-     * Formats multiple books and their annotations into a combined Anki flashcard TSV deck.
-     */
-    fun formatBatchAnkiTsv(booksData: List<BookExportData>): String = buildString {
-        appendLine("#separator:tab")
-        appendLine("#html:true")
-        appendLine("#tags column:4")
-        booksData.forEach { data ->
-            val parsed = data.annotations.map(::parseHighlight)
-            parsed.forEach { highlight ->
-                appendAnkiCardRow(this, data, highlight)
-            }
-        }
-    }
-
-    private fun appendAnkiCardRow(builder: StringBuilder, data: BookExportData, highlight: ParsedHighlight) {
-        val titleHtml = escapeHtml(data.book.title)
-        val authorText = if (data.book.authors.isNotEmpty()) " by ${data.book.authors.joinToString(", ")}" else ""
-        val chapterText = highlight.chapterTitle?.let { " ($it)" }.orEmpty()
-        // The deck is read as HTML, so a chapter called "When a < b" would lose its tail.
-        val chapterHtml = escapeHtml(chapterText)
-
-        val frontHtml = if (!highlight.note.isNullOrBlank()) {
-            "<b>${escapeHtml(highlight.note)}</b><br><br><small style=\"color:gray;\">From <i>$titleHtml</i>$chapterHtml</small>"
-        } else {
-            "Quote from <i>$titleHtml</i>$chapterHtml"
-        }
-
-        val backHtml = "<blockquote>${escapeHtml(highlight.excerpt)}</blockquote>"
-        val source = escapeHtml(cleanSingleLine("${data.book.title}$authorText$chapterText"))
-
-        val tagList = mutableListOf("leafline")
-        val bookTag = slugify(data.book.title).takeIf { it.isNotBlank() }
-        if (bookTag != null) tagList.add("book_$bookTag")
-        if (highlight.colorLabel.isNotBlank()) {
-            tagList.add("color_${slugify(highlight.colorLabel)}")
-        }
-        data.collections.forEach { col ->
-            val s = slugify(col)
-            if (s.isNotBlank()) tagList.add("collection_$s")
-        }
-        val tags = tagList.distinct().joinToString(" ")
-
-        builder.append(cleanField(frontHtml)).append('\t')
-            .append(cleanField(backHtml)).append('\t')
-            .append(source).append('\t')
-            .append(tags)
-            .append('\n')
     }
 
     /**
@@ -570,25 +471,5 @@ object NotesExportFormatter {
         } else {
             value
         }
-    }
-
-    fun escapeHtml(text: String): String {
-        return text
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("\t", "    ")
-            .replace("\r\n", "<br>")
-            .replace("\n", "<br>")
-            .replace("\r", "<br>")
-    }
-
-    private fun cleanField(html: String): String {
-        return html.replace("\t", "    ").replace("\r\n", "<br>").replace("\n", "<br>").replace("\r", "<br>")
-    }
-
-    private fun cleanSingleLine(text: String): String {
-        return text.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ').trim()
     }
 }

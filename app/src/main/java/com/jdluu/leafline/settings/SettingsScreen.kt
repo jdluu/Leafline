@@ -211,7 +211,7 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
             isLoading -> stringResource(R.string.settings_preparing_u2026)
             loadFailed ->
                 stringRes.getString(R.string.settings_could_not_read_your_notes_tap)
-            else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
+            else -> stringResource(R.string.settings_export_formats_summary)
         },
         onClick = {
             if (!isLoading) showExportSheet = true

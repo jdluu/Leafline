@@ -134,16 +134,6 @@ class NotesExportFormatterTest {
     }
 
     @Test
-    fun formatSingleBookPlainTextIsFormattedCleanly() {
-        val text = NotesExportFormatter.formatSingleBookPlainText(bookExportData)
-        assertTrue(text.contains("Dune"))
-        assertTrue(text.contains("by Frank Herbert"))
-        assertTrue(text.contains("\"I must not fear. Fear is the mind-killer.\""))
-        assertTrue(text.contains("Note: The famous litany against fear."))
-        assertTrue(text.contains("[Chapter One]"))
-    }
-
-    @Test
     fun formatBatchCombinedMarkdownIncludesTocAndMultipleBooks() {
         val book2 = LibraryBook(
             stableId = "book-99",
@@ -256,69 +246,11 @@ class NotesExportFormatterTest {
     }
 
     @Test
-    fun formatSingleBookAnkiTsvGeneratesValidAnkiDeck() {
-        val tsv = NotesExportFormatter.formatSingleBookAnkiTsv(bookExportData)
-        val lines = tsv.trim().lines()
-        assertEquals("#separator:tab", lines[0])
-        assertEquals("#html:true", lines[1])
-        assertEquals("#tags column:4", lines[2])
-        assertEquals(5, lines.size) // 3 header lines + 2 flashcards
-
-        // Card with note
-        val card1 = lines[3].split('\t')
-        assertEquals(4, card1.size)
-        assertTrue(card1[0].contains("The famous litany against fear."))
-        assertTrue(card1[1].contains("I must not fear. Fear is the mind-killer."))
-        assertTrue(card1[2].contains("Dune by Frank Herbert (Chapter One)"))
-        assertTrue(card1[3].contains("leafline"))
-        assertTrue(card1[3].contains("book_dune"))
-        assertTrue(card1[3].contains("color_yellow"))
-        assertTrue(card1[3].contains("collection_favorites"))
-
-        // Card without note
-        val card2 = lines[4].split('\t')
-        assertEquals(4, card2.size)
-        assertTrue(card2[0].contains("Quote from <i>Dune</i> (Chapter Three)"))
-        assertTrue(card2[1].contains("The mystery of life isn't a problem to solve"))
-    }
-
-    @Test
-    fun ankiCardsEscapeChapterTitlesAndTheSourceField() {
-        val annotation = sampleAnnotation2.copy(
-            locatorJson = """{"href":"c.xhtml","title":"When a < b & c","text":{"exact":"Proof."}}"""
-        )
-        val tsv = NotesExportFormatter.formatSingleBookAnkiTsv(bookExportData.copy(annotations = listOf(annotation)))
-        val card = tsv.trim().lines()[3].split('\t')
-
-        assertTrue(card[0].contains("(When a &lt; b &amp; c)"))
-        assertTrue(card[2].contains("(When a &lt; b &amp; c)"))
-    }
-
-    @Test
-    fun formatBatchAnkiTsvCombinesDecksWithTags() {
-        val book2 = LibraryBook(stableId = "book-99", title = "Foundation", authors = listOf("Isaac Asimov"))
-        val annot = Annotation(id = 10, bookId = "book-99", locatorJson = """{"text":{"exact":"Violence is the last refuge"}}""", colorHex = "#5543A047", note = null, createdAt = 1000L)
-        val book2Data = BookExportData(book2, listOf(annot), listOf("Sci-Fi"))
-
-        val tsv = NotesExportFormatter.formatBatchAnkiTsv(listOf(bookExportData, book2Data))
-        val lines = tsv.trim().lines()
-        assertEquals(6, lines.size) // 3 headers + 3 cards
-        assertTrue(tsv.contains("Foundation"))
-        assertTrue(tsv.contains("Violence is the last refuge"))
-    }
-
-    @Test
     fun escapeCsvFieldHandlesQuotesAndCommas() {
         assertEquals("simple", NotesExportFormatter.escapeCsvField("simple"))
         assertEquals("\"hello, world\"", NotesExportFormatter.escapeCsvField("hello, world"))
         assertEquals("\"he said \"\"hi\"\"\"", NotesExportFormatter.escapeCsvField("he said \"hi\""))
         assertEquals("\"line1\nline2\"", NotesExportFormatter.escapeCsvField("line1\nline2"))
-    }
-
-    @Test
-    fun escapeHtmlEscapesSpecialCharsAndTabs() {
-        val escaped = NotesExportFormatter.escapeHtml("<b>\"Test\" & 'Quote'</b>\tTab")
-        assertEquals("&lt;b&gt;&quot;Test&quot; &amp; 'Quote'&lt;/b&gt;    Tab", escaped)
     }
 
     @Test
