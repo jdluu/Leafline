@@ -74,7 +74,6 @@ import com.jdluu.leafline.hardcover.HardcoverBookPreference
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.hardcover.HardcoverOAuthException
 import com.jdluu.leafline.hardcover.HardcoverTrackingDecision
-import com.jdluu.leafline.hardcover.SignInProblem
 import com.jdluu.leafline.library.BookArtifactCleanup
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
@@ -97,6 +96,7 @@ import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
 import com.jdluu.leafline.settings.hardcoverFailureText
+import com.jdluu.leafline.settings.hardcoverSignInProblemText
 import com.jdluu.leafline.settings.HardcoverTrackingPrompt
 import com.jdluu.leafline.settings.SettingsTab
 import com.jdluu.leafline.theme.AppearanceStore
@@ -164,25 +164,14 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, signInProblemText(e)))
+                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverSignInProblemText(e)))
             } catch (e: Exception) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.unknown_error)))
+                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again)))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
             }
         }
-    }
-
-    /** The reason in the reader's language; Hardcover's own explanation wins when it sent one. */
-    private fun signInProblemText(e: HardcoverOAuthException): String = when (e.problem) {
-        SignInProblem.NOT_STARTED_HERE -> getString(R.string.hardcover_problem_not_started_here)
-        SignInProblem.MISMATCH -> getString(R.string.hardcover_problem_mismatch)
-        SignInProblem.NOT_CONFIGURED -> getString(R.string.hardcover_problem_not_configured)
-        SignInProblem.TOKEN_REJECTED -> getString(R.string.hardcover_problem_token_rejected)
-        SignInProblem.REFUSED -> e.serverMessage ?: getString(R.string.hardcover_problem_refused, e.errorCode.orEmpty())
-        SignInProblem.PROFILE_UNREADABLE -> e.serverMessage ?: getString(R.string.hardcover_problem_profile)
-        null -> e.message ?: getString(R.string.unknown_error)
     }
 
     fun showMessage(message: String) {

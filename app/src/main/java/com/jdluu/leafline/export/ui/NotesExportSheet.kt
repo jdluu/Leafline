@@ -1,5 +1,6 @@
 package com.jdluu.leafline.export.ui
 
+import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -139,7 +140,7 @@ fun NotesExportSheet(
                 try {
                     // "w" alone keeps the end of a longer file that is being replaced.
                     val stream = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: error("The chosen location could not be opened")
+                        ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
                     stream.use { out ->
                         if (singleResult != null) {
                             notesExporter.writeSingleToStream(singleResult!!, out)
@@ -152,10 +153,7 @@ fun NotesExportSheet(
                     // The sheet closed mid-save: nothing failed, and there is no snackbar to show.
                     throw cancelled
                 } catch (e: Exception) {
-                    // An exception without a message used to read "Failed to save: null".
-                    val reason = com.jdluu.leafline.knownStorageFailure(e)
-                        ?: e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: stringRes.getString(R.string.settings_unknown_error)
+                    val reason = stringRes.fileFailureText(e)
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_failed_to_save, reason))
                 } finally {
                     isExporting = false

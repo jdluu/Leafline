@@ -1,0 +1,51 @@
+package com.jdluu.leafline.settings
+
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import com.jdluu.leafline.hardcover.HardcoverOAuthException
+import com.jdluu.leafline.hardcover.SignInProblem
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What a reader is told when Hardcover sign-in does not finish. */
+@RunWith(RobolectricTestRunner::class)
+class HardcoverSignInTextTest {
+
+    private val resources: Resources = ApplicationProvider.getApplicationContext<Context>().resources
+
+    @Test
+    fun decliningOnHardcoverIsSaidAsAChoice() {
+        val declined = HardcoverOAuthException(
+            "denied",
+            errorCode = "access_denied",
+            problem = SignInProblem.REFUSED,
+            serverMessage = "User said no"
+        )
+        assertEquals(
+            "Access wasn't allowed on Hardcover, so Leafline isn't connected. Try again if you meant to connect.",
+            resources.hardcoverSignInProblemText(declined)
+        )
+    }
+
+    @Test
+    fun anotherRefusalKeepsHardcoversOwnExplanation() {
+        val refused = HardcoverOAuthException(
+            "refused",
+            errorCode = "server_error",
+            problem = SignInProblem.REFUSED,
+            serverMessage = "Hardcover is down for maintenance"
+        )
+        assertEquals("Hardcover is down for maintenance", resources.hardcoverSignInProblemText(refused))
+    }
+
+    @Test
+    fun anUnclassifiedFailureNeverShowsTheExceptionText() {
+        assertEquals(
+            "Hardcover didn't finish signing you in. Try again.",
+            resources.hardcoverSignInProblemText(HardcoverOAuthException("java.lang.IllegalStateException: internal"))
+        )
+    }
+}
