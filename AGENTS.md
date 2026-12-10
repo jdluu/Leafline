@@ -98,9 +98,9 @@ which builds the APK as that version (`versionCode` = MAJOR * 10000 + MINOR * 10
 other builds read `+dev`; a suffix such as `-rc.1` is refused because it would reuse the final
 release's versionCode), signs it, and runs `gh release create --generate-notes`: one
 linked line per PR title since the previous tag, with its author, so notes cannot drift.
+Every `v0.*` tag publishes a pre-release; `v1.0.0` is the first full release.
 
-The line in the notes is the PR title, which is why it must state what a reader
-gains rather than what the diff touches.
+The line in the notes is the PR title, so it must state what a reader gains.
 
 ## Project structure
 
