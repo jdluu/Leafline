@@ -103,6 +103,9 @@ fun OpdsScreen(
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
     // Non-null while the confirmation for removing a catalog's stored account is open.
     var removeCredentialsForId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The catalog being edited, saved by id: its account never enters saved state.
+    var editFeedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editFeed = feedSources.firstOrNull { it.id == editFeedId }
     val removeCredentialsFor = feedSources.firstOrNull { it.id == removeCredentialsForId }
 
     // Intercept hardware back button to navigate backwards in catalog hierarchy
@@ -131,6 +134,7 @@ fun OpdsScreen(
                 },
                 onRefreshClick = { viewModel.refresh() },
                 onDeleteSource = { sourceId -> viewModel.deleteCustomFeed(sourceId) },
+                onEditSource = { source -> editFeedId = source.id },
                 onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
                 isSearchActive = isSearchActive,
@@ -298,6 +302,25 @@ fun OpdsScreen(
                 showAddFeedDialog = false
                 addFeedSeedTitle = ""
                 addFeedSeedUrl = ""
+            }
+        )
+    }
+
+    editFeed?.let { source ->
+        AddOpdsFeedDialog(
+            onDismiss = { editFeedId = null },
+            initialTitle = source.title,
+            initialUrl = source.url,
+            initialUsername = source.username.orEmpty(),
+            initialAuthType = when {
+                source.username != null -> OpdsAuthType.BASIC
+                source.authToken != null -> OpdsAuthType.BEARER
+                else -> OpdsAuthType.NONE
+            },
+            editing = true,
+            onAdd = { title, url, username, password, authToken ->
+                viewModel.updateCustomFeed(source.id, title, url, username, password, authToken)
+                editFeedId = null
             }
         )
     }

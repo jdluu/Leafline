@@ -278,6 +278,11 @@
     <string name="opds_add_catalog">Add catalog</string>
     <string name="opds_add_catalog_feed">Add catalog</string>
     <string name="opds_add_feed">Add</string>
+    <string name="opds_edit_catalog">Edit catalog</string>
+    <string name="opds_edit_named_catalog">Edit %1$s</string>
+    <string name="opds_save_catalog">Save</string>
+    <string name="opds_blank_keeps_saved_password">Leave blank to keep the saved password.</string>
+    <string name="opds_blank_keeps_saved_token">Leave blank to keep the saved token.</string>
     <string name="opds_add_the_address_of_a_calibre">Add the address of a Calibre, Kavita, or other OPDS catalog to browse it here.</string>
     <string name="opds_add_with_credentials">Add with credentials</string>
     <string name="opds_api_bearer_token">API / bearer token</string>

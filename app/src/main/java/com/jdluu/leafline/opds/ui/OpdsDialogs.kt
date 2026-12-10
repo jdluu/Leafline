@@ -184,7 +184,7 @@ internal fun OpdsBookDetailDialog(
     )
 }
 
-private enum class OpdsAuthType(@StringRes val label: Int) {
+internal enum class OpdsAuthType(@StringRes val label: Int) {
     NONE(R.string.opds_none),
     BASIC(R.string.opds_auth_basic),
     BEARER(R.string.opds_auth_token)
@@ -196,6 +196,10 @@ internal fun AddOpdsFeedDialog(
     onDismiss: () -> Unit,
     initialTitle: String = "",
     initialUrl: String = "",
+    initialUsername: String = "",
+    initialAuthType: OpdsAuthType = OpdsAuthType.NONE,
+    // Editing a saved catalog: a blank password or token keeps the one already saved.
+    editing: Boolean = false,
     onAdd: (String, String, String?, String?, String?) -> Unit
 ) {
     val stringRes = LocalResources.current
@@ -203,8 +207,8 @@ internal fun AddOpdsFeedDialog(
     // out on purpose: saved instance state leaves the app's process, and secrets do not.
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var url by rememberSaveable { mutableStateOf(initialUrl) }
-    var authType by rememberSaveable { mutableStateOf(OpdsAuthType.NONE) }
-    var username by rememberSaveable { mutableStateOf("") }
+    var authType by rememberSaveable { mutableStateOf(initialAuthType) }
+    var username by rememberSaveable { mutableStateOf(initialUsername) }
     var password by remember { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
@@ -212,7 +216,9 @@ internal fun AddOpdsFeedDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.opds_add_catalog_feed)) },
+        title = {
+            Text(stringResource(if (editing) R.string.opds_edit_catalog else R.string.opds_add_catalog_feed))
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -220,11 +226,13 @@ internal fun AddOpdsFeedDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Text(
-                    text = stringResource(R.string.opds_add_an_opds_catalog_url_from),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (!editing) {
+                    Text(
+                        text = stringResource(R.string.opds_add_an_opds_catalog_url_from),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 LeaflineTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -306,6 +314,9 @@ internal fun AddOpdsFeedDialog(
                             value = password,
                             onValueChange = { password = it },
                             label = stringResource(R.string.opds_password),
+                            supportingText = if (editing && initialAuthType == OpdsAuthType.BASIC) {
+                                stringResource(R.string.opds_blank_keeps_saved_password)
+                            } else null,
                             keyboardType = KeyboardType.Password,
                             visualTransformation = if (passwordVisible) {
                                 VisualTransformation.None
@@ -335,7 +346,10 @@ internal fun AddOpdsFeedDialog(
                             value = token,
                             onValueChange = { token = it },
                             label = stringResource(R.string.opds_api_bearer_token),
-                            placeholder = "kavita-api-key"
+                            placeholder = "kavita-api-key",
+                            supportingText = if (editing && initialAuthType == OpdsAuthType.BEARER) {
+                                stringResource(R.string.opds_blank_keeps_saved_token)
+                            } else null
                         )
                     }
                 }
@@ -358,7 +372,7 @@ internal fun AddOpdsFeedDialog(
                     }
                 }
             ) {
-                Text(stringResource(R.string.opds_add_feed))
+                Text(stringResource(if (editing) R.string.opds_save_catalog else R.string.opds_add_feed))
             }
         },
         dismissButton = {

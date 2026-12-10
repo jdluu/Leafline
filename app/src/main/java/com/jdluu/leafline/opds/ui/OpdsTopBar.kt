@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Refresh
@@ -63,6 +64,7 @@ internal fun OpdsTopBar(
     onAddFeedClick: () -> Unit,
     onRefreshClick: () -> Unit,
     onDeleteSource: (String) -> Unit,
+    onEditSource: (OpdsFeedSource) -> Unit,
     onRemoveCredentials: (OpdsFeedSource) -> Unit,
     searchQuery: String,
     isSearchActive: Boolean,
@@ -212,6 +214,15 @@ internal fun OpdsTopBar(
                                                         contentDescription = stringResource(R.string.opds_top_bar_remove_stored_credentials)
                                                     )
                                                 }
+                                            }
+                                            IconButton(onClick = {
+                                                showSourceDropdown = false
+                                                onEditSource(source)
+                                            }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = stringResource(R.string.opds_edit_named_catalog, source.title)
+                                                )
                                             }
                                             IconButton(onClick = {
                                                 showSourceDropdown = false
