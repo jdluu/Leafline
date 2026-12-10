@@ -79,7 +79,6 @@ class HardcoverClientTest {
 
         val edition = client().editionByIsbn13("tok", "9780141439471")!!
 
-        assertEquals(7, edition.editionId)
         assertEquals(19, edition.bookId)
         assertEquals(284, edition.pages)
     }

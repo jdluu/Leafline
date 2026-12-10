@@ -39,10 +39,6 @@ class HardcoverTrackingStorage internal constructor(
         prefs.edit().putString(KEY_PREFIX + stableId, preference.name).apply()
     }
 
-    override fun clearPreference(stableId: String) {
-        prefs.edit().remove(KEY_PREFIX + stableId).apply()
-    }
-
     companion object {
         /**
          * Tracking every matchable book is the sane default: turning sync on is
@@ -63,5 +59,4 @@ interface HardcoverTrackingStore {
     fun setMode(mode: HardcoverTrackingMode)
     fun preferenceFor(stableId: String): HardcoverBookPreference?
     fun setPreference(stableId: String, preference: HardcoverBookPreference)
-    fun clearPreference(stableId: String)
 }

@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** Records every call so the test can assert what was *not* sent. */
 private class FakeHardcoverApi(
-    private val edition: HardcoverEdition? = HardcoverEdition(editionId = 7, bookId = 19, pages = 284),
+    private val edition: HardcoverEdition? = HardcoverEdition(bookId = 19, pages = 284),
     private val existing: HardcoverRead? = null,
     private val failure: HardcoverException? = null
 ) : HardcoverApi {
@@ -141,7 +141,7 @@ class HardcoverSyncerTest {
             existing = HardcoverRead(
                 userBookId = 456,
                 openReadId = 789,
-                edition = HardcoverEdition(editionId = 7, bookId = 19, pages = 200)
+                edition = HardcoverEdition(bookId = 19, pages = 200)
             )
         )
 
@@ -165,7 +165,7 @@ class HardcoverSyncerTest {
             existing = HardcoverRead(
                 userBookId = 456,
                 openReadId = 789,
-                edition = HardcoverEdition(editionId = 7, bookId = 19, pages = 200)
+                edition = HardcoverEdition(bookId = 19, pages = 200)
             )
         )
 
@@ -197,9 +197,9 @@ class HardcoverSyncerTest {
             existing = HardcoverRead(
                 userBookId = 456,
                 openReadId = 789,
-                edition = HardcoverEdition(editionId = 7, bookId = 19, pages = null)
+                edition = HardcoverEdition(bookId = 19, pages = null)
             ),
-            edition = HardcoverEdition(editionId = 7, bookId = 19, pages = null)
+            edition = HardcoverEdition(bookId = 19, pages = null)
         )
 
         val outcome = syncer(api).push("urn:isbn:9780141439471", ReadingStatus.READING, 0.5)

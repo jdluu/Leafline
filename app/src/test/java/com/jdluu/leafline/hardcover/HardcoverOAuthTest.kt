@@ -118,8 +118,7 @@ class HardcoverOAuthTest {
         assertEquals("at", tokens.accessToken)
         assertEquals("rt", tokens.refreshToken)
         assertEquals(1_000_000L + 3_600_000L, tokens.expiresAtEpochMillis)
-        assertEquals("read:me", tokens.scope)
-        assertFalse("a fresh token must not read as expired", tokens.isExpired(1_000_000L))
+        assertFalse("a fresh token must not read as expired", isAccessTokenExpired(tokens.expiresAtEpochMillis, 1_000_000L))
     }
 
     @Test
@@ -127,7 +126,7 @@ class HardcoverOAuthTest {
         val tokens = HardcoverOAuth.parseTokens("""{"access_token":"at"}""", nowEpochMillis = 0L)
 
         assertNull(tokens.expiresAtEpochMillis)
-        assertFalse(tokens.isExpired(Long.MAX_VALUE / 2))
+        assertFalse(isAccessTokenExpired(tokens.expiresAtEpochMillis, Long.MAX_VALUE / 2))
     }
 
     @Test
@@ -138,7 +137,7 @@ class HardcoverOAuthTest {
         )
 
         // 30 seconds before expiry: refreshing early beats failing a push.
-        assertTrue(tokens.isExpired(3_600_000L - 30_000L))
+        assertTrue(isAccessTokenExpired(tokens.expiresAtEpochMillis, 3_600_000L - 30_000L))
     }
 
     @Test

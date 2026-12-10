@@ -53,7 +53,6 @@ class HardcoverClient(
 
             val row = editions[0].asJsonObject
             HardcoverEdition(
-                editionId = row.requiredInt("id", "edition id"),
                 bookId = row.requiredInt("book_id", "book id"),
                 pages = row.optionalInt("pages")
             )
@@ -76,7 +75,6 @@ class HardcoverClient(
             openReadId = openRead?.optionalInt("id"),
             edition = openRead?.getAsJsonObject("edition")?.let { edition ->
                 HardcoverEdition(
-                    editionId = 0,
                     bookId = bookId,
                     pages = edition.optionalInt("pages")
                 )
@@ -100,7 +98,6 @@ class HardcoverClient(
             openReadId = openRead?.optionalInt("id"),
             edition = openRead?.getAsJsonObject("edition")?.let { edition ->
                 HardcoverEdition(
-                    editionId = 0,
                     bookId = bookId,
                     pages = edition.optionalInt("pages")
                 )

@@ -13,7 +13,6 @@ class HardcoverException(
 
 /** An edition of a book, as far as matching and progress need it. */
 data class HardcoverEdition(
-    val editionId: Int,
     val bookId: Int,
     /** Null when Hardcover does not know how many pages this edition has. */
     val pages: Int?

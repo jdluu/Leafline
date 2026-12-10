@@ -16,7 +16,6 @@ private class FakeTrackingStore(
     override fun setPreference(stableId: String, preference: HardcoverBookPreference) {
         preferences[stableId] = preference
     }
-    override fun clearPreference(stableId: String) { preferences.remove(stableId) }
 }
 
 /**
@@ -133,17 +132,5 @@ class HardcoverTrackingPolicyTest {
             HardcoverBookPreference.TRACK,
             store.preferenceFor("b")
         )
-    }
-
-    @Test
-    fun `forgetting an answer returns the book to being asked`() {
-        val store = FakeTrackingStore(currentMode = HardcoverTrackingMode.ASK_EACH_BOOK)
-        val resolver = HardcoverTrackingResolver(store)
-        resolver.remember("b", HardcoverBookPreference.IGNORE)
-
-        resolver.forget("b")
-
-        assertNull(store.preferenceFor("b"))
-        assertEquals(HardcoverTrackingDecision.Ask, resolver.decide("b", isbn))
     }
 }
