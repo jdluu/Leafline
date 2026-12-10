@@ -31,7 +31,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 
 ### Library
 
-- Import files one at a time, several at once, or a whole folder, which you can rescan later.
+- Import files one at a time, several at once, or a whole folder, which you can rescan later. Opening or sharing an EPUB from another app adds it and opens it.
 - Collections, ratings, reading status, series, and batch actions.
 - Search by title, author, or series, ignoring case and accents.
 - A Continue reading widget, and reading stats with an estimate of the time left in a book.

@@ -134,12 +134,21 @@ class MainActivity : ComponentActivity() {
         // The intent this activity was created with, not the `intent` property: on a
         // warm start getIntent() has not been updated yet at this point.
         handleHardcoverRedirect(getIntent())
+        // A recreated activity was already handed this book before it was recreated.
+        if (savedInstanceState == null) handleIncomingEpub(getIntent())
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleHardcoverRedirect(intent)
+        handleIncomingEpub(intent)
+    }
+
+    /** Imports a book another app opened or shared with Leafline; the library then opens it. */
+    private fun handleIncomingEpub(intent: Intent?) {
+        val uri = incomingEpubUri(intent) ?: return
+        appContainer.libraryImportRunner.importAndOpen(uri.toString())
     }
 
     /**
@@ -366,6 +375,14 @@ fun LeaflineApp(activity: MainActivity) {
                 pendingTrackingBookId = book.stableId
             } else {
                 launchReader(book)
+            }
+        }
+
+        // A book another app handed over opens once it is in the library, the same way a
+        // tap on its cover would, including the Hardcover question when that applies.
+        LaunchedEffect(activity) {
+            importRunner.toOpen.collect { fileHash ->
+                activity.appContainer.libraryRepository.getBookByFileHash(fileHash)?.let(openReaderOrAsk)
             }
         }
 
