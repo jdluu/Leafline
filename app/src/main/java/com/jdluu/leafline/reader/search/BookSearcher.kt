@@ -37,6 +37,8 @@ class BookSearcher(
         ::defaultMapLocator,
     /** The chapter a match is listed under; Readium's own title by default. */
     private val sectionTitle: suspend (Locator) -> String? = { it.title },
+    /** Matches listed before the search stops; a longer list is no use to a reader. */
+    private val maxResults: Int = MAX_RESULTS,
 ) {
 
     /** Backwards-compatible constructor accepting a simple query-only factory. */
@@ -141,8 +143,9 @@ class BookSearcher(
         results: MutableList<BookSearchResult>,
     ) {
         var nextId = 0
+        var reachedLimit = false
 
-        while (true) {
+        while (!reachedLimit) {
             val page = try {
                 iterator.next()
             } catch (e: CancellationException) {
@@ -179,6 +182,11 @@ class BookSearcher(
                 }
                 val mapped = mapLocator(nextId, titled)
                 if (mapped != null) {
+                    // One match past the limit is what tells the reader the list was cut short.
+                    if (results.size >= maxResults) {
+                        reachedLimit = true
+                        break
+                    }
                     runLocators[nextId] = titled
                     results.add(mapped)
                     nextId++
@@ -200,7 +208,7 @@ class BookSearcher(
             BookSearchState(
                 query = query,
                 options = options,
-                status = BookSearchStatus.Completed(results.size),
+                status = BookSearchStatus.Completed(results.size, reachedLimit),
                 results = results.toList()
             )
         )
@@ -249,6 +257,9 @@ class BookSearcher(
     }
 
     companion object {
+        /** Most matches one search lists. */
+        const val MAX_RESULTS = 500
+
         const val UNSEARCHABLE_MESSAGE = "This book can't be searched."
         const val START_FAILED_MESSAGE = "The search couldn't start. Try again."
         const val PARTLY_SEARCHED_MESSAGE = "Part of this book couldn't be searched, so some matches may be missing."

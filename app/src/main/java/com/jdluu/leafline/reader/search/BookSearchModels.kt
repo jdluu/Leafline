@@ -23,7 +23,8 @@ data class BookSearchResult(
 sealed interface BookSearchStatus {
     data object Idle : BookSearchStatus
     data object Searching : BookSearchStatus
-    data class Completed(val resultCount: Int) : BookSearchStatus
+    /** [reachedLimit] when the search stopped at [BookSearcher.MAX_RESULTS] matches. */
+    data class Completed(val resultCount: Int, val reachedLimit: Boolean = false) : BookSearchStatus
     data class Failed(val message: String) : BookSearchStatus
 }
 

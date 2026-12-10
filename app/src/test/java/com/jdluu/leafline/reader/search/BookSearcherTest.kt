@@ -78,6 +78,55 @@ class BookSearcherTest {
     }
 
     @Test
+    fun `a search stops at the result limit and reads no further chapters`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        var pagesRead = 0
+        val pages = List(5) { chapter -> List(3) { makeLocator("c$chapter.xhtml", "e") } }
+        val iterator = object : SearchIterator {
+            var closed = false
+            override suspend fun next(): Try<LocatorCollection?, org.readium.r2.shared.publication.services.search.SearchError> {
+                if (pagesRead >= pages.size) return Try.success(null)
+                return Try.success(LocatorCollection(locators = pages[pagesRead++]))
+            }
+            override fun close() {
+                closed = true
+            }
+        }
+        val searcher = BookSearcher(
+            scope = this,
+            backgroundDispatcher = testDispatcher,
+            searchFactory = { _, _ -> iterator },
+            maxResults = 4
+        )
+
+        searcher.start("e")
+        advanceUntilIdle()
+
+        val state = searcher.state.value
+        assertEquals(BookSearchStatus.Completed(resultCount = 4, reachedLimit = true), state.status)
+        assertEquals(4, state.results.size)
+        assertEquals(2, pagesRead)
+        assertTrue(state.results.all { searcher.locatorFor(it.id) != null })
+        assertTrue(iterator.closed)
+    }
+
+    @Test
+    fun `a search under the limit does not say it was cut short`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val searcher = BookSearcher(
+            scope = this,
+            backgroundDispatcher = testDispatcher,
+            searchFactory = { _, _ -> FakeSearchIterator(listOf(List(4) { makeLocator("c.xhtml", "e") })) },
+            maxResults = 4
+        )
+
+        searcher.start("e")
+        advanceUntilIdle()
+
+        assertEquals(BookSearchStatus.Completed(resultCount = 4, reachedLimit = false), searcher.state.value.status)
+    }
+
+    @Test
     fun `search passes custom search options to factory`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         var capturedOptions: SearchOptions? = null
