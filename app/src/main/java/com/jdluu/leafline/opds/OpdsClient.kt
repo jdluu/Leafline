@@ -44,7 +44,14 @@ internal fun opdsHttpErrorMessage(
 internal fun opdsFailureMessage(error: Throwable): String? =
     com.jdluu.leafline.knownNetworkFailure(error)
         ?: com.jdluu.leafline.knownStorageFailure(error)
-        ?: error.message
+        ?: (error as? OpdsReadableException)?.message
+
+/**
+ * A catalog failure whose message Leafline wrote for the reader. Any other exception's text is
+ * a library's, such as OkHttp's "unexpected end of stream on" followed by the whole address, and
+ * a catalog address can carry an API key, so only these messages are ever shown.
+ */
+internal open class OpdsReadableException(message: String) : IllegalStateException(message)
 
 /**
  * The sentence for a failed catalog search. A search that is not found means the catalog's
@@ -107,11 +114,11 @@ open class OpdsClient(
             val request = builder.build()
             okHttpClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message, signedIn = !authHeader.isNullOrBlank()))
+                    throw OpdsReadableException(opdsHttpErrorMessage(response.code, response.message, signedIn = !authHeader.isNullOrBlank()))
                 }
-                val body = response.body ?: throw IllegalStateException("Empty response body from $url")
+                val body = response.body ?: throw OpdsReadableException("The catalog sent an empty page. Try again.")
                 val bytes = body.byteStream().use { readAtMost(it, MAX_FEED_BYTES) }
-                    ?: throw IllegalStateException("This catalog page is too large to open.")
+                    ?: throw OpdsReadableException("This catalog page is too large to open.")
                 val contentType = response.header("Content-Type")?.lowercase().orEmpty()
                 val isJson = contentType.contains("json")
 
@@ -192,7 +199,7 @@ open class OpdsClient(
 
             okHttpClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(
+                    throw OpdsReadableException(
                         opdsHttpErrorMessage(
                             response.code,
                             response.message,
@@ -202,7 +209,7 @@ open class OpdsClient(
                     )
                 }
 
-                val body = response.body ?: throw IllegalStateException("Download body was empty")
+                val body = response.body ?: throw OpdsReadableException("The catalog sent an empty file. Try again.")
                 val totalBytes = body.contentLength()
                 val inputStream = body.byteStream()
 
@@ -228,7 +235,7 @@ open class OpdsClient(
 
                     if (tempFile.length() == 0L) {
                         tempFile.delete()
-                        throw IllegalStateException("Downloaded file was empty")
+                        throw OpdsReadableException("The catalog sent an empty file. Try again.")
                     }
 
                     if (destinationFile.exists()) {

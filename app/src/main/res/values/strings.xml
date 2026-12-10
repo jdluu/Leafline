@@ -289,7 +289,7 @@
     <string name="opds_auth_token">Token</string>
     <string name="opds_authentication">Authentication</string>
     <string name="opds_by">By %1$s</string>
-    <string name="opds_connect_failed">Failed to connect to OPDS catalog</string>
+    <string name="opds_connect_failed">Leafline couldn\'t load this catalog. Try again.</string>
     <string name="opds_custom_catalog">Custom catalog</string>
     <string name="opds_download_add_to_library">Download &amp; add to library</string>
     <string name="opds_download_failed_generic">The download didn\'t finish. Try again.</string>
@@ -317,7 +317,7 @@
     <string name="opds_importing_into_your_leafline_library">Importing into your Leafline library…</string>
     <string name="opds_keep">Keep</string>
     <string name="opds_keeps_its_place_in_the_list">%1$s keeps its place in the list. The next time it loads, Leafline asks the catalog for access without the saved account.</string>
-    <string name="opds_load_more_failed">Failed to load more books</string>
+    <string name="opds_load_more_failed">More books couldn\'t be loaded. Try again.</string>
     <string name="opds_loading_catalog">Loading catalog…</string>
     <string name="opds_my_calibre_library">My Calibre Library</string>
     <string name="opds_no_catalogs_yet">No catalogs yet</string>
