@@ -272,4 +272,38 @@ class OpdsParserTest {
             books.map { it.summary }
         )
     }
+
+    @Test
+    fun aShelfSaysHowManyTitlesItHolds() {
+        val result = OpdsParser.parse(
+            data = """
+                <feed xmlns="http://www.w3.org/2005/Atom" xmlns:thr="http://purl.org/syndication/thread/1.0">
+                  <id>c</id><title>Catalog</title><updated>2026-11-15T12:00:00Z</updated>
+                  <entry><id>s1</id><title>Science Fiction</title><updated>2026-11-15T12:00:00Z</updated>
+                    <link rel="subsection" href="/sf" type="application/atom+xml;profile=opds-catalog;kind=acquisition" thr:count="42"/></entry>
+                  <entry><id>s2</id><title>Poetry</title><updated>2026-11-15T12:00:00Z</updated>
+                    <link rel="subsection" href="/poetry" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/></entry>
+                </feed>
+            """.trimIndent().toByteArray(),
+            feedUrlString = "https://example.com/opds"
+        )
+
+        assertEquals(listOf(42, null), result.navigationLinks.map { it.count })
+    }
+
+    @Test
+    fun aShelfKeepsItsDescriptionAsASubtitle() {
+        // Gutenberg lists each popular title as a shelf whose description is its author.
+        val links = feedOf(
+            """
+            <entry><id>https://example.com/1342.opds</id><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
+              <content type="text">Jane Austen</content>
+              <link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/ebooks/1342.opds"/></entry>
+            <entry><id>https://example.com/plain</id><title>Plain</title><updated>2026-11-15T12:00:00Z</updated>
+              <link type="application/atom+xml;profile=opds-catalog" rel="subsection" href="/plain"/></entry>
+            """
+        ).navigationLinks
+
+        assertEquals(listOf("Jane Austen", null), links.map { it.subtitle })
+    }
 }

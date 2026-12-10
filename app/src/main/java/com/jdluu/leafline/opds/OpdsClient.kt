@@ -43,6 +43,21 @@ internal fun opdsFailureMessage(error: Throwable): String? =
         ?: error.message
 
 /**
+ * The sentence for a failed catalog search. A search that is not found means the catalog's
+ * search address is broken, not the catalog, which the reader can still browse; the general
+ * "catalog not found" sentence would send them to re-add a catalog that works.
+ */
+internal fun opdsSearchFailureMessage(error: Throwable): String? {
+    val message = opdsFailureMessage(error) ?: return null
+    val (_, status) = splitHttpStatus(message)
+    return if (status == "HTTP 404") {
+        "This catalog's search isn't working. You can still browse the catalog. ($status)"
+    } else {
+        message
+    }
+}
+
+/**
  * Splits the trailing "(HTTP nnn)" off a message. The code is real information for a
  * bug report, but it is not the sentence a reader needs first, so the UI shows the
  * detail as the message and the code as a caption under the actions.
