@@ -470,12 +470,15 @@ class AccessibilitySemanticsTest {
             }
 
             // The sheet may still be sliding up when the button first appears, and a tap
-            // on a moving target can miss. Let it settle, then find the button again.
-            uiDevice.waitForIdle()
-            checkNotNull(uiDevice.findObject(By.desc("Remove lantern from history"))).click()
+            // on a moving target can miss. waitForIdle does not wait for Compose motion,
+            // so wait until the button stops moving, and tap again if the first one missed.
+            val removed = (1..2).any {
+                tapOnceSettled(By.desc("Remove lantern from history"))
+                uiDevice.wait(Until.gone(By.text("lantern")), 2500L)
+            }
             assertTrue(
                 "Removing a recent search should drop it from the list. Dump:\n${dumpActiveWindow()}",
-                uiDevice.wait(Until.gone(By.text("lantern")), 5000L)
+                removed
             )
             uiDevice.findObject(By.text("chapter")).click()
             assertTrue(
@@ -485,6 +488,19 @@ class AccessibilitySemanticsTest {
         } finally {
             history.clear()
         }
+    }
+
+    /** Taps [selector] once its bounds hold still for two reads in a row, or after 3 seconds. */
+    private fun tapOnceSettled(selector: BySelector) {
+        var previous: android.graphics.Rect? = null
+        val deadline = android.os.SystemClock.uptimeMillis() + 3000L
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            val bounds = uiDevice.findObject(selector)?.visibleBounds ?: return
+            if (bounds == previous) break
+            previous = bounds
+            Thread.sleep(150L)
+        }
+        uiDevice.findObject(selector)?.click()
     }
 
     @Test
