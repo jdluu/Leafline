@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -24,7 +25,36 @@ class LibraryImportRunnerTest {
         addToLibrary = { book -> (book.stableId !in library).also { library += book.stableId } }
     )
 
-    private fun book(id: String) = LibraryBook(stableId = id, title = id)
+    private fun book(id: String) = LibraryBook(stableId = id, title = id, fileHash = "hash-$id")
+
+    @Test
+    fun `a book handed over by another app is opened, new or already there`() = runTest {
+        val runner = runner()
+
+        runner.importAndOpen("a")
+        runner.importAndOpen("a")
+        advanceUntilIdle()
+
+        assertEquals(listOf("hash-a", "hash-a"), listOf(runner.toOpen.first(), runner.toOpen.first()))
+        assertEquals(ImportMessage.Finished(ImportCounts(added = 1)), runner.messages.first())
+        assertEquals(ImportMessage.Finished(ImportCounts(alreadyThere = 1)), runner.messages.first())
+    }
+
+    @Test
+    fun `a handed-over file that fails is reported, and only handed-over files open`() = runTest {
+        val runner = runner(stage = {
+            if (it == "x") SafStageResult.Failed("x.epub", StageFailure.NOT_EPUB) else SafStageResult.Imported(book(it))
+        })
+
+        runner.importAndOpen("x")
+        runner.importFiles(listOf("y"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("x.epub"), runner.problems.value.single().failures.map { it.fileName })
+        assertEquals(listOf("y"), library)
+        // A picked file is never opened either: only importAndOpen asks for that.
+        assertNull(withTimeoutOrNull(1_000) { runner.toOpen.first() })
+    }
 
     @Test
     fun `each book joins the library before the next one is copied`() = runTest {

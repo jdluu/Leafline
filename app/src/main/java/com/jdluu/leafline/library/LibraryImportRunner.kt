@@ -65,18 +65,35 @@ class LibraryImportRunner(
 
     fun dismissProblem() = _problems.update { it.drop(1) }
 
+    private val _toOpen = Channel<String>(Channel.BUFFERED)
+
+    /**
+     * The file hash of a book handed to [importAndOpen] once it is in the library, held
+     * until a screen opens it. The hash finds the stored book whether it was new or merged
+     * into one already there.
+     */
+    val toOpen: Flow<String> = _toOpen.receiveAsFlow()
+
     fun importFiles(documentUris: List<String>) = run(ImportStage.IMPORTING_BOOKS) { documentUris }
+
+    /** Imports one document another app handed over, then asks for it to be opened. */
+    fun importAndOpen(documentUri: String) =
+        run(ImportStage.IMPORTING_BOOKS, onImported = { _toOpen.trySend(it.fileHash) }) { listOf(documentUri) }
 
     fun importFolder(folderUri: String) = run(ImportStage.IMPORTING_FOLDER) {
         _progress.value = ImportProgress(ImportStage.SCANNING_FOLDER)
         scanFolder(folderUri)
     }
 
-    private fun run(stage: ImportStage, documents: suspend () -> List<String>) {
+    private fun run(
+        stage: ImportStage,
+        onImported: (LibraryBook) -> Unit = {},
+        documents: suspend () -> List<String>
+    ) {
         scope.launch {
             mutex.withLock {
                 try {
-                    val report = importAll(stage, documents())
+                    val report = importAll(stage, documents(), onImported)
                     if (report.failures.isEmpty()) {
                         _messages.trySend(ImportMessage.Finished(report.counts))
                     } else {
@@ -91,7 +108,11 @@ class LibraryImportRunner(
         }
     }
 
-    private suspend fun importAll(stage: ImportStage, documents: List<String>): ImportReport {
+    private suspend fun importAll(
+        stage: ImportStage,
+        documents: List<String>,
+        onImported: (LibraryBook) -> Unit
+    ): ImportReport {
         val occupied = seedOccupied()
         var added = 0
         var alreadyThere = 0
@@ -99,7 +120,10 @@ class LibraryImportRunner(
         _progress.value = ImportProgress(stage, 0, documents.size.takeIf { it > 0 })
         documents.forEachIndexed { index, document ->
             when (val result = stage(document, occupied)) {
-                is SafStageResult.Imported -> if (addToLibrary(result.book)) added++ else alreadyThere++
+                is SafStageResult.Imported -> {
+                    if (addToLibrary(result.book)) added++ else alreadyThere++
+                    onImported(result.book)
+                }
                 is SafStageResult.Failed -> failures += result
             }
             _progress.value = ImportProgress(stage, index + 1, documents.size)
