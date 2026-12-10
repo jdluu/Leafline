@@ -343,6 +343,7 @@
     <string name="opds_top_bar_search_catalog">Search catalog…</string>
     <string name="opds_top_bar_search_catalog_2">Search catalog</string>
     <string name="opds_top_bar_tap_to_switch_catalog">Tap to switch catalog</string>
+    <string name="unencrypted_address_warning">This address isn\'t encrypted, so anyone on the network can read your sign-in on its way to the server. Use https:// if the server supports it.</string>
     <string name="opds_url_must_start_with_http_or">URL must start with http:// or https://</string>
     <string name="opds_username">Username</string>
     <string name="reader_add_bookmark">Add bookmark</string>

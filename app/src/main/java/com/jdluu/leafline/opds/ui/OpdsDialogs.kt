@@ -3,6 +3,7 @@ package com.jdluu.leafline.opds.ui
 import com.jdluu.leafline.opds.model.DownloadFailure
 import androidx.annotation.StringRes
 import com.jdluu.leafline.R
+import com.jdluu.leafline.sendsCredentialsInTheClear
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -215,6 +216,11 @@ internal fun AddOpdsFeedDialog(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+    // A saved password is sent too when the field is left blank, so this follows the
+    // sign-in type rather than what has been typed.
+    val cleartextWarning = if (authType != OpdsAuthType.NONE && sendsCredentialsInTheClear(url)) {
+        stringResource(R.string.unencrypted_address_warning)
+    } else null
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -316,9 +322,12 @@ internal fun AddOpdsFeedDialog(
                             value = password,
                             onValueChange = { password = it },
                             label = stringResource(R.string.opds_password),
-                            supportingText = if (editing && initialAuthType == OpdsAuthType.BASIC) {
-                                stringResource(R.string.opds_blank_keeps_saved_password)
-                            } else null,
+                            supportingText = listOfNotNull(
+                                if (editing && initialAuthType == OpdsAuthType.BASIC) {
+                                    stringResource(R.string.opds_blank_keeps_saved_password)
+                                } else null,
+                                cleartextWarning
+                            ).joinToString(" ").ifEmpty { null },
                             keyboardType = KeyboardType.Password,
                             visualTransformation = if (passwordVisible) {
                                 VisualTransformation.None
@@ -349,9 +358,12 @@ internal fun AddOpdsFeedDialog(
                             onValueChange = { token = it },
                             label = stringResource(R.string.opds_api_bearer_token),
                             placeholder = "kavita-api-key",
-                            supportingText = if (editing && initialAuthType == OpdsAuthType.BEARER) {
-                                stringResource(R.string.opds_blank_keeps_saved_token)
-                            } else null
+                            supportingText = listOfNotNull(
+                                if (editing && initialAuthType == OpdsAuthType.BEARER) {
+                                    stringResource(R.string.opds_blank_keeps_saved_token)
+                                } else null,
+                                cleartextWarning
+                            ).joinToString(" ").ifEmpty { null }
                         )
                     }
                 }

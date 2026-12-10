@@ -1,6 +1,7 @@
 package com.jdluu.leafline.settings
 
 import com.jdluu.leafline.R
+import com.jdluu.leafline.sendsCredentialsInTheClear
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -180,6 +181,9 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 value = syncPassword,
                 onValueChange = { syncPassword = it; status = null },
                 label = stringResource(R.string.opds_password),
+                supportingText = if (syncPassword.isNotEmpty() && sendsCredentialsInTheClear(serverUrl)) {
+                    stringResource(R.string.unencrypted_address_warning)
+                } else null,
                 keyboardType = KeyboardType.Password,
                 visualTransformation = if (passwordVisible) {
                     VisualTransformation.None
