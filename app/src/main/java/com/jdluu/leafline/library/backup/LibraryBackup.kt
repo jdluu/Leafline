@@ -119,8 +119,14 @@ data class BackupPreferences(
     val readerPreferences: ReaderPreferencesBackup? = null
 )
 
+/**
+ * The backup format this build writes and the newest it can read. Raise it with every
+ * field a backup gains, so an older Leafline refuses the file instead of dropping that field.
+ */
+const val BACKUP_FORMAT_VERSION = 4
+
 data class LibraryBackup(
-    val version: Int = 4,
+    val version: Int = BACKUP_FORMAT_VERSION,
     val exportedAt: Long = System.currentTimeMillis(),
     val appVersion: String = "1.0",
     val books: List<BookBackup> = emptyList(),
