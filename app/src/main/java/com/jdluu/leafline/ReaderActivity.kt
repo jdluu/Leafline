@@ -64,6 +64,7 @@ import com.jdluu.leafline.reader.render.RendererGoneGuard
 import com.jdluu.leafline.reader.render.RendererRecovery
 import com.jdluu.leafline.reader.render.rendererRecovery
 import com.jdluu.leafline.reader.search.BookSearcher
+import com.jdluu.leafline.reader.search.CappedSearchAlgorithm
 import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import com.jdluu.leafline.reader.search.searchSectionTitles
@@ -124,6 +125,8 @@ import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.SearchService
+import org.readium.r2.shared.publication.services.search.StringSearchService
+import org.readium.r2.shared.publication.services.search.searchServiceFactory
 import org.readium.r2.shared.publication.services.search.search
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.asset.AssetRetriever
@@ -364,7 +367,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 httpClient = httpClient,
                 assetRetriever = assetRetriever,
                 pdfFactory = null
-            )
+            ),
+            onCreatePublication = {
+                servicesBuilder.searchServiceFactory = StringSearchService.createDefaultFactory(
+                    searchAlgorithm = CappedSearchAlgorithm(StringSearchService.IcuAlgorithm())
+                )
+            }
         )
 
         val savedSettings = readerPreferencesStore.load()

@@ -343,7 +343,11 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
         }
         // With no results the empty state below says so, and announces it, on its own.
         is BookSearchStatus.Completed -> if (status.resultCount > 0) Text(
-            text = pluralStringResource(R.plurals.book_search_match_count, status.resultCount, status.resultCount),
+            text = pluralStringResource(
+                if (status.reachedLimit) R.plurals.book_search_match_limit else R.plurals.book_search_match_count,
+                status.resultCount,
+                status.resultCount
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
