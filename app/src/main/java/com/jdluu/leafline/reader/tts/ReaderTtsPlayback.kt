@@ -46,6 +46,7 @@ class ReaderTtsPlayback(
     private val observeJobs = mutableListOf<Job>()
 
     private val audioBecomingNoisyReceiver = AudioBecomingNoisyReceiver { controller().pause() }
+    private val otherAudioWatcher = OtherAudioWatcher(activity) { controller().pause() }
 
     fun play(): Boolean {
         // Audio focus is owned by Readium's TTS navigator (org.readium...tts.session
@@ -54,6 +55,7 @@ class ReaderTtsPlayback(
         // and the system delivered AUDIOFOCUS_LOSS to us ~100ms after play, so every
         // resume paused itself immediately.
         audioBecomingNoisyReceiver.register(activity)
+        otherAudioWatcher.start()
 
         val nav = ttsNavigator
         if (nav != null) {
@@ -110,12 +112,14 @@ class ReaderTtsPlayback(
     fun pause() {
         Log.d(TAG, "Pausing TTS playback")
         audioBecomingNoisyReceiver.unregister(activity)
+        otherAudioWatcher.stop()
         ttsNavigator?.pause()
     }
 
     fun stop() {
         Log.d(TAG, "Stopping TTS playback")
         audioBecomingNoisyReceiver.unregister(activity)
+        otherAudioWatcher.stop()
         startJob?.cancel()
         startJob = null
         observeJobs.forEach { it.cancel() }
@@ -146,6 +150,7 @@ class ReaderTtsPlayback(
     /** Lets go of the engine and the headphone receiver when the reader closes. */
     fun release() {
         audioBecomingNoisyReceiver.unregister(activity)
+        otherAudioWatcher.stop()
         ttsNavigator?.close()
         ttsNavigator = null
     }
