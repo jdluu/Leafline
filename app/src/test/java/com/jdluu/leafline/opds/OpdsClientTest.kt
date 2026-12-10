@@ -269,6 +269,25 @@ class OpdsClientTest {
     }
 
     @Test
+    fun downloadEpubFile_aMissingFileBlamesTheFileNotTheCatalog() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404))
+        val tempDir = File.createTempFile("test_dest", "").also { it.delete(); it.mkdirs() }
+        val targetFile = File(tempDir, "missing.epub")
+
+        try {
+            val result = client.downloadEpubFile(server.url("/books/gone.epub").toString(), targetFile)
+
+            assertEquals(
+                "The catalog doesn't have this book's file anymore. Refresh the catalog and try again. (HTTP 404)",
+                result.exceptionOrNull()?.let(::opdsFailureMessage)
+            )
+            assertTrue(!targetFile.exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun fetchFeed_coroutineCancellationCancelsInFlightRequestImmediately() = runBlocking {
         val releaseServer = java.util.concurrent.CountDownLatch(1)
         server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {

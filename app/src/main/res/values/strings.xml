@@ -292,11 +292,10 @@
     <string name="opds_connect_failed">Failed to connect to OPDS catalog</string>
     <string name="opds_custom_catalog">Custom catalog</string>
     <string name="opds_download_add_to_library">Download &amp; add to library</string>
-    <string name="opds_download_error">Download error: %1$s</string>
-    <string name="opds_download_failed_generic">Download failed</string>
-    <string name="opds_download_no_link">No download URL available</string>
-    <string name="opds_download_not_epub">Could not parse downloaded EPUB file</string>
-    <string name="opds_download_drm_protected">This book is protected by DRM, which Leafline can\'t open</string>
+    <string name="opds_download_failed_generic">The download didn\'t finish. Try again.</string>
+    <string name="opds_download_no_link">The catalog doesn\'t offer a file to download for this book.</string>
+    <string name="opds_download_not_epub">The downloaded file isn\'t an EPUB that Leafline can read.</string>
+    <string name="opds_download_drm_protected">This book is protected by DRM, which Leafline can\'t open.</string>
     <string name="opds_downloading">Downloading… %1$s%%</string>
     <string name="opds_failed_to_load_catalog">Failed to load catalog</string>
     <string name="opds_feed_books">Books (%1$s)</string>
@@ -587,7 +586,7 @@
     <string name="sleep_timer_end_of_chapter_short">End ch.</string>
     <string name="sleep_timer_idle">Timer</string>
     <string name="sleep_timer_minutes_short">%1$dm</string>
-    <string name="sync_auth_failed">Authentication failed</string>
+    <string name="sync_auth_failed">The server didn\'t accept this username and password.</string>
     <string name="sync_connection_ok">Connection OK</string>
     <string name="sync_no_remote_position">The other device did not send a position to jump to</string>
     <string name="sync_position_not_found">Could not find that position in this book</string>

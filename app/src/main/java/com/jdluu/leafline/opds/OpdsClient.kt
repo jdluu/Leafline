@@ -19,21 +19,22 @@ import kotlin.coroutines.coroutineContext
 internal fun opdsHttpErrorMessage(
     code: Int,
     serverMessage: String,
-    action: String? = null,
-    signedIn: Boolean = false
+    signedIn: Boolean = false,
+    download: Boolean = false
 ): String {
     val detail = when {
         (code == 401 || code == 403) && signedIn ->
             "The catalog didn't accept your sign-in. Edit the catalog to check it."
         code == 401 || code == 403 ->
             "This catalog needs a sign-in. Edit the catalog to add your username and password."
+        // The catalog loaded, so a missing download is the book's file, not the catalog.
+        code == 404 && download -> "The catalog doesn't have this book's file anymore. Refresh the catalog and try again."
         code == 404 -> "Catalog not found. The feed address may have moved."
         code in 500..599 -> "The catalog server had a problem. Try again later."
         serverMessage.isNotBlank() -> serverMessage
         else -> "The catalog rejected the request."
     }
-    val prefix = if (action != null) "${action.replaceFirstChar { it.uppercase() }}: " else ""
-    return "$prefix$detail (HTTP $code)"
+    return "$detail (HTTP $code)"
 }
 
 /**
@@ -191,7 +192,14 @@ open class OpdsClient(
 
             okHttpClient.newCall(request).executeCancellable { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(opdsHttpErrorMessage(response.code, response.message, "download failed", signedIn = !authHeader.isNullOrBlank()))
+                    throw IllegalStateException(
+                        opdsHttpErrorMessage(
+                            response.code,
+                            response.message,
+                            signedIn = !authHeader.isNullOrBlank(),
+                            download = true
+                        )
+                    )
                 }
 
                 val body = response.body ?: throw IllegalStateException("Download body was empty")

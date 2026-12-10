@@ -136,14 +136,16 @@ internal fun OpdsBookDetailDialog(
                     }
                     is DownloadStatus.Error -> {
                         Text(
-                            text = stringResource(R.string.opds_download_error, downloadStatus.message ?: stringResource(
+                            // Each reason is already a whole sentence; a "Download error:" prefix
+                            // only repeated what the red text says.
+                            text = downloadStatus.message ?: stringResource(
                                 when (downloadStatus.reason) {
                                     DownloadFailure.NO_LINK -> R.string.opds_download_no_link
                                     DownloadFailure.NOT_EPUB -> R.string.opds_download_not_epub
                                     DownloadFailure.DRM_PROTECTED -> R.string.opds_download_drm_protected
                                     DownloadFailure.FAILED -> R.string.opds_download_failed_generic
                                 }
-                            )),
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
