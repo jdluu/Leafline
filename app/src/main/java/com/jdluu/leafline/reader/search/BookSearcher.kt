@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
-import org.readium.r2.shared.publication.services.search.SearchError
 import org.readium.r2.shared.publication.services.search.SearchIterator
 import org.readium.r2.shared.publication.services.search.search
 
@@ -149,13 +148,14 @@ class BookSearcher(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                publishFailed(query, options, ITERATION_FAILED_MESSAGE)
+                publishFailed(query, options, PARTLY_SEARCHED_MESSAGE, results, runLocators)
                 return
             }
 
-            val failure = page.failureOrNull()
-            if (failure != null) {
-                publishFailed(query, options, messageFor(failure))
+            // The matches found before a chapter that can't be read are still real, and the
+            // reader can still open them, so they stay listed beside the message.
+            if (page.failureOrNull() != null) {
+                publishFailed(query, options, PARTLY_SEARCHED_MESSAGE, results, runLocators)
                 return
             }
 
@@ -220,8 +220,22 @@ class BookSearcher(
         }
     }
 
-    private suspend fun publishFailed(query: String, options: SearchOptions, message: String) {
-        publish(BookSearchState(query = query, options = options, status = BookSearchStatus.Failed(message)))
+    private suspend fun publishFailed(
+        query: String,
+        options: SearchOptions,
+        message: String,
+        results: List<BookSearchResult> = emptyList(),
+        locators: Map<Int, Locator> = emptyMap()
+    ) {
+        publish(
+            BookSearchState(
+                query = query,
+                options = options,
+                status = BookSearchStatus.Failed(message),
+                results = results.toList()
+            ),
+            locators = locators.toMap()
+        )
     }
 
     private fun stopCurrentSearch() {
@@ -235,14 +249,9 @@ class BookSearcher(
     }
 
     companion object {
-        const val UNSEARCHABLE_MESSAGE = "This book cannot be searched."
-        const val START_FAILED_MESSAGE = "Could not start the search."
-        const val ITERATION_FAILED_MESSAGE = "The search failed unexpectedly."
-
-        fun messageFor(error: SearchError): String = when (error) {
-            is SearchError.Engine -> "The search engine failed."
-            is SearchError.Reading -> "Part of this book could not be read while searching."
-        }
+        const val UNSEARCHABLE_MESSAGE = "This book can't be searched."
+        const val START_FAILED_MESSAGE = "The search couldn't start. Try again."
+        const val PARTLY_SEARCHED_MESSAGE = "Part of this book couldn't be searched, so some matches may be missing."
 
         private fun defaultMapLocator(id: Int, locator: Locator): BookSearchResult? {
             val json = try {

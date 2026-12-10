@@ -143,6 +143,42 @@ class BookSearcherTest {
     }
 
     @Test
+    fun `a chapter that can't be read keeps the matches found before it`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val iterator = object : SearchIterator {
+            private var calls = 0
+            override val resultCount: Int? = null
+            override suspend fun next(): Try<LocatorCollection?, org.readium.r2.shared.publication.services.search.SearchError> =
+                if (calls++ == 0) {
+                    Try.success(LocatorCollection(locators = listOf(makeLocator("chapter1.xhtml", "lantern"))))
+                } else {
+                    Try.failure(
+                        org.readium.r2.shared.publication.services.search.SearchError.Reading(
+                            org.readium.r2.shared.util.data.ReadError.Decoding("broken chapter")
+                        )
+                    )
+                }
+            override fun close() = Unit
+        }
+        val searcher = BookSearcher(
+            scope = this,
+            backgroundDispatcher = testDispatcher,
+            searchFactory = { _, _ -> iterator }
+        )
+
+        searcher.start("lantern")
+        advanceUntilIdle()
+
+        val state = searcher.state.value
+        assertEquals(
+            BookSearchStatus.Failed("Part of this book couldn't be searched, so some matches may be missing."),
+            state.status
+        )
+        assertEquals("lantern", state.results.single().excerptMatch)
+        assertEquals("chapter1.xhtml", searcher.locatorFor(0)?.href.toString())
+    }
+
+    @Test
     fun `a replaced search that finishes late does not overwrite the new one`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val releaseOld = CompletableDeferred<Unit>()
