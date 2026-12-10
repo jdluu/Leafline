@@ -73,8 +73,8 @@
         <item quantity="other">%d folders unreachable</item>
     </plurals>
     <plurals name="library_remove_books_confirm">
-        <item quantity="one">Remove %d book from your library? This cannot be undone.</item>
-        <item quantity="other">Remove %d books from your library? This cannot be undone.</item>
+        <item quantity="one">Remove %d book from your library? Its highlights, notes, and bookmarks are deleted with it, and this can\'t be undone.</item>
+        <item quantity="other">Remove %d books from your library? Their highlights, notes, and bookmarks are deleted with them, and this can\'t be undone.</item>
     </plurals>
     <plurals name="library_rescan_complete_files">
         <item quantity="one">Rescan complete: %d file</item>
