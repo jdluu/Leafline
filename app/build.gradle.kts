@@ -119,7 +119,12 @@ android {
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     // Readium bundles a player for Divina comics; Leafline opens only EPUB, so it never runs.
-    androidResources { ignoreAssetsPatterns += "<dir>divina" }
+    // Leafline is written in English only. Libraries ship strings in dozens of languages, which
+    // would make a mixed-language UI and add weight, so only English resources are packaged.
+    androidResources {
+        ignoreAssetsPatterns += "<dir>divina"
+        localeFilters += "en"
+    }
     // Robolectric tests read the app's strings, so messages are checked as the reader sees them.
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
