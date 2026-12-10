@@ -65,6 +65,7 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
+import com.jdluu.leafline.theme.withTitleHyphens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -190,7 +191,7 @@ fun BookGridTile(
             ) {
                 Text(
                     text = book.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.withTitleHyphens(),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -329,7 +330,7 @@ internal fun CoverPlaceholder(title: String, compact: Boolean = false) {
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.withTitleHyphens(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 4,
@@ -398,7 +399,7 @@ internal fun ContinueReadingTile(book: LibraryBook, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = book.title,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.withTitleHyphens(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = Spacing.xs)
