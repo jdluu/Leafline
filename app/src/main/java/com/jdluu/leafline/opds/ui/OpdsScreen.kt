@@ -47,6 +47,27 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
 
+/** The second action a catalog error offers beside Retry, or the only one for a sign-in. */
+internal enum class OpdsErrorAction { EDIT_SIGN_IN, LEAVE_SEARCH, EDIT_ADDRESS, ADD_CATALOG }
+
+/**
+ * A refused sign-in is fixed in the saved catalog, so its edit form is the one action. A failed
+ * search leaves the catalog working, so the way out is back to browsing it. A missing address
+ * at the catalog's root means the saved address is wrong, but a missing shelf deeper in a
+ * working catalog is not something editing it would fix.
+ */
+internal fun opdsErrorAction(
+    statusCode: String?,
+    searching: Boolean,
+    atRoot: Boolean,
+    hasCatalog: Boolean
+): OpdsErrorAction = when {
+    (statusCode == "HTTP 401" || statusCode == "HTTP 403") && hasCatalog -> OpdsErrorAction.EDIT_SIGN_IN
+    searching -> OpdsErrorAction.LEAVE_SEARCH
+    statusCode == "HTTP 404" && atRoot && hasCatalog -> OpdsErrorAction.EDIT_ADDRESS
+    else -> OpdsErrorAction.ADD_CATALOG
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpdsScreen(
@@ -199,6 +220,7 @@ fun OpdsScreen(
                                 setSearchActive(false)
                             },
                             selectedSource = selectedSource,
+                            atRoot = breadcrumbs.size <= 1,
                             onEditCatalog = { source -> editFeedId = source.id },
                             // Retrying a failed search searches again rather than reloading the shelf.
                             onRetry = {
@@ -323,6 +345,7 @@ private fun OpdsErrorContent(
     searching: Boolean,
     onLeaveSearch: () -> Unit,
     selectedSource: OpdsFeedSource?,
+    atRoot: Boolean,
     onEditCatalog: (OpdsFeedSource) -> Unit,
     onRetry: () -> Unit,
     onAddCatalog: () -> Unit
@@ -353,10 +376,11 @@ private fun OpdsErrorContent(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if ((statusCode == "HTTP 401" || statusCode == "HTTP 403") && selectedSource != null) {
+            val action = opdsErrorAction(statusCode, searching, atRoot, hasCatalog = selectedSource != null)
+            if (action == OpdsErrorAction.EDIT_SIGN_IN) {
                 // The sign-in belongs to the saved catalog, so the one action opens that
                 // catalog's edit form, where the reader adds or corrects the account.
-                Button(onClick = { onEditCatalog(selectedSource) }) {
+                Button(onClick = { selectedSource?.let(onEditCatalog) }) {
                     Icon(imageVector = Icons.Default.Edit, contentDescription = null)
                     Spacer(modifier = Modifier.width(Spacing.xs))
                     Text(stringResource(R.string.opds_edit_catalog))
@@ -371,11 +395,15 @@ private fun OpdsErrorContent(
                         Spacer(modifier = Modifier.width(Spacing.xs))
                         Text(stringResource(R.string.opds_retry))
                     }
-                    // A failed search leaves the catalog itself working, so the way out is
-                    // back to browsing it, not adding another catalog.
-                    if (searching) {
+                    if (action == OpdsErrorAction.LEAVE_SEARCH) {
                         OutlinedButton(onClick = onLeaveSearch) {
                             Text(stringResource(R.string.opds_back_to_browsing))
+                        }
+                    } else if (action == OpdsErrorAction.EDIT_ADDRESS) {
+                        OutlinedButton(onClick = { selectedSource?.let(onEditCatalog) }) {
+                            Icon(imageVector = Icons.Default.Edit, contentDescription = null)
+                            Spacer(modifier = Modifier.width(Spacing.xs))
+                            Text(stringResource(R.string.opds_edit_catalog))
                         }
                     } else {
                         OutlinedButton(onClick = onAddCatalog) {
