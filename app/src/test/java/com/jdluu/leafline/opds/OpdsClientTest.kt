@@ -51,6 +51,23 @@ class OpdsClientTest {
     }
 
     @Test
+    fun fetchFeed_aRejectedSignInIsToldApartFromAMissingOne() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(MockResponse().setResponseCode(401))
+        val feedUrl = server.url("/opds").toString()
+
+        val anonymous = client.fetchFeed(feedUrl).exceptionOrNull()?.let(::opdsFailureMessage)
+        val signedIn = client.fetchFeed(feedUrl, authHeader = "Basic dXNlcjpwYXNz")
+            .exceptionOrNull()?.let(::opdsFailureMessage)
+
+        assertEquals(
+            "This catalog needs a sign-in. Edit the catalog to add your username and password. (HTTP 401)",
+            anonymous
+        )
+        assertEquals("The catalog didn't accept your sign-in. Edit the catalog to check it. (HTTP 401)", signedIn)
+    }
+
+    @Test
     fun fetchFeed_aWebPageFailsWithAPlainMessage() = runBlocking {
         server.enqueue(
             MockResponse()

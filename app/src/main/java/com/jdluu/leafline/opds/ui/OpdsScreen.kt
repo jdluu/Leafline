@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.opds.OpdsUiState
 import com.jdluu.leafline.opds.OpdsViewModel
-import com.jdluu.leafline.opds.model.BreadcrumbItem
 import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.opds.splitHttpStatus
@@ -46,23 +46,6 @@ import com.jdluu.leafline.theme.LeaflineEmptyState
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
-
-/**
- * Seeds the add-feed form from the catalog the reader subscribed to. A 401 can arrive
- * from a sub-feed, but the account belongs to the server, and saving a mid-hierarchy
- * URL as a catalog would leave one that cannot be browsed from its root.
- */
-internal fun credentialSeed(
-    breadcrumbs: List<BreadcrumbItem>,
-    source: OpdsFeedSource
-): OpdsFeedSource {
-    val root = breadcrumbs.firstOrNull()
-    return OpdsFeedSource(
-        id = "",
-        title = root?.title ?: source.title,
-        url = root?.url ?: source.url
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,12 +199,7 @@ fun OpdsScreen(
                                 setSearchActive(false)
                             },
                             selectedSource = selectedSource,
-                            breadcrumbs = breadcrumbs,
-                            onAddWithCredentials = { seed ->
-                                addFeedSeedTitle = seed.title
-                                addFeedSeedUrl = seed.url
-                                showAddFeedDialog = true
-                            },
+                            onEditCatalog = { source -> editFeedId = source.id },
                             // Retrying a failed search searches again rather than reloading the shelf.
                             onRetry = {
                                 if (state.searching) viewModel.search(searchQuery) else viewModel.refresh()
@@ -345,8 +323,7 @@ private fun OpdsErrorContent(
     searching: Boolean,
     onLeaveSearch: () -> Unit,
     selectedSource: OpdsFeedSource?,
-    breadcrumbs: List<BreadcrumbItem>,
-    onAddWithCredentials: (OpdsFeedSource) -> Unit,
+    onEditCatalog: (OpdsFeedSource) -> Unit,
     onRetry: () -> Unit,
     onAddCatalog: () -> Unit
 ) {
@@ -369,21 +346,20 @@ private fun OpdsErrorContent(
                 color = MaterialTheme.colorScheme.error
             )
             Text(
-                // The 401 sentence the client builds already names the recovery,
-                // so echo it rather than inventing a settings screen this app does not have.
+                // The sign-in sentence the client builds already names the recovery,
+                // and the button below it carries it out.
                 text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (statusCode == "HTTP 401" && selectedSource != null) {
-                // One action, and it carries the failing feed's name and
-                // address into the add-feed form so the reader only has
-                // to type the account.
-                Button(onClick = { onAddWithCredentials(credentialSeed(breadcrumbs, selectedSource)) }) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
+            if ((statusCode == "HTTP 401" || statusCode == "HTTP 403") && selectedSource != null) {
+                // The sign-in belongs to the saved catalog, so the one action opens that
+                // catalog's edit form, where the reader adds or corrects the account.
+                Button(onClick = { onEditCatalog(selectedSource) }) {
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = null)
                     Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text(stringResource(R.string.opds_add_with_credentials))
+                    Text(stringResource(R.string.opds_edit_catalog))
                 }
             } else {
                 Row(
