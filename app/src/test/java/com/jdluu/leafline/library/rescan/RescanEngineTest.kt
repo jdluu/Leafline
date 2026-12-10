@@ -5,6 +5,7 @@ import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.SafStageResult
 import com.jdluu.leafline.library.StageFailure
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -194,6 +195,32 @@ class RescanEngineTest {
             counts.failures
         )
         assertEquals(emptyList<LibraryBook>(), added)
+    }
+
+    @Test
+    fun `a cancelled rescan stops instead of counting the rest as failed`() {
+        val looked = mutableListOf<String>()
+        val engine = engine(
+            loadExisting = {
+                looked += it
+                throw CancellationException("screen closed")
+            },
+            persistAdded = {}
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                engine.reconcile(
+                    listOf(
+                        ScannedFile.Imported(book("a", fileHash = "a")),
+                        ScannedFile.Imported(book("b", fileHash = "b"))
+                    )
+                )
+            }
+        }.exceptionOrNull()
+
+        assertEquals(true, thrown is CancellationException)
+        assertEquals(listOf("a"), looked)
     }
 
     @Test

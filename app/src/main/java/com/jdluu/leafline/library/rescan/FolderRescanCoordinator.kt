@@ -1,5 +1,7 @@
 package com.jdluu.leafline.library.rescan
 
+import com.jdluu.leafline.runCatchingUnlessCancelled
+
 /**
  * Drives rescans across one or many library folders.
  *
@@ -43,7 +45,7 @@ class FolderRescanCoordinator(
         folderUri: String,
         occupied: MutableMap<String, String>
     ): FolderRescanResult {
-        val scan = runCatching { scanFolder(folderUri, occupied) }.getOrElse {
+        val scan = runCatchingUnlessCancelled { scanFolder(folderUri, occupied) }.getOrElse {
             return FolderRescanResult.Failed(
                 folderUri = folderUri,
                 reason = it.message.orEmpty(),

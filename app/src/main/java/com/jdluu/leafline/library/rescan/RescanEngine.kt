@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.rescan
 
+import com.jdluu.leafline.runCatchingUnlessCancelled
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.ImportedBookReconciler
 import com.jdluu.leafline.library.LibraryBook
@@ -56,7 +57,7 @@ class RescanEngine(
                 is ScannedFile.Imported -> file.book
             }
 
-            val outcome = runCatching {
+            val outcome = runCatchingUnlessCancelled {
                 classify(loadExisting(book.fileHash), book, scannedHashes)
             }.getOrElse {
                 failures += saveFailure(book)
@@ -64,9 +65,9 @@ class RescanEngine(
             }
 
             val persisted = when (outcome) {
-                is MergeOutcome.Added -> runCatching { persistAdded(outcome.book) }.isSuccess
-                is MergeOutcome.Updated -> runCatching { persistUpdated(outcome.book) }.isSuccess
-                is MergeOutcome.Replaced -> runCatching { persistUpdated(outcome.book) }.isSuccess
+                is MergeOutcome.Added -> runCatchingUnlessCancelled { persistAdded(outcome.book) }.isSuccess
+                is MergeOutcome.Updated -> runCatchingUnlessCancelled { persistUpdated(outcome.book) }.isSuccess
+                is MergeOutcome.Replaced -> runCatchingUnlessCancelled { persistUpdated(outcome.book) }.isSuccess
                 is MergeOutcome.OtherEdition,
                 MergeOutcome.Skipped -> true
             }
@@ -81,8 +82,8 @@ class RescanEngine(
 
             when {
                 outcome is MergeOutcome.Replaced && persisted && outcome.previousPath != outcome.book.filePath ->
-                    runCatching { releaseFile(outcome.previousPath) }
-                outcome is MergeOutcome.OtherEdition -> runCatching { releaseFile(outcome.unusedPath) }
+                    runCatchingUnlessCancelled { releaseFile(outcome.previousPath) }
+                outcome is MergeOutcome.OtherEdition -> runCatchingUnlessCancelled { releaseFile(outcome.unusedPath) }
             }
         }
 

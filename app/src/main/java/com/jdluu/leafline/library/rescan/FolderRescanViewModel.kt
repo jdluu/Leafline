@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.rescan
 
+import com.jdluu.leafline.runCatchingUnlessCancelled
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,7 +30,7 @@ class FolderRescanViewModel(
     fun rescanAll(folderUris: List<String>) {
         viewModelScope.launch(ioDispatcher) {
             _state.value = FolderRescanUiState.Running
-            _state.value = runCatching { runner.rescanAll(folderUris) }
+            _state.value = runCatchingUnlessCancelled { runner.rescanAll(folderUris) }
                 .fold(
                     onSuccess = { FolderRescanUiState.Done(it) },
                     onFailure = { FolderRescanUiState.Error(it.message.orEmpty()) }
@@ -41,7 +42,7 @@ class FolderRescanViewModel(
     fun rescanOne(folderUri: String) {
         viewModelScope.launch(ioDispatcher) {
             _state.value = FolderRescanUiState.Running
-            _state.value = runCatching { runner.rescanOne(folderUri) }
+            _state.value = runCatchingUnlessCancelled { runner.rescanOne(folderUri) }
                 .fold(
                     onSuccess = { result ->
                         FolderRescanUiState.Done(
