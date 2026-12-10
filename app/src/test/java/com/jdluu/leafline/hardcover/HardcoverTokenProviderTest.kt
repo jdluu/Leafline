@@ -1,5 +1,8 @@
 package com.jdluu.leafline.hardcover
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -149,5 +152,38 @@ class HardcoverTokenProviderTest {
     @Test
     fun `nothing stored yields no token`() = runBlocking {
         assertNull(HardcoverTokenProvider(MemoryStore(null), null) { now }.accessToken())
+    }
+
+    @Test
+    fun `two callers at expiry refresh once and both stay connected`() = runBlocking {
+        val store = storeWith(
+            HardcoverConfig.oauth(
+                HardcoverTokens("stale", "rt-old", expiresAtEpochMillis = now - 1_000L)
+            ).copy(enabled = true)
+        )
+        // A server that rotates refresh tokens: the old one works exactly once.
+        val client = object : HardcoverOAuthClient(clientId = "cid") {
+            val used = mutableSetOf<String>()
+            override suspend fun refresh(refreshToken: String): HardcoverTokens {
+                if (!used.add(refreshToken)) {
+                    throw HardcoverOAuthException("reused", errorCode = "invalid_grant")
+                }
+                delay(50)
+                return HardcoverTokens("fresh", "rt-new", expiresAtEpochMillis = now + 3_600_000L)
+            }
+        }
+        val provider = HardcoverTokenProvider(store, client) { now }
+
+        val tokens = coroutineScope {
+            listOf(
+                async { provider.accessToken() },
+                async { provider.accessToken() }
+            ).map { it.await() }
+        }
+
+        assertEquals(listOf("fresh", "fresh"), tokens)
+        assertEquals(setOf("rt-old"), client.used)
+        assertEquals("rt-new", store.config!!.refreshToken)
+        assertTrue("still switched on", store.config!!.enabled)
     }
 }

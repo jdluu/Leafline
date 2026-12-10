@@ -233,7 +233,11 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                // Wraps at large text sizes rather than squeezing a label mid-word.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
                     if (stored.needsReauthorization) {
                         Button(
                             onClick = {

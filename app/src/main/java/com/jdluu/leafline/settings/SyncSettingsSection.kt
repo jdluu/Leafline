@@ -5,6 +5,8 @@ import com.jdluu.leafline.sendsCredentialsInTheClear
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -238,8 +240,11 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 Switch(checked = enabled, onCheckedChange = null)
             }
             status?.let { SettingsStatusLine(it) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // A row that wraps: at large text sizes the two buttons do not fit side by
+            // side, and squeezing them breaks "Save" in the middle of the word.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs)
             ) {
                 OutlinedButton(
@@ -247,7 +252,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                     enabled = !testing,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text(if (testing) stringResource(R.string.sync_settings_testing_u2026) else stringResource(R.string.sync_settings_test_connection)) }
-                Spacer(Modifier.weight(1f))
                 Button(
                     onClick = {
                         applySyncConfig(currentConfig())
