@@ -52,9 +52,7 @@ class NotesExporter(
         val content = when (format) {
             ExportFormat.OBSIDIAN_MARKDOWN -> NotesExportFormatter.formatSingleBookMarkdown(data)
             ExportFormat.READWISE_CSV -> NotesExportFormatter.formatSingleBookReadwiseCsv(data)
-            ExportFormat.ANKI_TSV -> NotesExportFormatter.formatSingleBookAnkiTsv(data)
             ExportFormat.STRUCTURED_JSON -> NotesExportFormatter.formatSingleBookJson(data)
-            ExportFormat.PLAIN_TEXT -> NotesExportFormatter.formatSingleBookPlainText(data)
             ExportFormat.VAULT_ZIP -> NotesExportFormatter.formatSingleBookMarkdown(data)
         }
         return SingleExportResult(
@@ -93,17 +91,6 @@ class NotesExporter(
                     mimeType = format.mimeType
                 )
             }
-            ExportFormat.ANKI_TSV -> {
-                val tsv = NotesExportFormatter.formatBatchAnkiTsv(booksData)
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    textPayload = tsv,
-                    mimeType = format.mimeType
-                )
-            }
             ExportFormat.STRUCTURED_JSON -> {
                 val json = NotesExportFormatter.formatBatchJson(booksData)
                 BatchExportResult(
@@ -123,19 +110,6 @@ class NotesExporter(
                     bookCount = booksData.size,
                     highlightCount = totalHighlights,
                     textPayload = md,
-                    mimeType = format.mimeType
-                )
-            }
-            ExportFormat.PLAIN_TEXT -> {
-                val text = booksData.joinToString("\n\n========================================\n\n") {
-                    NotesExportFormatter.formatSingleBookPlainText(it)
-                }
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    textPayload = text,
                     mimeType = format.mimeType
                 )
             }
