@@ -554,6 +554,8 @@
     <string name="recent_searches_search_again">Search again</string>
     <string name="rescan_added">%1$d added</string>
     <string name="rescan_failed">%1$d failed</string>
+    <string name="library_rescan_see_failed_files">See which files</string>
+    <string name="library_rescan_problems">Rescan problems</string>
     <string name="rescan_unchanged">%1$d unchanged</string>
     <string name="rescan_updated">%1$d updated</string>
     <string name="selection_action_failed">Could not start action</string>

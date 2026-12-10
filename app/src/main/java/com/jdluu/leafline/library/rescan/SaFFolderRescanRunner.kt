@@ -4,14 +4,13 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import com.jdluu.leafline.EpubImporter
-import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.BookIdentity
-import com.jdluu.leafline.library.BookMetadataMapper
-import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LocalEpubDocumentScanner
+import com.jdluu.leafline.library.SafEpubStager
+import com.jdluu.leafline.library.SafStageResult
 import com.jdluu.leafline.library.data.LibraryRepository
 import java.io.File
-import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,10 +18,10 @@ import kotlinx.coroutines.sync.withLock
 /**
  * SAF-backed [FolderRescanRunner].
  *
- * Enumerates a saved SAF tree with [LocalEpubDocumentScanner], stages each
- * discovered document into a unique temp file, parses it via [EpubImporter],
- * then places the final copy at a collision-free app-private path via
- * [RescanTargetFile] and maps every outcome to the rescan result types.
+ * Enumerates a saved SAF tree with [LocalEpubDocumentScanner] and stages each
+ * discovered document through [SafEpubStager], the same path an import takes:
+ * a unique temp file, parsed via [EpubImporter], then placed at a collision-free
+ * app-private path via [RescanTargetFile].
  *
  * Content is staged before any final path is chosen so a document whose bytes
  * changed never overwrites a file an existing library record references: the
@@ -95,139 +94,27 @@ class SaFFolderRescanRunner(
         documentUri: Uri,
         occupied: MutableMap<String, String>
     ): ScannedFile {
-        return try {
-            val displayName = displayName(documentUri)
-            val book = copyAndImport(documentUri, displayName, occupied)
-            if (book != null) ScannedFile.Imported(book)
-            else ScannedFile.Failed(displayName, "Unable to import")
-        } catch (e: SecurityException) {
-            val name = runCatching { displayName(documentUri) }.getOrDefault("unknown")
-            ScannedFile.Failed(name, "Permission to read file missing")
-        } catch (e: IOException) {
-            val name = runCatching { displayName(documentUri) }.getOrDefault("unknown")
-            ScannedFile.Failed(name, e.message ?: "Could not read file")
-        } catch (e: Exception) {
-            val name = runCatching { displayName(documentUri) }.getOrDefault("unknown")
-            ScannedFile.Failed(name, e.message ?: "Import failed")
+        val displayName = try {
+            displayName(documentUri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            documentUri.lastPathSegment ?: "book"
         }
-    }
-
-    private suspend fun copyAndImport(
-        documentUri: Uri,
-        displayName: String,
-        occupied: MutableMap<String, String>
-    ): LibraryBook? {
-        // Stage the source bytes into a unique temp file first: we must not
-        // touch a final path (which an existing record may reference) before
-        // we know this document's content hash.
-        val staged = createStagedFile() ?: return null
-        try {
-            return installStaged(staged, documentUri, displayName, occupied)
-        } finally {
-            // Moved into place on success. Anything still here failed partway.
-            staged.delete()
+        // The same staging an import uses, so a rescan refuses a DRM-locked or non-EPUB file
+        // for the same reason, in the same words, and never touches a path a book still uses.
+        return when (
+            val result = SafEpubStager.stageAndImport(
+                filesDir = context.filesDir,
+                displayName = displayName,
+                openStream = { contentResolver.openInputStream(documentUri) },
+                importer = importer,
+                occupied = occupied
+            )
+        ) {
+            is SafStageResult.Imported -> ScannedFile.Imported(result.book)
+            is SafStageResult.Failed -> ScannedFile.Failed(result)
         }
-    }
-
-    private suspend fun installStaged(
-        staged: File,
-        documentUri: Uri,
-        displayName: String,
-        occupied: MutableMap<String, String>
-    ): LibraryBook? {
-        val wrote = contentResolver.openInputStream(documentUri)?.use { input ->
-            staged.outputStream().use { output -> input.copyTo(output) }
-            true
-        } ?: false
-        if (!wrote || staged.length() == 0L) {
-            staged.delete()
-            return null
-        }
-
-        val fileHash = FileHashUtil.computeSha256(staged)
-        val imported = importer.importEpub(staged, fileHash)
-            ?.let { BookMetadataMapper.withFileNameTitle(it, displayName) }
-            ?: run {
-                staged.delete()
-                return null
-            }
-
-        // All documents in a folder are staged before reconciliation runs. If
-        // this content was already placed by an earlier document in the same
-        // operation, reuse that path and discard this duplicate stage rather
-        // than creating an orphaned app-private file.
-        occupied.entries.firstOrNull { it.value == fileHash && File(it.key).isFile }?.let { (path, _) ->
-            staged.delete()
-            return imported.copy(filePath = path)
-        }
-
-        val target = RescanTargetFile.resolve(
-            filesDir = context.filesDir,
-            displayName = displayName,
-            contentHash = fileHash,
-            occupied = occupied
-        )
-        if (!installAtTarget(staged, target, fileHash, occupied)) return null
-        return imported.copy(filePath = target.absolutePath)
-    }
-
-    /**
-     * Moves a staged file to its final [target] path without ever deleting a
-     * path referenced by an existing library book before a replacement is
-     * durably installed.
-     *
-     * [RescanTargetFile.resolve] already hands out a unique path whenever the
-     * preferred display-name path holds different content, so the only paths
-     * this may touch are free, unreferenced (stale), or already holding
-     * identical content. A defensive guard aborts if a differing-content
-     * referenced path ever slips through, rather than clobbering it.
-     */
-    private fun installAtTarget(
-        staged: File,
-        target: File,
-        contentHash: String,
-        occupied: MutableMap<String, String>
-    ): Boolean {
-        if (target.absolutePath == staged.absolutePath) {
-            occupied[target.absolutePath] = contentHash
-            return true
-        }
-
-        val holder = occupied[target.absolutePath]
-        if (holder != null && holder != contentHash) {
-            // Never overwrite a final path that is referenced by different
-            // content. This should be unreachable given resolve() semantics.
-            staged.delete()
-            return false
-        }
-
-        if (target.exists() && holder == contentHash) {
-            // Identical content is already durably installed at a referenced
-            // path; keep those bytes and drop the stage rather than move them.
-            staged.delete()
-            occupied[target.absolutePath] = contentHash
-            return true
-        }
-
-        // Target is free (or a stale orphan unreferenced by the library), so a
-        // same-filesystem rename lands it atomically in place.
-        if (staged.renameTo(target)) {
-            occupied[target.absolutePath] = contentHash
-            return true
-        }
-
-        // Do not fall back to outputStream() here: truncating an existing path
-        // after a failed rename would make replacement non-atomic. The caller
-        // reports this document as failed and the staged file is left intact
-        // for no referenced path to be damaged.
-        staged.delete()
-        return false
-    }
-
-    private fun createStagedFile(): File? = try {
-        File.createTempFile("rescan-import-", ".epub", context.filesDir)
-    } catch (e: IOException) {
-        null
     }
 
     private fun displayName(documentUri: Uri): String {

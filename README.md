@@ -34,7 +34,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 
 ### Library
 
-- Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later.
+- Import EPUBs one at a time, several at once, or by granting a folder. Subfolders are included, and you can rescan a folder later. A rescan names any file it couldn't add and says why.
 - Organize with collections, ratings, reading status, and series. Batch actions work on several books at once.
 - Search the library by title, author, or series. Case and accents don't matter, so "mystere" finds "Mystère".
 - Importing the same book again updates the existing entry.

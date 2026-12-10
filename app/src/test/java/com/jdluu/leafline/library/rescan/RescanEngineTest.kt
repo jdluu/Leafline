@@ -2,6 +2,8 @@ package com.jdluu.leafline.library.rescan
 
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ReadingStatus
+import com.jdluu.leafline.library.SafStageResult
+import com.jdluu.leafline.library.StageFailure
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -166,7 +168,7 @@ class RescanEngineTest {
     }
 
     @Test
-    fun `continues after a failed file and counts it`() = runBlocking {
+    fun `continues after a failed file and names each one with its reason`() = runBlocking {
         val added = mutableListOf<LibraryBook>()
         val engine = engine(
             loadExisting = { throw IllegalStateException("lookup blowup") },
@@ -176,12 +178,21 @@ class RescanEngineTest {
         val counts = engine.reconcile(
             listOf(
                 ScannedFile.Imported(book("good", fileHash = "good")),
-                ScannedFile.Failed("/bad.epub", "unreadable"),
+                ScannedFile.Failed(SafStageResult.Failed("locked.epub", StageFailure.DRM_PROTECTED)),
                 ScannedFile.Imported(book("after", fileHash = "after"))
             )
         )
 
-        assertEquals(RescanCounts(failedFiles = 3, added = 0), counts)
+        assertEquals(3, counts.failedFiles)
+        assertEquals(0, counts.added)
+        assertEquals(
+            listOf(
+                SafStageResult.Failed("good.epub", StageFailure.SAVE_FAILED),
+                SafStageResult.Failed("locked.epub", StageFailure.DRM_PROTECTED),
+                SafStageResult.Failed("after.epub", StageFailure.SAVE_FAILED)
+            ),
+            counts.failures
+        )
         assertEquals(emptyList<LibraryBook>(), added)
     }
 
@@ -207,7 +218,14 @@ class RescanEngineTest {
         )
 
         assertEquals(2, persistCalls)
-        assertEquals(RescanCounts(added = 1, failedFiles = 1), counts)
+        assertEquals(
+            RescanCounts(
+                added = 1,
+                failedFiles = 1,
+                failures = listOf(SafStageResult.Failed("a.epub", StageFailure.SAVE_FAILED))
+            ),
+            counts
+        )
         assertEquals(listOf("b"), added.map { it.stableId })
     }
 

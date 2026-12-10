@@ -1,14 +1,15 @@
 package com.jdluu.leafline.library.rescan
 
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.SafStageResult
 
 /** One file encountered by a folder scan. */
 sealed interface ScannedFile {
     /** A file parsed into a [book] ready for reconciliation. */
     data class Imported(val book: LibraryBook) : ScannedFile
 
-    /** A file that could not be parsed or read. */
-    data class Failed(val filePath: String, val reason: String) : ScannedFile
+    /** A file that could not be read or parsed, and why, in the same terms an import uses. */
+    data class Failed(val failure: SafStageResult.Failed) : ScannedFile
 }
 
 /** The outcome of scanning a single folder. */
@@ -31,7 +32,9 @@ data class RescanCounts(
     val added: Int = 0,
     val updated: Int = 0,
     val skipped: Int = 0,
-    val failedFiles: Int = 0
+    val failedFiles: Int = 0,
+    /** The files behind [failedFiles], named so the reader knows which ones to look at. */
+    val failures: List<SafStageResult.Failed> = emptyList()
 ) {
     val total: Int get() = added + updated + skipped + failedFiles
 }

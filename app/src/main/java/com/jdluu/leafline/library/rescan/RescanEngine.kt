@@ -3,6 +3,9 @@ package com.jdluu.leafline.library.rescan
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.ImportedBookReconciler
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.library.SafStageResult
+import com.jdluu.leafline.library.StageFailure
+import java.io.File
 
 /**
  * Pure reconciliation of scanned files against existing library books.
@@ -40,14 +43,14 @@ class RescanEngine(
         var added = 0
         var updated = 0
         var skipped = 0
-        var failed = 0
+        val failures = mutableListOf<SafStageResult.Failed>()
         val scannedHashes = imported.filterIsInstance<ScannedFile.Imported>()
             .mapTo(mutableSetOf()) { it.book.fileHash }
 
         for (file in imported) {
             val book = when (file) {
                 is ScannedFile.Failed -> {
-                    failed++
+                    failures += file.failure
                     continue
                 }
                 is ScannedFile.Imported -> file.book
@@ -56,7 +59,7 @@ class RescanEngine(
             val outcome = runCatching {
                 classify(loadExisting(book.fileHash), book, scannedHashes)
             }.getOrElse {
-                failed++
+                failures += saveFailure(book)
                 continue
             }
 
@@ -69,9 +72,9 @@ class RescanEngine(
             }
 
             when (outcome) {
-                is MergeOutcome.Added -> if (persisted) added++ else failed++
-                is MergeOutcome.Updated -> if (persisted) updated++ else failed++
-                is MergeOutcome.Replaced -> if (persisted) updated++ else failed++
+                is MergeOutcome.Added -> if (persisted) added++ else failures += saveFailure(book)
+                is MergeOutcome.Updated -> if (persisted) updated++ else failures += saveFailure(book)
+                is MergeOutcome.Replaced -> if (persisted) updated++ else failures += saveFailure(book)
                 is MergeOutcome.OtherEdition,
                 MergeOutcome.Skipped -> skipped++
             }
@@ -87,9 +90,14 @@ class RescanEngine(
             added = added,
             updated = updated,
             skipped = skipped,
-            failedFiles = failed
+            failedFiles = failures.size,
+            failures = failures
         )
     }
+
+    /** A book that was read but could not be saved to the library, named by its file. */
+    private fun saveFailure(book: LibraryBook) =
+        SafStageResult.Failed(File(book.filePath).name, StageFailure.SAVE_FAILED)
 
     private suspend fun classify(
         existing: LibraryBook?,

@@ -33,7 +33,8 @@ class FolderRescanCoordinator(
             added = results.sumOf { (it as? FolderRescanResult.Success)?.counts?.added ?: 0 },
             updated = results.sumOf { (it as? FolderRescanResult.Success)?.counts?.updated ?: 0 },
             skipped = results.sumOf { (it as? FolderRescanResult.Success)?.counts?.skipped ?: 0 },
-            failedFiles = results.sumOf { (it as? FolderRescanResult.Success)?.counts?.failedFiles ?: 0 }
+            failedFiles = results.sumOf { (it as? FolderRescanResult.Success)?.counts?.failedFiles ?: 0 },
+            failures = results.flatMap { (it as? FolderRescanResult.Success)?.counts?.failures.orEmpty() }
         )
         return RescanSummary(folderResults = results, totals = totals)
     }
