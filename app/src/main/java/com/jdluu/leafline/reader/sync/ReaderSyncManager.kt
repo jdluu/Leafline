@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.sync
 
+import com.jdluu.leafline.runCatchingUnlessCancelled
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -165,7 +166,7 @@ class ReaderSyncManager(
     }
 
     /** The next unread book in [book]'s series, if the library has one. */
-    suspend fun nextInSeries(book: LibraryBook): LibraryBook? = runCatching {
+    suspend fun nextInSeries(book: LibraryBook): LibraryBook? = runCatchingUnlessCancelled {
         book.nextInSeries(libraryRepository.getAllBooks().first())
     }.getOrNull()
 
