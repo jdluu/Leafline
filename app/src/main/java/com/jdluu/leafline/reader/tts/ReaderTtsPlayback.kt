@@ -88,7 +88,7 @@ class ReaderTtsPlayback(
                 if (newNavigator == null) {
                     val failure = result.failureOrNull()
                     Log.e(TAG, "Failed to create TTS navigator: $failure")
-                    controller().onEngineError(activity.getString(R.string.reader_tts_start_failed))
+                    controller().onEngineError(activity.getString(ttsStartFailureMessage(failure)))
                     return@launch
                 }
 

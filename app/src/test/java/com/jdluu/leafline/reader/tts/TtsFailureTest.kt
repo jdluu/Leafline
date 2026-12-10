@@ -4,6 +4,7 @@ import com.jdluu.leafline.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.readium.navigator.media.tts.TtsNavigator
+import org.readium.navigator.media.tts.TtsNavigatorFactory
 import org.readium.navigator.media.tts.android.AndroidTtsEngine
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.util.DebugError
@@ -49,5 +50,20 @@ class TtsFailureTest {
             ttsFailureMessage(TtsNavigator.Error.EngineError<AndroidTtsEngine.Error>(AndroidTtsEngine.Error.Synthesis))
         )
         assertEquals(R.string.reader_tts_stopped, ttsFailureMessage(null))
+    }
+
+    @Test
+    fun `no speech engine points to the phone's settings instead of a retry`() {
+        assertEquals(R.string.reader_tts_no_engine, ttsStartFailureMessage(TtsNavigatorFactory.Error.EngineInitialization()))
+    }
+
+    @Test
+    fun `a book with nothing to read says so`() {
+        assertEquals(R.string.reader_tts_book_unsupported, ttsStartFailureMessage(TtsNavigatorFactory.Error.UnsupportedPublication()))
+    }
+
+    @Test
+    fun `an unknown start failure still offers a retry`() {
+        assertEquals(R.string.reader_tts_start_failed, ttsStartFailureMessage(null))
     }
 }
