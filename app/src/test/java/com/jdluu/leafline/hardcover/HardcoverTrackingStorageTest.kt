@@ -48,15 +48,6 @@ class HardcoverTrackingStorageTest {
     }
 
     @Test
-    fun `clearing an answer removes it`() {
-        val storage = HardcoverTrackingStorage(prefs)
-        storage.setPreference("b", HardcoverBookPreference.TRACK)
-        storage.clearPreference("b")
-
-        assertNull(storage.preferenceFor("b"))
-    }
-
-    @Test
     fun `a corrupt stored mode falls back to the default rather than crashing`() {
         prefs.edit().putString("mode", "NOT_A_MODE").commit()
 

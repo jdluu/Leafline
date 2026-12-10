@@ -13,6 +13,7 @@ import com.jdluu.leafline.sync.BookRef
 import com.jdluu.leafline.sync.KoreaderSyncApi
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.di.appContainer
+import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.library.BookIdentity
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.reader.ui.SyncConflictState
@@ -139,18 +140,18 @@ class ReaderSyncManager(
             }
 
             // Hardcover is a separate destination with its own opt-in; a failure
-            // there must not change what the KOReader path just reported.
+            // there must not change what the KOReader path just reported. With it off,
+            // closing a book does no Hardcover work at all: the in-memory switch is read
+            // before any of its storage is built or read.
+            if (HardcoverConfigStore.config?.enabled != true) return@launch
             // Teardown push: the reader is closing, so this must not be cancelled with it.
-            withContext(NonCancellable) { runCatching {
-                val config = context.appContainer.hardcoverConfigStore
+            withContext(NonCancellable + Dispatchers.IO) { runCatching {
                 val tracking = context.appContainer.hardcoverTracking
                 val decision = tracking.decide(
                     book.stableId,
                     BookIdentity.publicationOf(book.stableId)
                 )
-                if (config.load()?.enabled == true &&
-                    decision == com.jdluu.leafline.hardcover.HardcoverTrackingDecision.Track
-                ) {
+                if (decision == com.jdluu.leafline.hardcover.HardcoverTrackingDecision.Track) {
                     val progress = ReadingProgressMath.percentageFromLocator(locatorJson)
                     val hardcoverOutcome = context.appContainer.hardcoverSyncer.push(
                         identifier = BookIdentity.publicationOf(book.stableId),

@@ -92,8 +92,4 @@ class HardcoverTrackingResolver(
     fun remember(stableId: String, preference: HardcoverBookPreference) {
         store.setPreference(stableId, preference)
     }
-
-    fun forget(stableId: String) {
-        store.clearPreference(stableId)
-    }
 }

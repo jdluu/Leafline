@@ -15,21 +15,16 @@ import kotlin.random.asKotlinRandom
 data class HardcoverTokens(
     val accessToken: String,
     val refreshToken: String? = null,
-    val expiresAtEpochMillis: Long? = null,
-    val scope: String? = null,
-    val tokenType: String = "Bearer"
-) {
-    /** True when the token is spent or about to be; the skew avoids racing expiry. */
-    fun isExpired(nowEpochMillis: Long, skewMillis: Long = DEFAULT_SKEW_MILLIS): Boolean {
-        val expiry = expiresAtEpochMillis ?: return false
-        return nowEpochMillis + skewMillis >= expiry
-    }
+    val expiresAtEpochMillis: Long? = null
+)
 
-    fun authorizationHeader(): String = "$tokenType $accessToken"
+/** Refreshing this long before expiry beats a push failing on a token that just ran out. */
+const val TOKEN_EXPIRY_SKEW_MILLIS = 60_000L
 
-    companion object {
-        const val DEFAULT_SKEW_MILLIS = 60_000L
-    }
+/** True when a token expiring at [expiresAtEpochMillis] is spent or about to be. A token with no expiry never is. */
+fun isAccessTokenExpired(expiresAtEpochMillis: Long?, nowEpochMillis: Long): Boolean {
+    val expiry = expiresAtEpochMillis ?: return false
+    return nowEpochMillis + TOKEN_EXPIRY_SKEW_MILLIS >= expiry
 }
 
 /** The ways connecting to Hardcover can fail that Leafline itself can name. */
@@ -190,9 +185,7 @@ object HardcoverOAuth {
         return HardcoverTokens(
             accessToken = accessToken,
             refreshToken = json.get("refresh_token")?.takeIf { !it.isJsonNull }?.asString,
-            expiresAtEpochMillis = expiresIn?.let { nowEpochMillis + it * 1000L },
-            scope = json.get("scope")?.takeIf { !it.isJsonNull }?.asString,
-            tokenType = json.get("token_type")?.takeIf { !it.isJsonNull }?.asString ?: "Bearer"
+            expiresAtEpochMillis = expiresIn?.let { nowEpochMillis + it * 1000L }
         )
     }
 

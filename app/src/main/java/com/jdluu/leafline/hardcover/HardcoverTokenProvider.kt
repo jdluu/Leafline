@@ -31,10 +31,7 @@ class HardcoverTokenProvider(
         val config = store.load() ?: return null
         if (config.token.isBlank()) return null
 
-        val expired = config.accessExpiresAtEpochMillis
-            ?.let { clock() + HardcoverTokens.DEFAULT_SKEW_MILLIS >= it }
-            ?: false
-        if (!expired) return config.token
+        if (!isAccessTokenExpired(config.accessExpiresAtEpochMillis, clock())) return config.token
 
         val refreshToken = config.refreshToken ?: return null
         val client = oauth ?: return null

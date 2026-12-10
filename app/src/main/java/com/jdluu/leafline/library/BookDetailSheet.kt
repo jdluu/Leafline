@@ -122,16 +122,17 @@ internal fun BookDetailSheet(
     val container = remember(trackingContext) {
         (trackingContext.applicationContext as LeaflineApplication).appContainer
     }
-    val tracker = container.hardcoverTracking
     // Observe the in-memory config rather than load(), which decrypts through the
     // Keystore on the main thread during composition.
     val hardcoverConfig by com.jdluu.leafline.hardcover.HardcoverConfigStore.state.collectAsState()
     val hardcoverEnabled = hardcoverConfig?.enabled == true
-    val tracksThisBook = remember(book.stableId) {
-        tracker.decide(book.stableId, BookIdentity.publicationOf(book.stableId)) ==
+    // With Hardcover off the switch is not shown, so its tracking store is never touched.
+    val tracker = if (hardcoverEnabled) container.hardcoverTracking else null
+    val tracksThisBook = remember(book.stableId, tracker) {
+        tracker?.decide(book.stableId, BookIdentity.publicationOf(book.stableId)) ==
             HardcoverTrackingDecision.Track
     }
-    var sendToHardcover by remember(book.stableId) { mutableStateOf(tracksThisBook) }
+    var sendToHardcover by remember(book.stableId, tracksThisBook) { mutableStateOf(tracksThisBook) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -169,7 +170,7 @@ internal fun BookDetailSheet(
                         checked = sendToHardcover,
                         onCheckedChange = { on ->
                             sendToHardcover = on
-                            tracker.remember(
+                            tracker?.remember(
                                 book.stableId,
                                 if (on) {
                                     HardcoverBookPreference.TRACK
