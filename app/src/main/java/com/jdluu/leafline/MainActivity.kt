@@ -1,6 +1,7 @@
 package com.jdluu.leafline
 
 import com.jdluu.leafline.library.importStage
+import com.jdluu.leafline.library.backup.BackupRestoreState
 import com.jdluu.leafline.library.importMessage
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -278,6 +279,17 @@ fun LeaflineApp(activity: MainActivity) {
     val importRunner = activity.appContainer.libraryImportRunner
     val importProgress by importRunner.progress.collectAsStateWithLifecycle()
     val importProblems by importRunner.problems.collectAsStateWithLifecycle()
+    val backupState by activity.appContainer.backupRunner.state.collectAsStateWithLifecycle()
+
+    // A restore can finish after its sheet has closed, so the reload watches the runner,
+    // not the sheet. Each restore is a new Restored, so a second identical one reloads too.
+    LaunchedEffect(backupState as? BackupRestoreState.Restored) {
+        if (backupState is BackupRestoreState.Restored) {
+            appearance = appearanceStore.load()
+            libraryViewModel.reloadPreferences()
+            opdsViewModel.reloadFeeds()
+        }
+    }
 
     LaunchedEffect(activity) {
         importRunner.messages.collect { activity.showMessage(activity.resources.importMessage(it)) }
@@ -442,12 +454,7 @@ fun LeaflineApp(activity: MainActivity) {
                                 appearanceStore.save(selected)
                             },
                             notesExporter = activity.appContainer.notesExporter,
-                            backupManager = activity.appContainer.backupManager,
-                            onBackupRestored = {
-                                appearance = appearanceStore.load()
-                                libraryViewModel.reloadPreferences()
-                                opdsViewModel.reloadFeeds()
-                            },
+                            backupRunner = activity.appContainer.backupRunner,
                             scrollState = settingsScrollState
                         )
                         null -> {}

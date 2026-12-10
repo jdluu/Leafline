@@ -177,11 +177,6 @@ object LibraryBackupSerializer {
     }
 
     /**
-     * Reads a backup written by [serialize]. Every Leafline backup has a version and a
-     * books list, so a file without them, or one that is not JSON, is something else
-     * and throws [NotABackupException] instead of restoring nothing.
-     */
-    /**
      * Reads a chosen file as backup text, or throws [NotABackupException] when it cannot
      * be one. The picker offers any file, so a video or an EPUB picked by mistake is
      * rejected from its first bytes, and no file over [maxBytes] is held in memory.
@@ -206,6 +201,13 @@ object LibraryBackupSerializer {
         return out.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
     }
 
+    /**
+     * Reads a backup written by [serialize]. Every Leafline backup has a version and a
+     * books list, so a file without them, or one that is not JSON, is something else
+     * and throws [NotABackupException] instead of restoring nothing. A
+     * file from a newer Leafline throws [NewerBackupException]: restoring the parts this
+     * build knows would quietly drop the rest.
+     */
     fun deserialize(jsonString: String): LibraryBackup {
         val root = try {
             JSONObject(jsonString)
@@ -216,6 +218,7 @@ object LibraryBackupSerializer {
             throw NotABackupException()
         }
         val version = root.optInt("version", 1)
+        if (version > BACKUP_FORMAT_VERSION) throw NewerBackupException(version)
         val exportedAt = root.optLong("exportedAt", System.currentTimeMillis())
         val appVersion = root.optString("appVersion", "1.0")
 
@@ -445,11 +448,15 @@ object LibraryBackupSerializer {
         if (has(key) && !isNull(key)) optBoolean(key) else null
 }
 
-/** The chosen file is not a Leafline backup. */
 /** A full backup of a large library is a few megabytes; anything far beyond that is not one. */
 const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
 
 /** Whitespace and the UTF-8 byte order mark may come before a backup's opening brace. */
 private val JSON_LEADING_BYTES = setOf(' ', '\t', '\n', '\r', 0xEF.toChar(), 0xBB.toChar(), 0xBF.toChar())
 
+/** The chosen file is not a Leafline backup. */
 class NotABackupException(cause: Throwable? = null) : IllegalArgumentException("Not a Leafline backup", cause)
+
+/** The backup was written by a newer Leafline, in a format this build cannot fully read. */
+class NewerBackupException(val version: Int) :
+    IllegalArgumentException("Backup format $version is newer than $BACKUP_FORMAT_VERSION")

@@ -30,6 +30,7 @@ import com.jdluu.leafline.library.data.LibraryRepository
 import com.jdluu.leafline.library.data.LibraryRepositoryImpl
 import com.jdluu.leafline.library.data.ReadingSessionRepository
 import com.jdluu.leafline.library.data.ReadingSessionRepositoryImpl
+import com.jdluu.leafline.library.backup.BackupRestoreRunner
 import com.jdluu.leafline.library.backup.LibraryBackupManager
 import com.jdluu.leafline.library.data.local.LeaflineDatabase
 import com.jdluu.leafline.library.data.BookTextSettingsRepository
@@ -214,6 +215,15 @@ class AppContainer(private val context: Context) {
             readerPreferencesStore = ReaderPreferencesStore.fromContext(context),
             opdsFeedStore = opdsFeedStore,
             bookTextSettingsDao = database.bookTextSettingsDao()
+        )
+    }
+
+    /** Backup exports and restores, run past rotation and the settings screen. */
+    val backupRunner: BackupRestoreRunner by lazy {
+        BackupRestoreRunner(
+            scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.IO),
+            export = backupManager::exportBackup,
+            restore = backupManager::importBackup
         )
     }
 

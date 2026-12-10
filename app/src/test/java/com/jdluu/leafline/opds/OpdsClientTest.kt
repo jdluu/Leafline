@@ -51,6 +51,22 @@ class OpdsClientTest {
     }
 
     @Test
+    fun fetchFeed_aWebPageFailsWithAPlainMessage() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "text/html; charset=utf-8")
+                .setBody("<!doctype html><html><body><p>Welcome</p></body></html>")
+        )
+
+        val result = client.fetchFeed(server.url("/").toString())
+
+        assertEquals(
+            "This address doesn't lead to a catalog. Check the catalog's OPDS address, which often ends in /opds.",
+            result.exceptionOrNull()?.let(::opdsFailureMessage)
+        )
+    }
+
+    @Test
     fun readAtMost_returnsEverythingWithinTheLimitAndNothingPastIt() {
         assertEquals(10, readAtMost(java.io.ByteArrayInputStream(ByteArray(10)), maxBytes = 10)?.size)
         assertEquals(null, readAtMost(java.io.ByteArrayInputStream(ByteArray(11)), maxBytes = 10))
