@@ -103,6 +103,9 @@ fun OpdsScreen(
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
     // Non-null while the confirmation for removing a catalog's stored account is open.
     var removeCredentialsForId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The catalog being edited, saved by id: its account never enters saved state.
+    var editFeedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editFeed = feedSources.firstOrNull { it.id == editFeedId }
     val removeCredentialsFor = feedSources.firstOrNull { it.id == removeCredentialsForId }
 
     // Intercept hardware back button to navigate backwards in catalog hierarchy
@@ -131,6 +134,7 @@ fun OpdsScreen(
                 },
                 onRefreshClick = { viewModel.refresh() },
                 onDeleteSource = { sourceId -> viewModel.deleteCustomFeed(sourceId) },
+                onEditSource = { source -> editFeedId = source.id },
                 onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
                 isSearchActive = isSearchActive,
@@ -206,6 +210,11 @@ fun OpdsScreen(
                     is OpdsUiState.Error -> {
                         OpdsErrorContent(
                             message = state.message ?: if (state.searching) stringResource(R.string.opds_search_failed) else stringResource(R.string.opds_connect_failed),
+                            searching = state.searching,
+                            onLeaveSearch = {
+                                viewModel.clearSearch()
+                                setSearchActive(false)
+                            },
                             selectedSource = selectedSource,
                             breadcrumbs = breadcrumbs,
                             onAddWithCredentials = { seed ->
@@ -213,7 +222,10 @@ fun OpdsScreen(
                                 addFeedSeedUrl = seed.url
                                 showAddFeedDialog = true
                             },
-                            onRetry = { viewModel.refresh() },
+                            // Retrying a failed search searches again rather than reloading the shelf.
+                            onRetry = {
+                                if (state.searching) viewModel.search(searchQuery) else viewModel.refresh()
+                            },
                             onAddCatalog = {
                                 addFeedSeedTitle = ""
                                 addFeedSeedUrl = ""
@@ -294,6 +306,25 @@ fun OpdsScreen(
         )
     }
 
+    editFeed?.let { source ->
+        AddOpdsFeedDialog(
+            onDismiss = { editFeedId = null },
+            initialTitle = source.title,
+            initialUrl = source.url,
+            initialUsername = source.username.orEmpty(),
+            initialAuthType = when {
+                source.username != null -> OpdsAuthType.BASIC
+                source.authToken != null -> OpdsAuthType.BEARER
+                else -> OpdsAuthType.NONE
+            },
+            editing = true,
+            onAdd = { title, url, username, password, authToken ->
+                viewModel.updateCustomFeed(source.id, title, url, username, password, authToken)
+                editFeedId = null
+            }
+        )
+    }
+
     // Removing a stored account is its own action: blank fields preserve credentials now,
     // so this is the only path and the reader gets told what happens next.
     removeCredentialsFor?.let { source ->
@@ -311,6 +342,8 @@ fun OpdsScreen(
 @Composable
 private fun OpdsErrorContent(
     message: String,
+    searching: Boolean,
+    onLeaveSearch: () -> Unit,
     selectedSource: OpdsFeedSource?,
     breadcrumbs: List<BreadcrumbItem>,
     onAddWithCredentials: (OpdsFeedSource) -> Unit,
@@ -331,7 +364,7 @@ private fun OpdsErrorContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
-                text = stringResource(R.string.opds_failed_to_load_catalog),
+                text = stringResource(if (searching) R.string.opds_search_failed else R.string.opds_failed_to_load_catalog),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -362,10 +395,18 @@ private fun OpdsErrorContent(
                         Spacer(modifier = Modifier.width(Spacing.xs))
                         Text(stringResource(R.string.opds_retry))
                     }
-                    OutlinedButton(onClick = onAddCatalog) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(Spacing.xs))
-                        Text(stringResource(R.string.opds_add_catalog))
+                    // A failed search leaves the catalog itself working, so the way out is
+                    // back to browsing it, not adding another catalog.
+                    if (searching) {
+                        OutlinedButton(onClick = onLeaveSearch) {
+                            Text(stringResource(R.string.opds_back_to_browsing))
+                        }
+                    } else {
+                        OutlinedButton(onClick = onAddCatalog) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(Spacing.xs))
+                            Text(stringResource(R.string.opds_add_catalog))
+                        }
                     }
                 }
             }

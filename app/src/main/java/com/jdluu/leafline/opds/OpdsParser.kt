@@ -28,19 +28,15 @@ object OpdsParser {
     fun parse(data: ByteArray, feedUrlString: String, isJson: Boolean = false): OpdsFeedResult {
         val baseUrl = Url(feedUrlString) ?: error("Invalid feed URL: $feedUrlString")
 
-        val parseData: ParseData = if (isJson) {
-            try {
-                OPDS2Parser.parse(data, baseUrl)
-            } catch (_: Exception) {
-                OPDS1Parser.parse(data, baseUrl)
-            }
-        } else {
-            try {
-                OPDS1Parser.parse(data, baseUrl)
-            } catch (_: Exception) {
-                OPDS2Parser.parse(data, baseUrl)
-            }
-        }
+        // Try the format the server named first, then the other: some servers label
+        // an Atom feed as JSON or the reverse. When neither reads, the address is a web
+        // page or some other document, and the parsers' own errors mean nothing to a reader.
+        val parsers = listOf<(ByteArray, Url) -> ParseData>(OPDS2Parser::parse, OPDS1Parser::parse)
+            .let { if (isJson) it else it.reversed() }
+        val parseData: ParseData = parsers.firstNotNullOfOrNull { parser ->
+            runCatching { parser(data, baseUrl) }.getOrNull()
+                ?.takeIf { it.feed != null || it.publication != null }
+        } ?: throw OpdsNotAFeedException()
 
         val feed: Feed? = parseData.feed
         val singlePub: Publication? = parseData.publication
@@ -49,17 +45,12 @@ object OpdsParser {
 
         return if (feed != null) {
             convertFeedToResult(feed, baseUrl, feedUrlString, data, descriptions)
-        } else if (singlePub != null) {
-            val book = convertPublicationToBook(singlePub, baseUrl, feedUrlString, descriptions)
+        } else {
+            val book = convertPublicationToBook(checkNotNull(singlePub), baseUrl, feedUrlString, descriptions)
             OpdsFeedResult(
                 title = singlePub.metadata.title.orEmpty().ifBlank { "Publication" },
                 feedUrl = feedUrlString,
                 books = listOf(book)
-            )
-        } else {
-            OpdsFeedResult(
-                title = "Catalog",
-                feedUrl = feedUrlString
             )
         }
     }
@@ -212,3 +203,8 @@ object OpdsParser {
             }
     }
 }
+
+/** The address answered, but with a web page or other document instead of a catalog feed. */
+internal class OpdsNotAFeedException : IllegalStateException(
+    "This address doesn't lead to a catalog. Check the catalog's OPDS address, which often ends in /opds."
+)
