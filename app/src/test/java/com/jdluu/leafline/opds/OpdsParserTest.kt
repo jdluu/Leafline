@@ -306,4 +306,34 @@ class OpdsParserTest {
 
         assertEquals(listOf("Jane Austen", null), links.map { it.subtitle })
     }
+
+    @Test
+    fun aWebPageIsNotACatalog() {
+        val page = "<!doctype html><html><head><title>Calibre-Web</title></head><body><p>Sign in</p></body></html>"
+
+        for (isJson in listOf(false, true)) {
+            val error = runCatching {
+                OpdsParser.parse(page.toByteArray(), "https://example.com/", isJson = isJson)
+            }.exceptionOrNull()
+
+            assertTrue("isJson=$isJson gave $error", error is OpdsNotAFeedException)
+        }
+    }
+
+    @Test
+    fun jsonThatIsNotAFeedIsNotACatalogEither() {
+        val error = runCatching {
+            OpdsParser.parse("""{"status":"ok"}""".toByteArray(), "https://example.com/api", isJson = true)
+        }.exceptionOrNull()
+
+        assertTrue("gave $error", error is OpdsNotAFeedException)
+    }
+
+    @Test
+    fun anAtomFeedServedAsJsonStillReads() {
+        val result = OpdsParser.parse(sampleOpds1Xml.toByteArray(), "https://example.com/opds", isJson = true)
+
+        assertEquals("Sample Catalog", result.title)
+        assertEquals(listOf("The Great Gatsby"), result.books.map { it.title })
+    }
 }

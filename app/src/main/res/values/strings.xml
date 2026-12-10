@@ -10,6 +10,7 @@
     <string name="backup_restore_library_backup_saved_successfully">Library backup saved successfully.</string>
     <string name="backup_restore_merge_your_tags_shelves_bookmarks_and">Merge your collections, bookmarks, and highlights from a previously exported Leafline JSON backup file.</string>
     <string name="backup_restore_not_a_backup">This file is not a Leafline backup. Nothing was changed.</string>
+    <string name="backup_restore_newer_backup">This backup was made by a newer version of Leafline. Update Leafline, then restore it. Nothing was changed.</string>
     <string name="backup_restore_processing_backup">Processing backup…</string>
     <string name="backup_restore_restore_failed">Restore failed: %1$s</string>
     <string name="backup_restore_restore_from_backup">Restore from backup</string>
@@ -82,6 +83,7 @@
     <string name="hardcover_problem_not_configured">Hardcover sign-in is not configured in this build</string>
     <string name="hardcover_problem_not_started_here">This sign-in was not started here, or it has already been used. Try connecting again.</string>
     <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
+    <string name="hardcover_problem_declined">Access wasn\'t allowed on Hardcover, so Leafline isn\'t connected. Try again if you meant to connect.</string>
     <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
     <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
     <string name="hardcover_busy">Hardcover is busy. Try again in a minute.</string>
@@ -323,7 +325,8 @@
     <string name="opds_remove_credentials">Remove credentials</string>
     <string name="opds_remove_saved_credentials">Remove saved credentials?</string>
     <string name="opds_retry">Retry</string>
-    <string name="opds_search_failed">Search failed</string>
+    <string name="opds_search_failed">Search didn\'t work</string>
+    <string name="opds_back_to_browsing">Back to browsing</string>
     <string name="opds_searching">Searching…</string>
     <string name="opds_show_password">Show password</string>
     <string name="opds_this_catalog_does_not_offer_an">This catalog does not offer an EPUB of this book.</string>
@@ -617,6 +620,7 @@
     <string name="tts_previous">Previous</string>
     <string name="tts_stop">Stop</string>
     <string name="unknown_error">unknown error</string>
+    <string name="hardcover_sign_in_try_again">Hardcover didn\'t finish signing you in. Try again.</string>
     <string name="library_top_selected_count">%1$d selected</string>
     <string name="reader_overlay_back_to_source">Back to %1$s</string>
     <string name="backup_summary_settings_restored">settings restored</string>
