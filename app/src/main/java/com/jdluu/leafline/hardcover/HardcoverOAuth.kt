@@ -42,9 +42,7 @@ class HardcoverOAuthException(
     val errorCode: String? = null,
     val statusCode: Int? = null,
     /** Which step of signing in went wrong, so the screen can say it in the reader's language. */
-    val problem: SignInProblem? = null,
-    /** Hardcover's own explanation, shown as it came when there is one. */
-    val serverMessage: String? = null
+    val problem: SignInProblem? = null
 ) : Exception(message) {
 
     /** The refresh token is dead: the reader has to connect again. */
