@@ -406,15 +406,17 @@ object NotesExportFormatter {
         val titleHtml = escapeHtml(data.book.title)
         val authorText = if (data.book.authors.isNotEmpty()) " by ${data.book.authors.joinToString(", ")}" else ""
         val chapterText = highlight.chapterTitle?.let { " ($it)" }.orEmpty()
+        // The deck is read as HTML, so a chapter called "When a < b" would lose its tail.
+        val chapterHtml = escapeHtml(chapterText)
 
         val frontHtml = if (!highlight.note.isNullOrBlank()) {
-            "<b>${escapeHtml(highlight.note)}</b><br><br><small style=\"color:gray;\">From <i>$titleHtml</i>$chapterText</small>"
+            "<b>${escapeHtml(highlight.note)}</b><br><br><small style=\"color:gray;\">From <i>$titleHtml</i>$chapterHtml</small>"
         } else {
-            "Quote from <i>$titleHtml</i>$chapterText"
+            "Quote from <i>$titleHtml</i>$chapterHtml"
         }
 
         val backHtml = "<blockquote>${escapeHtml(highlight.excerpt)}</blockquote>"
-        val source = cleanSingleLine("${data.book.title}$authorText$chapterText")
+        val source = escapeHtml(cleanSingleLine("${data.book.title}$authorText$chapterText"))
 
         val tagList = mutableListOf("leafline")
         val bookTag = slugify(data.book.title).takeIf { it.isNotBlank() }

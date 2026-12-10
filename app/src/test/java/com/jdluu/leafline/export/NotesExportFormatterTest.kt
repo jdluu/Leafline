@@ -283,6 +283,18 @@ class NotesExportFormatterTest {
     }
 
     @Test
+    fun ankiCardsEscapeChapterTitlesAndTheSourceField() {
+        val annotation = sampleAnnotation2.copy(
+            locatorJson = """{"href":"c.xhtml","title":"When a < b & c","text":{"exact":"Proof."}}"""
+        )
+        val tsv = NotesExportFormatter.formatSingleBookAnkiTsv(bookExportData.copy(annotations = listOf(annotation)))
+        val card = tsv.trim().lines()[3].split('\t')
+
+        assertTrue(card[0].contains("(When a &lt; b &amp; c)"))
+        assertTrue(card[2].contains("(When a &lt; b &amp; c)"))
+    }
+
+    @Test
     fun formatBatchAnkiTsvCombinesDecksWithTags() {
         val book2 = LibraryBook(stableId = "book-99", title = "Foundation", authors = listOf("Isaac Asimov"))
         val annot = Annotation(id = 10, bookId = "book-99", locatorJson = """{"text":{"exact":"Violence is the last refuge"}}""", colorHex = "#5543A047", note = null, createdAt = 1000L)
