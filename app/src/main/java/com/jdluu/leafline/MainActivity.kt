@@ -165,9 +165,9 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverSignInProblemText(e)))
+                showMessage(resources.hardcoverSignInProblemText(e))
             } catch (e: Exception) {
-                showMessage(getString(R.string.hardcover_sign_in_failed, resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again)))
+                showMessage(resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()

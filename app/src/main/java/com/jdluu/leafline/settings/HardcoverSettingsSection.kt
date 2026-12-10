@@ -393,7 +393,10 @@ internal fun android.content.res.Resources.hardcoverFailureText(
     }
 )
 
-/** Why Hardcover sign-in failed, in the reader's language; Hardcover's own explanation wins when it sent one. */
+/**
+ * Why Hardcover sign-in failed, always in Leafline's own words. The redirect that carries a
+ * refusal can come from any app, so its text is never shown.
+ */
 internal fun android.content.res.Resources.hardcoverSignInProblemText(
     e: com.jdluu.leafline.hardcover.HardcoverOAuthException
 ): String = when (e.problem) {
@@ -405,9 +408,8 @@ internal fun android.content.res.Resources.hardcoverSignInProblemText(
     com.jdluu.leafline.hardcover.SignInProblem.REFUSED -> if (e.errorCode == "access_denied") {
         getString(R.string.hardcover_problem_declined)
     } else {
-        e.serverMessage ?: getString(R.string.hardcover_problem_refused, e.errorCode.orEmpty())
+        getString(R.string.hardcover_problem_refused)
     }
-    com.jdluu.leafline.hardcover.SignInProblem.PROFILE_UNREADABLE ->
-        e.serverMessage ?: getString(R.string.hardcover_problem_profile)
+    com.jdluu.leafline.hardcover.SignInProblem.PROFILE_UNREADABLE -> getString(R.string.hardcover_problem_profile)
     null -> hardcoverFailureText(e, R.string.hardcover_sign_in_try_again)
 }

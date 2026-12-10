@@ -82,9 +82,9 @@
     <string name="hardcover_problem_mismatch">The sign-in response did not match the request. Try connecting again.</string>
     <string name="hardcover_problem_not_configured">Hardcover sign-in is not configured in this build</string>
     <string name="hardcover_problem_not_started_here">This sign-in was not started here, or it has already been used. Try connecting again.</string>
-    <string name="hardcover_problem_profile">Could not read the Hardcover profile</string>
+    <string name="hardcover_problem_profile">Leafline couldn\'t read your Hardcover profile. Try connecting again.</string>
     <string name="hardcover_problem_declined">Access wasn\'t allowed on Hardcover, so Leafline isn\'t connected. Try again if you meant to connect.</string>
-    <string name="hardcover_problem_refused">Hardcover sign-in was refused (%1$s)</string>
+    <string name="hardcover_problem_refused">Hardcover didn\'t let Leafline connect. Try connecting again.</string>
     <string name="hardcover_problem_token_rejected">Hardcover issued a token that was not accepted. Try connecting again.</string>
     <string name="hardcover_busy">Hardcover is busy. Try again in a minute.</string>
     <string name="hardcover_token_not_accepted">Hardcover didn\'t accept this token. Copy it again from Hardcover.</string>
@@ -126,7 +126,6 @@
     <string name="hardcover_settings_track_books">Track books</string>
     <string name="hardcover_settings_use_an_api_token_instead">Use an API token instead</string>
     <string name="hardcover_settings_you_are_asked_once_for_each">You are asked once for each book, and the answer is remembered. Change a book\'s answer in its details.</string>
-    <string name="hardcover_sign_in_failed">Hardcover sign-in failed: %1$s</string>
     <string name="highlight_added">Highlight added</string>
     <string name="highlight_amber">Amber</string>
     <string name="highlight_blue">Blue</string>
@@ -205,7 +204,7 @@
     <string name="library_order">Order</string>
     <string name="library_permission_lost_reselect_to_restore">Leafline can\'t open this folder. Reselect it.</string>
     <string name="library_remove">Remove %1$s</string>
-    <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? This cannot be undone.</string>
+    <string name="library_remove_from_your_library_this_cannot">Remove \"%1$s\" from your library? Its highlights, notes, and bookmarks are deleted with it, and this can\'t be undone.</string>
     <string name="library_rename">Rename %1$s</string>
     <string name="library_rename_collection">Rename collection</string>
     <string name="library_rescan">Rescan</string>
