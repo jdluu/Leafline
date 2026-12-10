@@ -104,14 +104,26 @@ fun LibraryScreen(
     var showBatchDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showBatchCollectionDialog by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    var exportBookTarget by remember { mutableStateOf<LibraryBook?>(null) }
+    // Which books an open export sheet covers, saved by id so a rotation reopens it;
+    // their notes are read again from the live library.
+    var exportBookTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var exportBatchIds by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     var exportBookData by remember { mutableStateOf<BookExportData?>(null) }
     var exportBatchTarget by remember { mutableStateOf<List<BookExportData>?>(null) }
 
-    LaunchedEffect(exportBookTarget) {
-        val target = exportBookTarget
+    LaunchedEffect(exportBookTargetId) {
+        val target = exportBookTargetId?.let { id -> books.firstOrNull { it.stableId == id } }
         exportBookData = if (target != null && notesExporter != null) {
             notesExporter.getExportDataForBook(target)
+        } else {
+            null
+        }
+    }
+
+    LaunchedEffect(exportBatchIds) {
+        val targets = books.filter { it.stableId in exportBatchIds }
+        exportBatchTarget = if (targets.isNotEmpty() && notesExporter != null) {
+            targets.map { notesExporter.getExportDataForBook(it) }
         } else {
             null
         }
@@ -159,14 +171,7 @@ fun LibraryScreen(
                     },
                     onOpenBatchCollection = { showBatchCollectionDialog = true },
                     onExportNotes = {
-                        notesExporter?.let { exporter ->
-                            scope.launch {
-                                val selectedBooks = books.filter { it.stableId in selectedBookIds }
-                                exportBatchTarget = selectedBooks.map { book ->
-                                    exporter.getExportDataForBook(book)
-                                }
-                            }
-                        }
+                        if (notesExporter != null) exportBatchIds = selectedBookIds
                     },
                     onShowDetails = {
                         detailSheetBookId = books.firstOrNull { it.stableId in selectedBookIds }?.stableId
@@ -534,7 +539,7 @@ fun LibraryScreen(
                 )
             },
             onExportNotes = if (notesExporter != null) {
-                { exportBookTarget = currentBook }
+                { exportBookTargetId = currentBook.stableId }
             } else null,
             onGetReadingStats = { viewModel.getReadingAggregateForBook(book.stableId) },
             onGetReadingPace = { viewModel.getReadingPaceForBook(book.stableId) }
@@ -546,7 +551,7 @@ fun LibraryScreen(
             notesExporter = notesExporter,
             singleBookData = exportBookData,
             onDismiss = {
-                exportBookTarget = null
+                exportBookTargetId = null
                 exportBookData = null
             }
         )
@@ -557,6 +562,7 @@ fun LibraryScreen(
             notesExporter = notesExporter,
             batchBooksData = exportBatchTarget,
             onDismiss = {
+                exportBatchIds = emptySet()
                 exportBatchTarget = null
             }
         )

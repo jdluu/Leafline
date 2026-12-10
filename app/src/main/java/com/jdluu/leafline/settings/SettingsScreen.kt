@@ -28,10 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,7 +49,6 @@ import com.jdluu.leafline.library.backup.BackupRestoreRunner
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,11 +182,28 @@ private fun YourDataSection(
 @Composable
 private fun ExportNotesRow(notesExporter: NotesExporter) {
     val stringRes = LocalResources.current
-    val scope = rememberCoroutineScope()
     var batchData by remember { mutableStateOf<List<BookExportData>?>(null) }
     var isLoading by remember { mutableStateOf(false) }
-    var showExportSheet by remember { mutableStateOf(false) }
+    // Saved, so a rotation reopens the sheet and the notes are read again, instead of closing it.
+    var showExportSheet by rememberSaveable { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showExportSheet) {
+        if (!showExportSheet || batchData != null) return@LaunchedEffect
+        isLoading = true
+        loadFailed = false
+        try {
+            batchData = notesExporter.getAllExportData(includeEmptyBooks = false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The reason is a database detail no reader can act on; retrying is the fix.
+            loadFailed = true
+            showExportSheet = false
+        } finally {
+            isLoading = false
+        }
+    }
 
     SettingsRow(
         title = stringResource(R.string.book_detail_export_notes_highlights),
@@ -198,23 +214,7 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
             else -> stringResource(R.string.settings_markdown_obsidian_vault_readwise_anki_json)
         },
         onClick = {
-            if (!isLoading) {
-                isLoading = true
-                loadFailed = false
-                scope.launch {
-                    try {
-                        batchData = notesExporter.getAllExportData(includeEmptyBooks = false)
-                        showExportSheet = true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        // The reason is a database detail no reader can act on; retrying is the fix.
-                        loadFailed = true
-                    } finally {
-                        isLoading = false
-                    }
-                }
-            }
+            if (!isLoading) showExportSheet = true
         },
         trailing = {
             if (isLoading) {
