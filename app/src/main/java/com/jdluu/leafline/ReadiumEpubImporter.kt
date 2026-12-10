@@ -53,6 +53,11 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
                 runCatching { publication.close() }
                 throw DrmProtectedEpubException()
             }
+            // A spine with no pages opens as a publication but can never be read.
+            if (publication.readingOrder.isEmpty()) {
+                runCatching { publication.close() }
+                return@withContext null
+            }
             try {
                 val book = BookMetadataMapper.map(
                     metadata = publication.metadata,
