@@ -54,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -409,6 +410,27 @@ private fun RescanSummaryRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (totals.failures.isNotEmpty()) {
+                // The count alone leaves the reader guessing which books to look at, so name
+                // them the way an import does. The summary lives in the view model, so the
+                // dialog only needs to remember that it is open.
+                var showFailures by rememberSaveable { mutableStateOf(false) }
+                TextButton(onClick = { showFailures = true }) {
+                    Text(stringResource(R.string.library_rescan_see_failed_files))
+                }
+                if (showFailures) {
+                    FileProblemsDialog(
+                        title = stringResource(R.string.library_rescan_problems),
+                        summary = pluralStringResource(
+                            R.plurals.import_files_failed,
+                            totals.failures.size,
+                            totals.failures.size
+                        ),
+                        failures = totals.failures,
+                        onDismiss = { showFailures = false }
+                    )
+                }
             }
             if (failureCount > 0) {
                 summary.folderResults.filterIsInstance<FolderRescanResult.Failed>()

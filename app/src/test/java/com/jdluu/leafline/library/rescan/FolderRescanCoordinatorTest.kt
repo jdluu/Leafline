@@ -2,6 +2,8 @@ package com.jdluu.leafline.library.rescan
 
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ReadingStatus
+import com.jdluu.leafline.library.SafStageResult
+import com.jdluu.leafline.library.StageFailure
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -86,6 +88,7 @@ class FolderRescanCoordinatorTest {
             persistAdded = {},
             persistUpdated = {}
         )
+        val bad = SafStageResult.Failed("notes.pdf", StageFailure.NOT_EPUB)
         val coordinator = FolderRescanCoordinator(engine) { uri, _ ->
             when (uri) {
                 "content://one" -> FolderScan.Scanned(
@@ -94,7 +97,7 @@ class FolderRescanCoordinatorTest {
                 "content://two" -> FolderScan.Scanned(
                     listOf(
                         ScannedFile.Imported(book("b", fileHash = "h2")),
-                        ScannedFile.Failed("/bad.epub", "bad")
+                        ScannedFile.Failed(bad)
                     )
                 )
                 else -> FolderScan.NoPermission
@@ -105,11 +108,14 @@ class FolderRescanCoordinatorTest {
 
         assertEquals(3, summary.folderResults.size)
         assertEquals(FolderRescanResult.Success(RescanCounts(added = 1)), summary.folderResults[0])
-        assertEquals(FolderRescanResult.Success(RescanCounts(skipped = 1, failedFiles = 1)), summary.folderResults[1])
+        assertEquals(
+            FolderRescanResult.Success(RescanCounts(skipped = 1, failedFiles = 1, failures = listOf(bad))),
+            summary.folderResults[1]
+        )
         val failed = summary.folderResults[2] as FolderRescanResult.Failed
         assertEquals("content://revoked", failed.folderUri)
         assertEquals(true, failed.recoverable)
-        assertEquals(RescanCounts(added = 1, skipped = 1, failedFiles = 1), summary.totals)
+        assertEquals(RescanCounts(added = 1, skipped = 1, failedFiles = 1, failures = listOf(bad)), summary.totals)
     }
 
     @Test

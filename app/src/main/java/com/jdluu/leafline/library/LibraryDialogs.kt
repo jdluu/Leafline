@@ -104,14 +104,30 @@ internal fun BatchDeleteBooksDialog(
 /** Names every file an import could not add, with the reason for each. */
 @Composable
 internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
+    FileProblemsDialog(
+        title = stringResource(R.string.library_import_problems),
+        summary = LocalResources.current.importSummary(report.counts),
+        failures = report.failures,
+        onDismiss = onDismiss
+    )
+}
+
+/** Names each file in [failures] with the reason it was not added, below a one-line [summary]. */
+@Composable
+internal fun FileProblemsDialog(
+    title: String,
+    summary: String,
+    failures: List<SafStageResult.Failed>,
+    onDismiss: () -> Unit
+) {
     val stringRes = LocalResources.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.library_import_problems)) },
+        title = { Text(title) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                item { Text(stringRes.importSummary(report.counts)) }
-                items(report.failures) { failure ->
+                item { Text(summary) }
+                items(failures) { failure ->
                     Column {
                         Text(
                             failure.fileName,
