@@ -105,11 +105,13 @@ internal object ChapterMarkup {
     }
 
     /**
-     * Whether an XML parser accepts [bytes]. A doctype's external DTD resolves to
-     * nothing, so this never reaches the network.
+     * Whether an XML parser accepts [bytes], namespaces included as the WebView checks
+     * them: an `epub:type` with no `xmlns:epub` declared fails. A doctype's external DTD
+     * resolves to nothing, so this never reaches the network.
      */
     fun isWellFormed(bytes: ByteArray): Boolean = try {
-        val reader = javax.xml.parsers.SAXParserFactory.newInstance().newSAXParser().xmlReader
+        val factory = javax.xml.parsers.SAXParserFactory.newInstance().apply { isNamespaceAware = true }
+        val reader = factory.newSAXParser().xmlReader
         reader.setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
         reader.parse(org.xml.sax.InputSource(java.io.ByteArrayInputStream(bytes)))
         true
@@ -124,12 +126,17 @@ internal object ChapterMarkup {
      * and writes the result as UTF-8 XHTML. Null when even that fails.
      */
     fun reserialize(bytes: ByteArray): ByteArray? = try {
-        val document = org.jsoup.Jsoup.parse(java.io.ByteArrayInputStream(bytes), null, "")
+        // XML names are case-sensitive: keep SVG's viewBox and linearGradient as written.
+        val parser = org.jsoup.parser.Parser.htmlParser().settings(org.jsoup.parser.ParseSettings.preserveCase)
+        val document = org.jsoup.Jsoup.parse(java.io.ByteArrayInputStream(bytes), null, "", parser)
         document.childNodes()
             .filter { it is org.jsoup.nodes.XmlDeclaration || it is org.jsoup.nodes.Comment && it.isXmlDeclaration }
             .forEach { it.remove() }
         val html = document.selectFirst("html")
-        if (html != null && !html.hasAttr("xmlns")) html.attr("xmlns", XHTML_NAMESPACE)
+        if (html != null) {
+            if (!html.hasAttr("xmlns")) html.attr("xmlns", XHTML_NAMESPACE)
+            declarePrefixes(document, html)
+        }
         document.outputSettings()
             .syntax(org.jsoup.nodes.Document.OutputSettings.Syntax.xml)
             .escapeMode(org.jsoup.nodes.Entities.EscapeMode.xhtml)
@@ -307,6 +314,29 @@ internal object ChapterMarkup {
         return -1
     }
 
+    /**
+     * Declares on [html] every namespace prefix the chapter uses but never declares, such
+     * as the `epub` in `epub:type`, which XML refuses unbound.
+     */
+    private fun declarePrefixes(document: org.jsoup.nodes.Document, html: org.jsoup.nodes.Element) {
+        val declared = mutableSetOf("xml", "xmlns")
+        val used = mutableSetOf<String>()
+        for (element in document.getAllElements()) {
+            element.tagName().substringBefore(':', "").takeIf { it.isNotEmpty() }?.let(used::add)
+            for (attribute in element.attributes()) {
+                val key = attribute.key
+                if (key.startsWith("xmlns:")) {
+                    declared += key.removePrefix("xmlns:")
+                } else {
+                    key.substringBefore(':', "").takeIf { it.isNotEmpty() }?.let(used::add)
+                }
+            }
+        }
+        for (prefix in used - declared) {
+            html.attr("xmlns:$prefix", KNOWN_NAMESPACES[prefix] ?: "urn:leafline:undeclared:$prefix")
+        }
+    }
+
     /** The index of the `>` ending an end tag at [lt] for an HTML empty element, or -1. */
     private fun emptyElementEndTag(bytes: ByteArray, lt: Int): Int {
         if (lt + 1 >= bytes.size || bytes[lt + 1] != SLASH) return -1
@@ -391,5 +421,11 @@ internal object ChapterMarkup {
 
     private const val EMPTY_HEAD = "<head></head>"
     private const val XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
+    private val KNOWN_NAMESPACES = mapOf(
+        "epub" to "http://www.idpf.org/2007/ops",
+        "xlink" to "http://www.w3.org/1999/xlink",
+        "svg" to "http://www.w3.org/2000/svg",
+        "m" to "http://www.w3.org/1998/Math/MathML"
+    )
     private const val XML_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 }

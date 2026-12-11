@@ -240,4 +240,26 @@ class ChapterMarkupTest {
         assertTrue(ChapterMarkup.isWellFormed(bytes))
         assertSame(bytes, ChapterMarkup.repair(bytes))
     }
+
+    @Test
+    fun `an epub prefix used without its declaration is declared`() {
+        val out = repaired(
+            "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>T</title></head>" +
+                "<body><section epub:type=\"chapter\"><p>One</p></section></body></html>"
+        )
+        assertTrue(out, out.contains("xmlns:epub=\"http://www.idpf.org/2007/ops\""))
+        assertTrue(out, out.contains("epub:type=\"chapter\""))
+        assertTrue(ChapterMarkup.isWellFormed(out.toByteArray()))
+    }
+
+    @Test
+    fun `svg names keep their case when a chapter is rewritten`() {
+        val out = repaired(
+            "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>T</title></head><body><p>open" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><linearGradient id=\"g\"/></svg></body></html>"
+        )
+        assertTrue(out, out.contains("viewBox=\"0 0 10 10\""))
+        assertTrue(out, out.contains("<linearGradient id=\"g\"></linearGradient>"))
+        assertTrue(ChapterMarkup.isWellFormed(out.toByteArray()))
+    }
 }
