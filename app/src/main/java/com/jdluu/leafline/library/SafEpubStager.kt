@@ -29,6 +29,10 @@ enum class StageFailure { COPY_FAILED, CANNOT_OPEN, EMPTY, NOT_EPUB, DRM_PROTECT
  */
 object SafEpubStager {
 
+    /** Names a picker copy until it is installed; [StagingFileSweep] removes abandoned ones. */
+    const val STAGING_PREFIX = "saf-import-"
+    const val STAGING_SUFFIX = ".epub"
+
     suspend fun stageAndImport(
         filesDir: File,
         displayName: String,
@@ -37,7 +41,7 @@ object SafEpubStager {
         occupied: MutableMap<String, String>
     ): SafStageResult {
         val staged = try {
-            File.createTempFile("saf-import-", ".epub", filesDir)
+            File.createTempFile(STAGING_PREFIX, STAGING_SUFFIX, filesDir)
         } catch (e: Exception) {
             return SafStageResult.Failed(displayName, StageFailure.COPY_FAILED, knownStorageFailure(e))
         }
