@@ -187,8 +187,6 @@ dependencies {
 
     implementation(libs.coroutines.android)
     implementation(libs.work.runtime.ktx)
-    implementation(libs.glance.appwidget)
-    implementation(libs.glance.material3)
 
     implementation(libs.okhttp)
     testImplementation(libs.okhttp.mockwebserver)

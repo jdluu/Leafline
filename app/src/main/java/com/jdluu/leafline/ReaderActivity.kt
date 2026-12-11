@@ -189,7 +189,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // The same book (the widget, the library) or none (the read-aloud notification):
+        // The same book (the app shortcut, the library) or none (the read-aloud notification):
         // stay on the page already open.
         if (!opensAnotherBook(getIntent()?.getStringExtra(EXTRA_FILE_PATH), intent.getStringExtra(EXTRA_FILE_PATH))) {
             return

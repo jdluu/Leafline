@@ -642,8 +642,5 @@
     <string name="time_left_minutes">~%1$d min left</string>
     <string name="time_left_hours">~%1$dh left</string>
     <string name="time_left_hours_minutes">~%1$dh %2$dm left</string>
-    <string name="widget_continue_reading_description">The book you read last, one tap from its page</string>
-    <string name="widget_continue_reading_book">Continue reading %1$s</string>
-    <string name="widget_continue_reading_empty_title">Nothing in progress</string>
-    <string name="widget_continue_reading_empty_body">Open a book in Leafline and it shows here.</string>
+    <string name="shortcut_continue_reading_book">Continue reading %1$s</string>
 </resources>
