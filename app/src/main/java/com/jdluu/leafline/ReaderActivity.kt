@@ -534,6 +534,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                     book to openedPub
                 }
+                // Hold it before the next suspension, so a reader destroyed while the book is
+                // still loading closes it in onDestroy rather than leaking its open zip.
+                this@ReaderActivity.publication = pub
                 loadedBook?.let { book ->
                     settingsController.useBookText(
                         withContext(Dispatchers.IO) { appContainer.bookTextSettingsRepository.get(book.stableId) }
@@ -576,7 +579,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 // The library's copy comes first: the reader may have corrected it there.
                 val loadedTitle = loadedBook?.title?.ifBlank { null } ?: pub.metadata.title ?: getString(R.string.reader_fallback_title)
                 val loadedAuthor = loadedBook?.authors?.firstOrNull() ?: pub.metadata.authors.firstOrNull()?.name
-                this@ReaderActivity.publication = pub
                 val ttsFactory = runCatching {
                     AndroidTtsNavigatorFactory(application, pub)
                 }.getOrNull()
@@ -1033,13 +1035,14 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         TtsAudioService.stop(this)
         navigationHistory.clear()
         jumpNoticeDismissJob?.cancel()
-        if (isFinishing) {
-            try {
-                publication?.close()
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not close publication", e)
-            }
+        // Close it on every destroy, rotation and theme changes included: the recreated
+        // reader opens its own copy, so one left open here leaks a zip file descriptor.
+        try {
+            publication?.close()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not close publication", e)
         }
+        publication = null
         windowController.release()
         super.onDestroy()
     }
