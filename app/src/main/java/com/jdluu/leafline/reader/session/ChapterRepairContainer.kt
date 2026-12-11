@@ -18,8 +18,9 @@ import org.readium.r2.shared.util.resource.Resource
  *  - No `<head>`: the navigator injects its styles and scripts there and refuses the
  *    chapter, so the WebView showed "Webpage not available".
  *  - HTML named entities such as `&nbsp;` in a chapter without an XHTML 1.x doctype,
- *    a bare `&`, or a `<` that starts no tag: the XML parser stops at the first one,
- *    and nothing after it is shown.
+ *    a bare `&`, a `<` that starts no tag, or an HTML empty element such as `<br>` or
+ *    `<img src="a.png">` left open: the XML parser stops at the first one, and nothing
+ *    after it is shown.
  *
  * A chapter that cannot be read at all, such as one whose compressed data is damaged,
  * shows [unreadableMessage] instead of the WebView's "Webpage not available".
@@ -114,8 +115,11 @@ internal object ChapterMarkup {
      *  - an HTML 4 named entity such as `&nbsp;` becomes a numeric reference (`&#160;`);
      *  - a bare `&`, as in `Fish & chips` or a link's `?a=1&b=2`, becomes `&amp;`;
      *  - a `<` that cannot start a tag, comment or declaration, as in `a < b`, `<3` or
-     *    `x <= 5`, becomes `&lt;`. An unclosed tag is still an error: telling it apart
-     *    would need a parser.
+     *    `x <= 5`, becomes `&lt;`;
+     *  - an HTML empty element left open, such as `<br>` or `<img src="a.png">`, is
+     *    closed (`<br/>`), and an end tag for one (`</br>`) is dropped, since `<br></br>`
+     *    is the one element already. Any other unclosed tag is still an error: telling
+     *    where it ends would need a parser.
      *
      * The XML entities, numeric references and names this does not know (which a
      * doctype may define) are left as they are, and so is anything inside a CDATA
@@ -135,16 +139,37 @@ internal object ChapterMarkup {
             copiedUpTo = until
         }
 
+        // Where the `>` of an empty element's open tag needs a `/` before it.
+        var selfCloseAt = -1
         var i = 0
         while (i < bytes.size) {
             when {
+                i == selfCloseAt -> {
+                    replace(i, i + 1, "/>")
+                    selfCloseAt = -1
+                    i++
+                }
                 bytes.startsWith(CDATA_OPEN, i) -> {
                     val close = bytes.indexOf(CDATA_CLOSE, i + CDATA_OPEN.size)
                     i = if (close < 0) bytes.size else close + CDATA_CLOSE.size
                 }
                 bytes[i] == LESS_THAN -> {
-                    if (!startsMarkup(bytes, i + 1)) replace(i, i + 1, "&lt;")
-                    i++
+                    if (!startsMarkup(bytes, i + 1)) {
+                        replace(i, i + 1, "&lt;")
+                        i++
+                    } else if (selfCloseAt >= 0) {
+                        // Inside the open tag being closed, as in an attribute value.
+                        i++
+                    } else {
+                        val endTagClose = emptyElementEndTag(bytes, i)
+                        if (endTagClose >= 0) {
+                            replace(i, endTagClose + 1, "")
+                            i = endTagClose + 1
+                        } else {
+                            selfCloseAt = openEmptyElementEnd(bytes, i)
+                            i++
+                        }
+                    }
                 }
                 bytes[i] != AMPERSAND -> i++
                 else -> {
@@ -191,6 +216,50 @@ internal object ChapterMarkup {
     }
 
     /**
+     * The index of the `>` ending an open tag at [lt] for an HTML empty element that is not
+     * already closed with `/>`, or -1. Quoted attribute values may hold `>` or `/`.
+     */
+    private fun openEmptyElementEnd(bytes: ByteArray, lt: Int): Int {
+        var i = elementNameEnd(bytes, lt + 1) ?: return -1
+        var quote = 0.toByte()
+        while (i < bytes.size) {
+            val b = bytes[i]
+            when {
+                quote != 0.toByte() -> if (b == quote) quote = 0
+                b == QUOTE || b == APOSTROPHE -> quote = b
+                b == LESS_THAN -> return -1
+                b == GREATER_THAN -> return if (bytes[i - 1] == SLASH) -1 else i
+            }
+            i++
+        }
+        return -1
+    }
+
+    /** The index of the `>` ending an end tag at [lt] for an HTML empty element, or -1. */
+    private fun emptyElementEndTag(bytes: ByteArray, lt: Int): Int {
+        if (lt + 1 >= bytes.size || bytes[lt + 1] != SLASH) return -1
+        var i = elementNameEnd(bytes, lt + 2) ?: return -1
+        while (i < bytes.size && bytes[i].toInt().toChar().isWhitespace()) i++
+        return if (i < bytes.size && bytes[i] == GREATER_THAN) i else -1
+    }
+
+    /**
+     * Where the element name starting at [at] ends, when it names an HTML empty element
+     * and is followed by whitespace, `/` or `>`; otherwise null.
+     */
+    private fun elementNameEnd(bytes: ByteArray, at: Int): Int? {
+        var i = at
+        while (i < bytes.size && i - at <= LONGEST_EMPTY_ELEMENT && bytes[i].toInt().toChar().isAsciiLetterOrDigit()) i++
+        if (i == at || i >= bytes.size) return null
+        val next = bytes[i].toInt().toChar()
+        if (!(next.isWhitespace() || next == '/' || next == '>')) return null
+        val name = String(bytes, at, i - at, Charsets.US_ASCII).lowercase()
+        return if (name in EMPTY_ELEMENTS) i else null
+    }
+
+    private fun Char.isAsciiLetterOrDigit() = isAsciiLetter() || this in '0'..'9'
+
+    /**
      * Whether the byte after a `<` can begin markup: a name (an ASCII letter, `_`, `:`,
      * or any non-ASCII byte, since XML names allow those), or `/`, `!` or `?`.
      */
@@ -223,6 +292,17 @@ internal object ChapterMarkup {
     private const val SEMICOLON = ';'.code.toByte()
     private const val HASH = '#'.code.toByte()
     private const val LESS_THAN = '<'.code.toByte()
+    private const val GREATER_THAN = '>'.code.toByte()
+    private const val SLASH = '/'.code.toByte()
+    private const val QUOTE = '"'.code.toByte()
+    private const val APOSTROPHE = '\''.code.toByte()
+
+    /** HTML's empty elements: they have no content, so HTML writes them without a close. */
+    private val EMPTY_ELEMENTS = setOf(
+        "area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr"
+    )
+    private const val LONGEST_EMPTY_ELEMENT = 6
     private val CDATA_OPEN = "<![CDATA[".toByteArray(Charsets.US_ASCII)
     private val CDATA_CLOSE = "]]>".toByteArray(Charsets.US_ASCII)
 

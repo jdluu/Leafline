@@ -139,4 +139,47 @@ class ChapterMarkupTest {
         val html = "<script><![CDATA[ if (a < b) {} ]]></script>"
         assertEquals(html, entities(html))
     }
+
+    private fun parsesAsXml(xml: String) {
+        javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(org.xml.sax.InputSource(java.io.StringReader(xml)))
+    }
+
+    @Test
+    fun `an html empty element left open is closed`() {
+        val html = "<html><body><p>a<br>b<hr class=\"x\"><img src=\"a.png\" alt='1 > 0'></p></body></html>"
+        val repaired = entities(html)
+        assertEquals(
+            "<html><body><p>a<br/>b<hr class=\"x\"/><img src=\"a.png\" alt='1 > 0'/></p></body></html>",
+            repaired
+        )
+        parsesAsXml(repaired)
+    }
+
+    @Test
+    fun `an empty element already closed or written with an end tag stays one element`() {
+        assertEquals("<p>a<br/>b<br />c</p>", entities("<p>a<br/>b<br />c</p>"))
+        val repaired = entities("<p>a<br></br>b<BR></BR >c</p>")
+        assertEquals("<p>a<br/>b<BR/>c</p>", repaired)
+        parsesAsXml(repaired)
+    }
+
+    @Test
+    fun `elements that only start like an empty one are left alone`() {
+        val html = "<p><b>bold</b><bdi>x</bdi><header>h</header><colgroup></colgroup><source/></p>"
+        assertEquals(html, entities(html))
+    }
+
+    @Test
+    fun `an ampersand inside an empty element's attribute is still escaped`() {
+        val repaired = entities("<p><img src=\"a.png?x=1&y=2\"></p>")
+        assertEquals("<p><img src=\"a.png?x=1&amp;y=2\"/></p>", repaired)
+        parsesAsXml(repaired)
+    }
+
+    @Test
+    fun `an open tag cut off at the end of the file is left as it is`() {
+        val html = "<p>a<img src=\"a.png\""
+        assertEquals(html, entities(html))
+    }
 }
