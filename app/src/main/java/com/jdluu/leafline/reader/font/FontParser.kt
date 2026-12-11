@@ -46,6 +46,10 @@ object FontParser {
         }
     }
 
+    /** Whether [header], a file's first four bytes, starts like a TrueType or OpenType font. */
+    fun startsLikeFont(header: ByteArray): Boolean =
+        header.size >= 4 && isSfntVersion(java.nio.ByteBuffer.wrap(header, 0, 4).int)
+
     private fun isSfntVersion(version: Int): Boolean =
         version == 0x00010000 ||
             version == 0x4F54544F || // 'OTTO'

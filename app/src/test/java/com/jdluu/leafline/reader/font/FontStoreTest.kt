@@ -94,8 +94,8 @@ class FontStoreTest {
             private var served = 0
             override fun read(): Int {
                 if (served >= 4096) throw java.io.IOException("provider went away")
-                served++
-                return 0
+                // A TrueType header first, so the failure comes mid-copy, not at the check.
+                return if (served++ == 1) 1 else 0
             }
         }
         org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStream(uri, failing)
@@ -104,5 +104,43 @@ class FontStoreTest {
 
         assertTrue(result.isFailure)
         assertTrue(fontStore.getCustomFonts().isEmpty())
+    }
+
+    /** Serves [header], then zeros up to [length] bytes in all, counting what was read. */
+    private class LongStream(private val header: ByteArray, private val length: Long) : java.io.InputStream() {
+        var served = 0L
+        override fun read(): Int {
+            val one = ByteArray(1)
+            return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+        }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (served >= length) return -1
+            val n = minOf(len.toLong(), length - served).toInt()
+            for (i in 0 until n) b[off + i] = header.getOrElse((served + i).toInt()) { 0 }
+            served += n
+            return n
+        }
+    }
+
+    @Test
+    fun `importFont turns a document away by its first bytes without copying it`() {
+        val uri = Uri.parse("content://com.example.docs/movie.ttf")
+        val video = LongStream("\u0000\u0000\u0000\u0018ftypmp42".toByteArray(), 512L * 1024 * 1024)
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStream(uri, video)
+
+        assertTrue(fontStore.importFont(uri, "movie.ttf").isFailure)
+        assertTrue("read ${video.served} bytes", video.served <= 4)
+        assertTrue(fontStore.getCustomFonts().isEmpty())
+    }
+
+    @Test
+    fun `importFont refuses a file larger than any font and keeps nothing`() {
+        val uri = Uri.parse("content://com.example.fonts/huge.ttf")
+        val huge = LongStream(byteArrayOf(0, 1, 0, 0), FontStore.MAX_FONT_BYTES + 1)
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStream(uri, huge)
+
+        assertTrue(fontStore.importFont(uri, "huge.ttf").isFailure)
+        assertTrue(fontStore.getCustomFonts().isEmpty())
+        assertTrue(File(context.filesDir, "fonts").listFiles { f -> f.name.endsWith(".ttf") }.isNullOrEmpty())
     }
 }
