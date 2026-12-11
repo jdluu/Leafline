@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -644,20 +644,17 @@ private fun EditBookMetadataDialog(
             ) {
                 // Status belongs here: it was only settable in bulk, so a book
                 // marked Finished while a few percent in could not be corrected
-                // from the one screen that shows its details. The chips scroll
-                // because three of them plus the label overflow a narrow dialog
-                // and the last status would otherwise be unreachable.
+                // from the one screen that shows its details. The chips wrap
+                // because three of them overflow a narrow dialog at large text
+                // sizes and the last status would otherwise be unreachable.
                 Text(
                     stringResource(R.string.book_detail_status),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     ReadingStatus.entries.forEach { status ->
                         FilterChip(
@@ -678,22 +675,37 @@ private fun EditBookMetadataDialog(
                     onValueChange = { authors = it },
                     label = stringResource(R.string.book_detail_authors_comma_separated)
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
+                // Side by side the volume field is a third of the dialog; at large
+                // text sizes its label broke a letter or two per line, so stack them.
+                if (LocalDensity.current.fontScale > STACKED_SERIES_FONT_SCALE) {
                     LeaflineTextField(
                         value = series,
                         onValueChange = { series = it },
-                        label = stringResource(R.string.book_detail_series_optional),
-                        modifier = Modifier.weight(1f)
+                        label = stringResource(R.string.book_detail_series_optional)
                     )
                     LeaflineTextField(
                         value = seriesIndex,
                         onValueChange = { seriesIndex = it },
-                        label = stringResource(R.string.book_detail_volume),
-                        modifier = Modifier.weight(0.45f)
+                        label = stringResource(R.string.book_detail_volume)
                     )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        LeaflineTextField(
+                            value = series,
+                            onValueChange = { series = it },
+                            label = stringResource(R.string.book_detail_series_optional),
+                            modifier = Modifier.weight(1f)
+                        )
+                        LeaflineTextField(
+                            value = seriesIndex,
+                            onValueChange = { seriesIndex = it },
+                            label = stringResource(R.string.book_detail_volume),
+                            modifier = Modifier.weight(0.45f)
+                        )
+                    }
                 }
                 LeaflineTextField(
                     value = publisher,
@@ -782,3 +794,5 @@ private fun formatEpochMillis(millis: Long): String {
     // The reader's own locale and date order, not a fixed US pattern.
     return DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
 }
+
+private const val STACKED_SERIES_FONT_SCALE = 1.5f
