@@ -182,4 +182,27 @@ class ChapterMarkupTest {
         val html = "<p>a<img src=\"a.png\""
         assertEquals(html, entities(html))
     }
+
+    @Test
+    fun `an element closed xhtml style is written out with an end tag`() {
+        val repaired = entities("<h2><a id=\"letter4\"/>Letter 4</h2><p>x<span class='s' /></p><svg:path d=\"M0\"/>")
+        assertEquals(
+            "<h2><a id=\"letter4\"></a>Letter 4</h2><p>x<span class='s' ></span></p><svg:path d=\"M0\"></svg:path>",
+            repaired
+        )
+        parsesAsXml("<r xmlns:svg=\"http://www.w3.org/2000/svg\">$repaired</r>")
+    }
+
+    @Test
+    fun `a self-closed element keeps quoted slashes and still escapes its attributes`() {
+        val repaired = entities("<div class=\"a/b\" data-u=\"?a=1&b=2\" title='x/>y'/>")
+        assertEquals("<div class=\"a/b\" data-u=\"?a=1&amp;b=2\" title='x/>y'></div>", repaired)
+        parsesAsXml(repaired)
+    }
+
+    @Test
+    fun `a chapter whose only self-closed tags are empty elements is returned as the same bytes`() {
+        val bytes = "<html><head><meta charset=\"utf-8\"/></head><body><p>a<br/>b<img src=\"a.png\" /></p></body></html>".toByteArray()
+        assertSame(bytes, ChapterMarkup.repair(bytes))
+    }
 }
