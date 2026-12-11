@@ -765,6 +765,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                             locatorJson,
                                             System.currentTimeMillis()
                                         )
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Exception) {
                                         Log.w(TAG, "Could not save reading position", e)
                                     }
@@ -794,6 +796,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             bookmarkRepository.observeBookmarks(id).collect { stored ->
                                 viewModel.setBookmarks(stored)
                             }
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Log.w(TAG, "Could not observe bookmarks", e)
                         }
@@ -804,6 +808,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 viewModel.setAnnotations(stored)
                                 annotationManager.applyDecorations()
                             }
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Log.w(TAG, "Could not observe annotations", e)
                         }
