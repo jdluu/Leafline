@@ -127,6 +127,7 @@ import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.locateProgression
 import org.readium.r2.shared.publication.services.positions
+import org.readium.r2.shared.publication.services.positionsByReadingOrder
 import org.readium.r2.shared.publication.services.search.SearchService
 import org.readium.r2.shared.publication.services.search.StringSearchService
 import org.readium.r2.shared.publication.services.search.searchServiceFactory
@@ -138,6 +139,7 @@ import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
 import com.jdluu.leafline.reader.session.ChapterRepairContainer
 import com.jdluu.leafline.reader.session.MissingChapterContainer
+import com.jdluu.leafline.reader.session.NavigatorTocTitles
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
 @OptIn(ExperimentalReadiumApi::class)
@@ -709,6 +711,13 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 )
 
                 val fontDeclarations = viewModel.uiState.value.customFonts
+                // The navigator computes positions and chapter titles on the main thread as it is
+                // created. Readium keeps the positions once computed, so work both out here,
+                // where a book with thousands of chapters cannot freeze the reader.
+                val tocTitles = withContext(Dispatchers.Default) {
+                    pub.positionsByReadingOrder()
+                    NavigatorTocTitles.titlesByHref(pub.tableOfContents)
+                }
                 val navigatorFactory = EpubNavigatorFactory(pub)
                 val fragmentFactory = navigatorFactory.createFragmentFactory(
                     initialLocator = initialLocator,
@@ -746,6 +755,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
                 navigator = supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG) as EpubNavigatorFragment
+                navigator?.let { NavigatorTocTitles.prime(it, tocTitles) }
                 CustomFontInjector.inject(navigator, fontDeclarations)
                 tapZoneHandler = TapZoneHandler(
                     context = this@ReaderActivity,

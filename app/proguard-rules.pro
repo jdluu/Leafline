@@ -7,3 +7,9 @@
     <fields>;
     <init>(...);
 }
+
+# NavigatorTocTitles hands Readium's navigator its chapter titles by writing this field,
+# so a book with thousands of chapters does not freeze the reader while Readium builds them.
+-keepclassmembers class org.readium.r2.navigator.epub.EpubNavigatorFragment {
+    kotlin.Lazy tableOfContentsTitleByHref$delegate;
+}
