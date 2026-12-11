@@ -42,7 +42,8 @@ class FontStore(private val context: Context) {
     }
 
     /**
-     * Imports a font file from a content URI.
+     * Imports a font file from a content URI. Fails, keeping nothing, when the file is not a
+     * TrueType or OpenType font. Reads and writes files, so call it off the main thread.
      */
     fun importFont(uri: Uri, originalFileName: String?): Result<CustomFont> = runCatching {
         val extension = when {
@@ -66,6 +67,11 @@ class FontStore(private val context: Context) {
                 input.copyTo(output)
             }
         } ?: throw IllegalStateException("Could not open input stream from URI: $uri")
+        // The picker also offers other documents; an EPUB or a zip renamed .ttf is no font.
+        if (!FontParser.isFont(targetFile)) {
+            targetFile.delete()
+            throw IllegalArgumentException("Not a TrueType or OpenType font")
+        }
 
         val parsedName = FontParser.extractFontName(targetFile)
         val finalName = parsedName ?: baseName.replace("_", " ").trim()

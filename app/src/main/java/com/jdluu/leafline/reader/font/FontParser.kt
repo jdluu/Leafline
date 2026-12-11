@@ -19,6 +19,21 @@ object FontParser {
     private const val PLATFORM_MAC = 1
     private const val PLATFORM_WINDOWS = 3
 
+    /** Whether [file] starts like a TrueType or OpenType font. */
+    fun isFont(file: File): Boolean {
+        if (!file.isFile || file.length() < 12) return false
+        return try {
+            RandomAccessFile(file, "r").use { isSfntVersion(it.readInt()) }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isSfntVersion(version: Int): Boolean =
+        version == 0x00010000 ||
+            version == 0x4F54544F || // 'OTTO'
+            version == 0x74727565 // 'true'
+
     /**
      * Extracts the primary font family name from a font file.
      * Returns null if the file cannot be parsed as a valid TTF/OTF font.
@@ -29,11 +44,7 @@ object FontParser {
         try {
             RandomAccessFile(file, "r").use { raf ->
                 // Check header
-                val sfntVersion = raf.readInt()
-                val isValidSfnt = sfntVersion == 0x00010000 ||
-                    sfntVersion == 0x4F54544F || // 'OTTO'
-                    sfntVersion == 0x74727565 // 'true'
-                if (!isValidSfnt) return null
+                if (!isSfntVersion(raf.readInt())) return null
 
                 val numTables = raf.readUnsignedShort()
                 raf.skipBytes(6) // searchRange, entrySelector, rangeShift

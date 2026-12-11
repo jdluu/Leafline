@@ -1042,15 +1042,24 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    private fun importFontFromUri(androidUri: Uri) {
-        val fileName = contentResolver.query(androidUri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (nameIndex != -1) cursor.getString(nameIndex) else null
-            } else null
+    private fun importFontFromUri(androidUri: Uri) = lifecycleScope.launch {
+        // A CJK font is tens of megabytes; copying it on the main thread froze the reader.
+        val imported = withContext(Dispatchers.IO) {
+            val fileName = contentResolver.query(androidUri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex != -1) cursor.getString(nameIndex) else null
+                } else null
+            }
+            fontStore.importFont(androidUri, fileName).map { it to fontStore.getCustomFonts() }
         }
-        fontStore.importFont(androidUri, fileName).onSuccess { customFont ->
-            val updatedFonts = fontStore.getCustomFonts()
+        imported.onFailure { e ->
+            Log.w(TAG, "Could not import font", e)
+            // A toast, not a snackbar: the picker is opened from the settings sheet, whose own
+            // window would cover a snackbar in the reader's.
+            Toast.makeText(this@ReaderActivity, R.string.reader_settings_font_import_failed, Toast.LENGTH_LONG).show()
+        }
+        imported.onSuccess { (customFont, updatedFonts) ->
             viewModel.setCustomFonts(updatedFonts)
             CustomFontInjector.inject(navigator, updatedFonts)
             val current = settingsController.settings.value

@@ -1,7 +1,9 @@
 package com.jdluu.leafline.reader.font
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -112,6 +114,15 @@ class FontParserTest {
 
         val extracted = FontParser.extractFontName(fontFile)
         assertEquals(typoName, extracted)
+    }
+
+    @Test
+    fun `isFont accepts TrueType and OpenType headers and nothing else`() {
+        fun file(bytes: ByteArray) = File.createTempFile("font", ".bin").apply { writeBytes(bytes); deleteOnExit() }
+        assertTrue(FontParser.isFont(file(byteArrayOf(0, 1, 0, 0) + ByteArray(12))))
+        assertTrue(FontParser.isFont(file("OTTO".toByteArray() + ByteArray(12))))
+        assertFalse(FontParser.isFont(file("PK\u0003\u0004mimetype".toByteArray() + ByteArray(12))))
+        assertFalse(FontParser.isFont(file(byteArrayOf(0, 1, 0, 0))))
     }
 
     private fun buildMinimalTtf(fontName: String, platformId: Int, nameId: Int): ByteArray {
