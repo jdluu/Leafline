@@ -62,4 +62,28 @@ class FontStoreTest {
         assertNotNull(found)
         assertEquals("bookerly", found?.name)
     }
+
+    @Test
+    fun `importFont keeps a TrueType font`() {
+        val source = tempFolder.newFile("My Font.ttf").apply {
+            writeBytes(byteArrayOf(0, 1, 0, 0) + ByteArray(12))
+        }
+
+        val font = fontStore.importFont(Uri.fromFile(source), "My Font.ttf").getOrThrow()
+
+        assertEquals("My_Font.ttf", font.fileName)
+        assertTrue(font.file.isFile)
+        assertEquals(listOf(font.fileName), fontStore.getCustomFonts().map { it.fileName })
+    }
+
+    @Test
+    fun `importFont refuses a file that is not a font and keeps nothing`() {
+        val epub = tempFolder.newFile("book.epub").apply { writeText("PK\u0003\u0004mimetypeapplication/epub+zip") }
+
+        val result = fontStore.importFont(Uri.fromFile(epub), "book.epub")
+
+        assertTrue(result.isFailure)
+        assertTrue(fontStore.getCustomFonts().isEmpty())
+        assertTrue(File(context.filesDir, "fonts").listFiles { f -> f.name.endsWith(".ttf") }.isNullOrEmpty())
+    }
 }

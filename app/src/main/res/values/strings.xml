@@ -430,6 +430,7 @@
     <string name="reader_settings_hide_the_status_and_navigation_bars">Hide the status and navigation bars while reading. They return with the reader\'s controls.</string>
     <string name="reader_settings_hyphenation">Hyphenation</string>
     <string name="reader_settings_import_font">Import font…</string>
+    <string name="reader_settings_font_import_failed">That file is not a font Leafline can use. Choose a .ttf or .otf file.</string>
     <string name="reader_settings_imported_fonts">Imported fonts</string>
     <string name="reader_settings_increase_line_height">Increase line height</string>
     <string name="reader_settings_increase_page_margins">Increase page margins</string>
