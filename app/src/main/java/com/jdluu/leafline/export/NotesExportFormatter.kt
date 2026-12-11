@@ -454,8 +454,22 @@ object NotesExportFormatter {
         return match?.label ?: "Highlight"
     }
 
+    // A YAML double-quoted scalar treats a backslash as an escape, so a title such as
+    // `C:\Books` or one ending in `\` would break the front matter without this.
     private fun escapeYamlString(value: String): String {
-        val escaped = value.replace("\"", "\\\"")
+        val escaped = buildString {
+            for (c in value) {
+                when {
+                    c == '\\' -> append("\\\\")
+                    c == '"' -> append("\\\"")
+                    c == '\n' -> append("\\n")
+                    c == '\r' -> append("\\r")
+                    c == '\t' -> append("\\t")
+                    c < ' ' || c == '\u007F' -> append("\\x%02X".format(Locale.US, c.code))
+                    else -> append(c)
+                }
+            }
+        }
         return "\"$escaped\""
     }
 
