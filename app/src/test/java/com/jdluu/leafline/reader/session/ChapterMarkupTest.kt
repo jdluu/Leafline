@@ -2,6 +2,7 @@ package com.jdluu.leafline.reader.session
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -204,5 +205,61 @@ class ChapterMarkupTest {
     fun `a chapter whose only self-closed tags are empty elements is returned as the same bytes`() {
         val bytes = "<html><head><meta charset=\"utf-8\"/></head><body><p>a<br/>b<img src=\"a.png\" /></p></body></html>".toByteArray()
         assertSame(bytes, ChapterMarkup.repair(bytes))
+    }
+
+    private fun repaired(html: String) = String(ChapterMarkup.repair(html.toByteArray()), Charsets.UTF_8)
+
+    @Test
+    fun `a chapter with paragraphs and divs left open is rewritten as xhtml`() {
+        val out = repaired(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html>\n" +
+                "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\">" +
+                "<head><title>T</title></head><body><section epub:type=\"chapter\"><div><p>One<p>Two & three</div>" +
+                "<p>Caf\u00e9 \u2014 end</section></body></html>"
+        )
+        parsesAsXml(out)
+        assertTrue(out, out.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"))
+        assertTrue(out, out.contains("<p>One</p><p>Two &amp; three</p></div>"))
+        assertTrue(out, out.contains("epub:type=\"chapter\""))
+        assertTrue(out, out.contains("Caf\u00e9 \u2014 end"))
+    }
+
+    @Test
+    fun `a fragment with no html element gets the xhtml namespace`() {
+        val out = repaired("<p>One<p>Two")
+        parsesAsXml(out)
+        assertTrue(out, out.contains("<html xmlns=\"http://www.w3.org/1999/xhtml\">"))
+        assertTrue(out, out.contains("<p>One</p><p>Two</p>"))
+    }
+
+    @Test
+    fun `a well-formed chapter with an xhtml doctype is checked without fetching its dtd`() {
+        val bytes = ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+            "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n" +
+            "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>T</title></head><body><p>a</p></body></html>").toByteArray()
+        assertTrue(ChapterMarkup.isWellFormed(bytes))
+        assertSame(bytes, ChapterMarkup.repair(bytes))
+    }
+
+    @Test
+    fun `an epub prefix used without its declaration is declared`() {
+        val out = repaired(
+            "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>T</title></head>" +
+                "<body><section epub:type=\"chapter\"><p>One</p></section></body></html>"
+        )
+        assertTrue(out, out.contains("xmlns:epub=\"http://www.idpf.org/2007/ops\""))
+        assertTrue(out, out.contains("epub:type=\"chapter\""))
+        assertTrue(ChapterMarkup.isWellFormed(out.toByteArray()))
+    }
+
+    @Test
+    fun `svg names keep their case when a chapter is rewritten`() {
+        val out = repaired(
+            "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>T</title></head><body><p>open" +
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><linearGradient id=\"g\"/></svg></body></html>"
+        )
+        assertTrue(out, out.contains("viewBox=\"0 0 10 10\""))
+        assertTrue(out, out.contains("<linearGradient id=\"g\"></linearGradient>"))
+        assertTrue(ChapterMarkup.isWellFormed(out.toByteArray()))
     }
 }

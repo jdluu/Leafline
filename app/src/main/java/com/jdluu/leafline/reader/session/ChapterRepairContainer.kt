@@ -23,6 +23,8 @@ import org.readium.r2.shared.util.resource.Resource
  *    after it is shown.
  *  - An element such as `<a id="ch1"/>` closed XHTML style: read aloud and search parse
  *    chapters as HTML, which leaves it open, so read aloud started at the chapter's top.
+ *  - Any other markup the XML parser refuses, such as a `<p>` or `<div>` left open: the
+ *    chapter is parsed as HTML, as a browser would, and written out again as XHTML.
  *
  * A chapter that cannot be read at all, such as one whose compressed data is damaged,
  * shows [unreadableMessage] instead of the WebView's "Webpage not available".
@@ -92,8 +94,59 @@ internal object ChapterMarkup {
     private val head = Regex("<head[\\s>/]", RegexOption.IGNORE_CASE)
     private val htmlOpen = Regex("<html(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 
-    /** Returns [bytes] itself when nothing needed repairing. */
-    fun repair(bytes: ByteArray): ByteArray = ensureHead(strayCharacters(bytes))
+    /**
+     * Returns [bytes] itself when nothing needed repairing. The byte-level fixes come
+     * first; a chapter the XML parser still refuses, such as one with a `<p>` or `<div>`
+     * left open, is parsed as HTML and written out again as XHTML.
+     */
+    fun repair(bytes: ByteArray): ByteArray {
+        val repaired = ensureHead(strayCharacters(bytes))
+        return if (isWellFormed(repaired)) repaired else reserialize(repaired) ?: repaired
+    }
+
+    /**
+     * Whether an XML parser accepts [bytes], namespaces included as the WebView checks
+     * them: an `epub:type` with no `xmlns:epub` declared fails. A doctype's external DTD
+     * resolves to nothing, so this never reaches the network.
+     */
+    fun isWellFormed(bytes: ByteArray): Boolean = try {
+        val factory = javax.xml.parsers.SAXParserFactory.newInstance().apply { isNamespaceAware = true }
+        val reader = factory.newSAXParser().xmlReader
+        reader.setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
+        reader.parse(org.xml.sax.InputSource(java.io.ByteArrayInputStream(bytes)))
+        true
+    } catch (_: org.xml.sax.SAXException) {
+        false
+    } catch (_: java.io.IOException) {
+        false
+    }
+
+    /**
+     * Parses [bytes] the way a browser parses HTML, which closes what was left open,
+     * and writes the result as UTF-8 XHTML. Null when even that fails.
+     */
+    fun reserialize(bytes: ByteArray): ByteArray? = try {
+        // XML names are case-sensitive: keep SVG's viewBox and linearGradient as written.
+        val parser = org.jsoup.parser.Parser.htmlParser().settings(org.jsoup.parser.ParseSettings.preserveCase)
+        val document = org.jsoup.Jsoup.parse(java.io.ByteArrayInputStream(bytes), null, "", parser)
+        document.childNodes()
+            .filter { it is org.jsoup.nodes.XmlDeclaration || it is org.jsoup.nodes.Comment && it.isXmlDeclaration }
+            .forEach { it.remove() }
+        val html = document.selectFirst("html")
+        if (html != null) {
+            if (!html.hasAttr("xmlns")) html.attr("xmlns", XHTML_NAMESPACE)
+            declarePrefixes(document, html)
+        }
+        document.outputSettings()
+            .syntax(org.jsoup.nodes.Document.OutputSettings.Syntax.xml)
+            .escapeMode(org.jsoup.nodes.Entities.EscapeMode.xhtml)
+            .charset(Charsets.UTF_8)
+            .prettyPrint(false)
+        val text = XML_DECLARATION + document.outerHtml()
+        text.toByteArray(Charsets.UTF_8).takeIf(::isWellFormed)
+    } catch (_: Exception) {
+        null
+    }
 
     /**
      * Adds an empty `<head>` after the opening `<html>` tag, or at the start when there
@@ -120,8 +173,8 @@ internal object ChapterMarkup {
      *    `x <= 5`, becomes `&lt;`;
      *  - an HTML empty element left open, such as `<br>` or `<img src="a.png">`, is
      *    closed (`<br/>`), and an end tag for one (`</br>`) is dropped, since `<br></br>`
-     *    is the one element already. Any other unclosed tag is still an error: telling
-     *    where it ends would need a parser;
+     *    is the one element already. Any other unclosed tag is left to [repair], which
+     *    parses such a chapter as HTML;
      *  - any other element closed with `/>`, such as Project Gutenberg's `<a id="ch1"/>`,
      *    is written out as `<a id="ch1"></a>`. The same element to XML, but an HTML
      *    parser has no self-closing `<a/>` and leaves it open around the rest of the
@@ -261,6 +314,29 @@ internal object ChapterMarkup {
         return -1
     }
 
+    /**
+     * Declares on [html] every namespace prefix the chapter uses but never declares, such
+     * as the `epub` in `epub:type`, which XML refuses unbound.
+     */
+    private fun declarePrefixes(document: org.jsoup.nodes.Document, html: org.jsoup.nodes.Element) {
+        val declared = mutableSetOf("xml", "xmlns")
+        val used = mutableSetOf<String>()
+        for (element in document.getAllElements()) {
+            element.tagName().substringBefore(':', "").takeIf { it.isNotEmpty() }?.let(used::add)
+            for (attribute in element.attributes()) {
+                val key = attribute.key
+                if (key.startsWith("xmlns:")) {
+                    declared += key.removePrefix("xmlns:")
+                } else {
+                    key.substringBefore(':', "").takeIf { it.isNotEmpty() }?.let(used::add)
+                }
+            }
+        }
+        for (prefix in used - declared) {
+            html.attr("xmlns:$prefix", KNOWN_NAMESPACES[prefix] ?: "urn:leafline:undeclared:$prefix")
+        }
+    }
+
     /** The index of the `>` ending an end tag at [lt] for an HTML empty element, or -1. */
     private fun emptyElementEndTag(bytes: ByteArray, lt: Int): Int {
         if (lt + 1 >= bytes.size || bytes[lt + 1] != SLASH) return -1
@@ -344,4 +420,12 @@ internal object ChapterMarkup {
     private const val MAX_REFERENCE = 32
 
     private const val EMPTY_HEAD = "<head></head>"
+    private const val XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
+    private val KNOWN_NAMESPACES = mapOf(
+        "epub" to "http://www.idpf.org/2007/ops",
+        "xlink" to "http://www.w3.org/1999/xlink",
+        "svg" to "http://www.w3.org/2000/svg",
+        "m" to "http://www.w3.org/1998/Math/MathML"
+    )
+    private const val XML_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 }
