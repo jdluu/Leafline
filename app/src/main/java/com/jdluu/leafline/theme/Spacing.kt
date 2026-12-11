@@ -29,8 +29,6 @@ object Padding {
     val screen = 16.dp
     val item = 16.dp
     val compact = 12.dp
-    val chipSpacing = 8.dp
-    val sectionSpacing = 32.dp
 }
 
 /**

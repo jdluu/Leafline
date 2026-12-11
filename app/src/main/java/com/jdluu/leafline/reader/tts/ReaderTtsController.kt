@@ -22,7 +22,6 @@ enum class ReaderTtsState {
     val isPlaying: Boolean get() = this == PLAYING
     val isPaused: Boolean get() = this == PAUSED
     val isActive: Boolean get() = this == PLAYING || this == PAUSED
-    val isAvailable: Boolean get() = this != UNAVAILABLE
 }
 
 /**
@@ -305,12 +304,5 @@ class ReaderTtsController(
         if (_state.value == ReaderTtsState.PAUSED || _state.value == ReaderTtsState.IDLE) {
             _state.value = ReaderTtsState.PLAYING
         }
-    }
-
-    /**
-     * Marks text-to-speech as unavailable for the current publication.
-     */
-    fun markUnavailable() {
-        _state.value = ReaderTtsState.UNAVAILABLE
     }
 }

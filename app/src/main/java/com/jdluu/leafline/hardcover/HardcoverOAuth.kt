@@ -60,7 +60,6 @@ object HardcoverOAuth {
     const val AUTHORIZATION_ENDPOINT = "https://hardcover.app/oauth2/authorize"
     const val TOKEN_ENDPOINT = "https://api.hardcover.app/oauth2/token"
     const val REVOCATION_ENDPOINT = "https://api.hardcover.app/oauth2/revoke"
-    const val USERINFO_ENDPOINT = "https://api.hardcover.app/oauth2/userinfo"
 
     /**
      * Reverse-DNS custom scheme registered on the developer app. PKCE is what makes

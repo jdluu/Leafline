@@ -203,29 +203,6 @@ class ReadingSessionRecorder(
         return session
     }
 
-    /**
-     * Suspends until the finalized session is stopped and committed to the repository.
-     */
-    suspend fun stopSessionAndAwait(): ReadingSession? {
-        val session = synchronized(stateLock) {
-            if (!isTracking) return null
-            stopInternal(flushImmediately = false)
-        } ?: return null
-
-        persistInternal(session)
-        return session
-    }
-
-    /**
-     * Flushes current session progress to storage without ending the session.
-     */
-    fun flushSession() {
-        val session = synchronized(stateLock) {
-            if (!isTracking) null else currentSnapshot(clock())
-        }
-        session?.let { persistAsync(it) }
-    }
-
     private fun stopInternal(flushImmediately: Boolean): ReadingSession? {
         val now = clock()
         val resumeTime = lastResumeTime
