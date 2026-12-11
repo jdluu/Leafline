@@ -146,6 +146,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     companion object {
         private const val TAG = "ReaderActivity"
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
+        private const val STATE_TTS_RESUME = "reader.tts_resume"
+        private const val STATE_TTS_RATE = "reader.tts_rate"
         /** How long the loading screen waits for the first page before the reader shows. */
         private const val SLOW_FIRST_PAGE_MILLIS = 3_000L
 
@@ -259,6 +261,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     // WebView many seconds. The loading screen waits for the page a little, then the reader
     // shows with a spinner so its controls and contents work in the meantime.
     private var firstPageLoaded by mutableStateOf(false)
+
+    // Read aloud lives with this activity, so turning the phone or changing the theme ends it.
+    // Set when the activity was recreated mid-playback, to start it again once the page is in.
+    private var resumeTtsOnPageLoad = false
     private var pageLoadIsSlow by mutableStateOf(false)
 
     /** Every page's WebView reports a lost renderer; only the first report acts. */
@@ -342,6 +348,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
         lifecycle.addObserver(sessionRecorder)
         sessionRestored = sessionRecorder.restoreState(savedInstanceState)
+        resumeTtsOnPageLoad = savedInstanceState?.getBoolean(STATE_TTS_RESUME) == true
         idleTimer = ReaderIdleTimer(
             scope = lifecycleScope,
             onIdle = { lastActivityAt ->
@@ -603,6 +610,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     },
                     startFailedMessage = getString(R.string.reader_tts_start_failed)
                 )
+                savedInstanceState?.getFloat(STATE_TTS_RATE, 0f)?.takeIf { it > 0f }?.let(ttsController::setRate)
                 if (ttsFactory != null) {
                     val sessionMgr = TtsMediaSessionManager.create(
                         context = this@ReaderActivity,
@@ -705,6 +713,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     paginationListener = object : EpubNavigatorFragment.PaginationListener {
                         override fun onPageLoaded() {
                             firstPageLoaded = true
+                            if (resumeTtsOnPageLoad) {
+                                resumeTtsOnPageLoad = false
+                                ttsController.play()
+                            }
                         }
                     },
                     configuration = EpubNavigatorFragment.Configuration(
@@ -996,6 +1008,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         super.onSaveInstanceState(outState)
         if (this::sessionRecorder.isInitialized) {
             sessionRecorder.saveState(outState)
+        }
+        if (this::ttsController.isInitialized) {
+            outState.putBoolean(STATE_TTS_RESUME, ttsController.resumesAfterRecreation(isChangingConfigurations))
+            outState.putFloat(STATE_TTS_RATE, ttsController.rate.value)
         }
     }
 

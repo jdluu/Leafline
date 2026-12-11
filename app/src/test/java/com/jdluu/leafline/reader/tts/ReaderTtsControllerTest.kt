@@ -417,4 +417,17 @@ class ReaderTtsControllerTest {
         assertEquals(TtsSleepOption.MINUTES_10, harness10.controller.sleepState.value.option)
         assertEquals(600L, harness10.controller.sleepState.value.remainingSeconds)
     }
+
+    @Test
+    fun `only playback interrupted by a configuration change resumes after recreation`() {
+        val harness = Harness()
+        assertFalse(harness.controller.resumesAfterRecreation(changingConfigurations = true))
+
+        harness.controller.play()
+        assertTrue(harness.controller.resumesAfterRecreation(changingConfigurations = true))
+        assertFalse(harness.controller.resumesAfterRecreation(changingConfigurations = false))
+
+        harness.controller.pause()
+        assertFalse(harness.controller.resumesAfterRecreation(changingConfigurations = true))
+    }
 }
