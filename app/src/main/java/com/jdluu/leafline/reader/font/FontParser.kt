@@ -19,6 +19,23 @@ object FontParser {
     private const val PLATFORM_MAC = 1
     private const val PLATFORM_WINDOWS = 3
 
+    /**
+     * [name] as a family name that is safe to write into a page. Readium puts the name
+     * between double quotes in CSS it adds to every page without escaping it, and the name
+     * comes from inside the font file, so quotes, backslashes and angle brackets are dropped
+     * and control characters become spaces. Returns null when nothing is left.
+     */
+    fun plainFamilyName(name: String): String? = name
+        .filterNot { it == '"' || it == '\\' || it == '<' || it == '>' }
+        .replace(SPACE_OR_CONTROL, " ")
+        .trim()
+        .take(MAX_NAME_LENGTH)
+        .trim()
+        .takeIf { it.isNotEmpty() }
+
+    private val SPACE_OR_CONTROL = Regex("[\\s\\p{Cntrl}]+")
+    private const val MAX_NAME_LENGTH = 64
+
     /** Whether [file] starts like a TrueType or OpenType font. */
     fun isFont(file: File): Boolean {
         if (!file.isFile || file.length() < 12) return false
@@ -123,7 +140,7 @@ object FontParser {
                     }
                 }
 
-                return candidates.maxByOrNull { it.key }?.value
+                return candidates.maxByOrNull { it.key }?.value?.let(::plainFamilyName)
             }
         } catch (_: Exception) {
             return null

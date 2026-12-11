@@ -29,7 +29,9 @@ class FontStore(private val context: Context) {
         } ?: return emptyList()
 
         return files.mapNotNull { file ->
-            val name = metadata[file.name] ?: FontParser.extractFontName(file) ?: file.nameWithoutExtension
+            val name = metadata[file.name]?.let(FontParser::plainFamilyName)
+                ?: FontParser.extractFontName(file)
+                ?: file.nameWithoutExtension
             CustomFont(name = name, fileName = file.name, file = file)
         }.sortedBy { it.name.lowercase() }
     }
