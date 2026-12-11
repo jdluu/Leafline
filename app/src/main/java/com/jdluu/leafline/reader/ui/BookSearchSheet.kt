@@ -4,7 +4,9 @@ import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -98,7 +99,11 @@ internal fun BookSearchSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         // Saved so text typed but not yet searched survives a rotation or theme change.
-        var query by rememberSaveable { mutableStateOf(state.query.orEmpty()) }
+        // The cursor starts after the text, so typing refines the last search.
+        var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(state.query.orEmpty().let { TextFieldValue(it, TextRange(it.length)) })
+        }
+        val query = field.text
         var options by remember { mutableStateOf(state.options) }
         var lastSubmittedQuery by remember { mutableStateOf(state.query) }
         var lastSubmittedOptions by remember { mutableStateOf(state.options) }
@@ -125,8 +130,8 @@ internal fun BookSearchSheet(
             }
 
             LeaflineTextField(
-                value = query,
-                onValueChange = { query = it },
+                value = field,
+                onValueChange = { field = it },
                 placeholder = stringResource(R.string.book_search_find_in_this_book),
                 imeAction = ImeAction.Search,
                 keyboardActions = KeyboardActions(
@@ -144,7 +149,7 @@ internal fun BookSearchSheet(
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = {
-                            query = ""
+                            field = TextFieldValue("")
                             lastSubmittedQuery = null
                             onClearSearch()
                         }) {
@@ -162,10 +167,10 @@ internal fun BookSearchSheet(
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
             // Search options filter chips
-            Row(
+            // Wraps rather than scrolls: at large text sizes the last chip ran off the edge.
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(vertical = Spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
@@ -239,7 +244,7 @@ internal fun BookSearchSheet(
                 RecentSearches(
                     searches = recentSearches,
                     onSearch = { recentQuery ->
-                        query = recentQuery
+                        field = TextFieldValue(recentQuery, TextRange(recentQuery.length))
                         keyboardController?.hide()
                         val normalized = BookSearchQuery.normalize(recentQuery)
                         if (normalized != null) {
