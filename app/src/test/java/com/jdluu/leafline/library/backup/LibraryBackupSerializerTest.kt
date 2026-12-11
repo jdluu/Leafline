@@ -358,4 +358,28 @@ class LibraryBackupSerializerTest {
 
         assertEquals(BACKUP_FORMAT_VERSION, LibraryBackupSerializer.deserialize(current).version)
     }
+
+    @Test
+    fun `a file nested deeper than any backup is refused instead of overflowing the stack`() {
+        val nested = "{\"version\":1,\"books\":[],\"x\":" + "[".repeat(200_000) + "]".repeat(200_000) + "}"
+        try {
+            LibraryBackupSerializer.deserialize(nested)
+            fail("expected NotABackupException")
+        } catch (expected: NotABackupException) {
+        }
+    }
+
+    @Test
+    fun `a bookmark whose place is nested too deep is dropped and the rest restore`() {
+        val deep = org.json.JSONObject.quote("[".repeat(5_000) + "]".repeat(5_000))
+        val fine = org.json.JSONObject.quote("{\"href\":\"c1.xhtml\",\"type\":\"application/xhtml+xml\"}")
+        val json = """{"version":1,"books":[],"bookmarks":[
+            {"bookStableId":"b","locatorJson":$deep},
+            {"bookStableId":"b","locatorJson":$fine}]}"""
+
+        val bookmarks = LibraryBackupSerializer.deserialize(json).bookmarks
+
+        assertEquals(1, bookmarks.size)
+        assertTrue(bookmarks.single().locatorJson.contains("c1.xhtml"))
+    }
 }
