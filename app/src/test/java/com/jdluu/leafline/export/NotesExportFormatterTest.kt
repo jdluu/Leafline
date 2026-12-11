@@ -94,6 +94,17 @@ class NotesExportFormatterTest {
     }
 
     @Test
+    fun frontmatterEscapesBackslashesQuotesAndLineBreaks() {
+        val book = bookExportData.copy(
+            book = sampleBook.copy(title = "C:\\Users \"Q\"\\", authors = listOf("A\nB\u0001")),
+        )
+        val md = NotesExportFormatter.formatSingleBookMarkdown(book)
+
+        assertTrue(md, md.contains("title: \"C:\\\\Users \\\"Q\\\"\\\\\"\n"))
+        assertTrue(md, md.contains("  - \"A\\nB\\x01\"\n"))
+    }
+
+    @Test
     fun formatSingleBookMarkdownGeneratesValidFrontmatterAndQuotes() {
         val md = NotesExportFormatter.formatSingleBookMarkdown(bookExportData)
 
