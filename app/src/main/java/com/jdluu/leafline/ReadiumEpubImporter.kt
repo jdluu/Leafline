@@ -42,6 +42,9 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
 
     @OptIn(ExperimentalReadiumApi::class)
     override suspend fun importEpub(file: File, fileHash: String): LibraryBook? = withContext(Dispatchers.IO) {
+        // Readium walks these documents one call per level; nested deep enough, a book
+        // of a few kilobytes overflows the stack, so it is refused as unreadable first.
+        if (EpubXmlNesting.tooDeep(file)) return@withContext null
         try {
             val asset = assetRetriever.retrieve(file).getOrElse {
                 return@withContext null
@@ -85,6 +88,9 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
         } catch (e: DrmProtectedEpubException) {
             throw e
         } catch (_: Exception) {
+            null
+        } catch (_: StackOverflowError) {
+            // Nesting the check above missed: refuse the book rather than crash the app.
             null
         }
     }
