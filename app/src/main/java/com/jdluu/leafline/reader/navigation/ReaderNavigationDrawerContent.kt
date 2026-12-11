@@ -3,6 +3,7 @@ package com.jdluu.leafline.reader.navigation
 import com.jdluu.leafline.reader.ui.labelRes
 import com.jdluu.leafline.reader.ui.titleRes
 import com.jdluu.leafline.R
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -524,8 +525,10 @@ private fun HighlightTabContent(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        if (annotations.isNotEmpty()) {
+    // The search, filters and export scroll with the list: pinned, they took over half
+    // the drawer at large text sizes and left room for about one highlight.
+    val header: @Composable () -> Unit = {
+        Column {
             LeaflineTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -589,7 +592,9 @@ private fun HighlightTabContent(
                 Text(stringResource(R.string.reader_navigation_drawer_export_highlights))
             }
         }
+    }
 
+    Column(modifier = modifier.fillMaxSize()) {
         if (annotations.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -622,21 +627,22 @@ private fun HighlightTabContent(
                     )
                 }
             }
-        } else if (filteredAnnotations.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(Padding.screen),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_navigation_drawer_no_matching_highlights_found),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
+                item(key = "header") { header() }
+                if (filteredAnnotations.isEmpty()) {
+                    item(key = "no-matches") {
+                        Text(
+                            text = stringResource(R.string.reader_navigation_drawer_no_matching_highlights_found),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Padding.screen)
+                        )
+                    }
+                }
                 items(filteredAnnotations, key = { it.id }) { annotation ->
                     SwipeToDismissBox(
                         state = rememberSwipeToDismissBoxState(
@@ -685,43 +691,35 @@ private fun HighlightTabContent(
                         ) {
                             val excerpt = excerptFor(annotation)
                             val excerptShort = excerpt.take(30)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(
-                                    start = Padding.screen,
-                                    top = Padding.compact,
-                                    bottom = Padding.compact,
-                                    end = 4.dp
+                            val details: @Composable () -> Unit = {
+                                val context = MaterialTheme.colorScheme.onSurfaceVariant
+                                val styledExcerpt = remember(annotation.locatorJson, excerpt, context) {
+                                    highlightedExcerpt(annotation, excerpt, context)
+                                }
+                                Text(
+                                    text = styledExcerpt,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    val context = MaterialTheme.colorScheme.onSurfaceVariant
-                                    val styledExcerpt = remember(annotation.locatorJson, excerpt, context) {
-                                        highlightedExcerpt(annotation, excerpt, context)
-                                    }
-                                    Text(
-                                        text = styledExcerpt,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (!annotation.note.isNullOrBlank()) {
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(
-                                            text = stringResource(R.string.reader_navigation_drawer_note, annotation.note.toString()),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                if (!annotation.note.isNullOrBlank()) {
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        text = formatCreatedAt(annotation.createdAt),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = stringResource(R.string.reader_navigation_drawer_note, annotation.note.toString()),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = formatCreatedAt(annotation.createdAt),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            val actions: @Composable () -> Unit = {
                                 IconButton(
                                     onClick = {
                                         editDialogAnnotationId = annotation.id
@@ -752,6 +750,28 @@ private fun HighlightTabContent(
                                         Icons.Default.Delete,
                                         contentDescription = stringResource(R.string.reader_navigation_drawer_delete_highlight_2, excerptShort.toString())
                                     )
+                                }
+                            }
+                            val padding = Modifier.padding(
+                                start = Padding.screen,
+                                top = Padding.compact,
+                                bottom = Padding.compact,
+                                end = 4.dp
+                            )
+                            // At large text sizes three icons beside the excerpt left it a
+                            // few words a line, cut off before the highlight; put them below.
+                            if (LocalDensity.current.fontScale > STACKED_ACTIONS_FONT_SCALE) {
+                                Column(modifier = padding) {
+                                    details()
+                                    Row(
+                                        modifier = Modifier.align(Alignment.End),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) { actions() }
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = padding) {
+                                    Column(modifier = Modifier.weight(1f)) { details() }
+                                    actions()
                                 }
                             }
                         }
@@ -819,3 +839,5 @@ private fun highlightedExcerpt(annotation: Annotation, excerpt: String, contextC
         addStyle(SpanStyle(color = contextColor), range.last + 1, excerpt.length)
     }
 }
+
+private const val STACKED_ACTIONS_FONT_SCALE = 1.5f
