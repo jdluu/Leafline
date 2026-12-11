@@ -70,6 +70,10 @@ class EpubCoverLoader(
 
     private suspend fun openPublication(file: File): Publication? {
         val asset = assetRetriever.retrieve(file).getOrElse { return null }
-        return publicationOpener.open(asset, allowUserInteraction = false).getOrElse { null }
+        // A refused asset stays ours to close; only an opened publication takes it over.
+        return publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
+            asset.close()
+            null
+        }
     }
 }

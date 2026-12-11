@@ -518,6 +518,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             )
                         }
                     ).getOrElse {
+                        // A refused asset stays ours to close; only a publication takes it over.
+                        asset.close()
                         throw RuntimeException("Failed to open publication: $it")
                     }
                     // Imports refuse DRM books now, but older libraries can hold one. Stop here,
