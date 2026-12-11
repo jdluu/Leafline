@@ -81,30 +81,74 @@ class ChapterRepairContainerTest {
         assertEquals(html.length.toLong(), container[damaged]!!.length().getOrNull())
     }
 
-    @Test
-    fun aChapterTooLargeToRepairIsStreamedWithoutBeingReadWhole() = runTest {
-        val huge = Url("OEBPS/huge.xhtml")!!
-        val body = "<html><body><p>open".encodeToByteArray()
-        val hugeResource = object : Resource by StringResource("") {
-            override suspend fun length(): Try<Long, ReadError> = Try.success(MAX_REPAIR_BYTES + 1)
-            override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> {
-                checkNotNull(range) { "the whole chapter was read into memory" }
-                return Try.success(body.copyOfRange(range.first.toInt(), range.last.toInt() + 1))
-            }
+    /** A chapter that serves ranges but fails the test if anyone reads it whole. */
+    private class LargeChapter(private val bytes: ByteArray, private val reportedLength: Long = bytes.size.toLong()) :
+        Resource by StringResource("") {
+        var closed = false
+        override suspend fun length(): Try<Long, ReadError> = Try.success(reportedLength)
+        override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> {
+            checkNotNull(range) { "the whole chapter was read into memory" }
+            val start = range.first.coerceIn(0L, bytes.size.toLong()).toInt()
+            val end = (range.last + 1).coerceIn(start.toLong(), bytes.size.toLong()).toInt()
+            return Try.success(bytes.copyOfRange(start, end))
         }
-        val hugeContainer = ChapterRepairContainer(
+        override fun close() { closed = true }
+    }
+
+    private fun containerOf(chapter: Resource): Pair<ChapterRepairContainer, Url> {
+        val url = Url("OEBPS/large.xhtml")!!
+        return ChapterRepairContainer(
             object : Container<Resource> {
-                override val entries: Set<Url> = setOf(huge)
-                override fun get(url: Url): Resource? = hugeResource.takeIf { url.removeFragment() == huge }
+                override val entries: Set<Url> = setOf(url)
+                override fun get(url: Url): Resource? = chapter
                 override fun close() {}
             },
-            listOf(huge),
+            listOf(url),
             unreadableMessage = "gone"
-        )
+        ) to url
+    }
 
-        val start = hugeContainer[huge]!!.read(0L..5L).getOrNull()!!.decodeToString()
+    private fun largeChapter(paragraph: String): ByteArray = buildString {
+        append("<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>t</title></head><body>")
+        while (length <= MAX_REPAIR_BYTES) append(paragraph)
+        append("</body></html>")
+    }.encodeToByteArray()
 
-        assertEquals("<html>", start)
-        assertEquals(MAX_REPAIR_BYTES + 1, hugeContainer[huge]!!.length().getOrNull())
+    @Test
+    fun aWellFormedChapterTooLargeToRepairIsStreamedAsItIs() = runTest {
+        val chapter = LargeChapter(largeChapter("<p>The quick brown fox.</p>"))
+        val (large, url) = containerOf(chapter)
+
+        assertEquals("<html", large[url]!!.read(0L..4L).getOrNull()!!.decodeToString())
+        assertEquals(chapter.length().getOrNull(), large[url]!!.length().getOrNull())
+        assertTrue("checking it must not close it", !chapter.closed)
+    }
+
+    @Test
+    fun aMalformedChapterTooLargeToRepairReadsAsUnreadable() = runTest {
+        val (large, url) = containerOf(LargeChapter(largeChapter("<p>The quick brown fox.")))
+
+        assertTrue(large[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
+    }
+
+    @Test
+    fun aLargeChapterThatDeclaresEntitiesReadsAsUnreadable() = runTest {
+        val declared = largeChapter("<p>fox</p>").decodeToString()
+            .replaceFirst("<html", "<?xml version=\"1.0\"?><!DOCTYPE html [<!ENTITY a \"b\">]><html")
+        val (large, url) = containerOf(LargeChapter(declared.encodeToByteArray()))
+
+        assertTrue(large[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
+    }
+
+    @Test
+    fun aChapterPastWhatReadiumCanHoldReadsAsUnreadableWithoutBeingRead() = runTest {
+        val chapter = object : Resource by StringResource("") {
+            override suspend fun length(): Try<Long, ReadError> = Try.success(MAX_CHAPTER_BYTES + 1)
+            override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> =
+                error("a chapter this large is not read at all")
+        }
+        val (large, url) = containerOf(chapter)
+
+        assertTrue(large[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
     }
 }
