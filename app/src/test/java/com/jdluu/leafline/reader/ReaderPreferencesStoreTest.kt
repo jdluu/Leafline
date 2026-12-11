@@ -49,7 +49,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(PageTurnAnimation.SLIDE, loaded.pageTurnAnimation)
         assertNull(loaded.brightness)
         assertEquals(true, loaded.previewFootnotes)
-        assertEquals(true, loaded.keepScreenOn)
+        assertEquals(false, loaded.keepScreenOn)
         assertEquals(ReaderOrientation.AUTO, loaded.orientation)
         assertEquals(true, loaded.showMinimalHud)
         assertEquals(MinimalHudMode.CHAPTER_AND_PERCENT, loaded.minimalHudMode)
@@ -84,7 +84,7 @@ class ReaderPreferencesStoreTest {
                 pageTurnAnimation = PageTurnAnimation.NONE,
                 brightness = 0.42f,
                 previewFootnotes = false,
-                keepScreenOn = false,
+                keepScreenOn = true,
                 orientation = ReaderOrientation.PORTRAIT,
                 showMinimalHud = false,
                 minimalHudMode = MinimalHudMode.TIME_REMAINING,
@@ -112,7 +112,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(PageTurnAnimation.NONE, loaded.pageTurnAnimation)
         assertEquals(0.42f, loaded.brightness!!)
         assertEquals(false, loaded.previewFootnotes)
-        assertEquals(false, loaded.keepScreenOn)
+        assertEquals(true, loaded.keepScreenOn)
         assertEquals(ReaderOrientation.PORTRAIT, loaded.orientation)
         assertEquals(false, loaded.showMinimalHud)
         assertEquals(MinimalHudMode.TIME_REMAINING, loaded.minimalHudMode)

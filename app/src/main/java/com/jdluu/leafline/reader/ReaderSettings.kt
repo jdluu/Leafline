@@ -233,9 +233,10 @@ data class ReaderSettings(
      */
     val previewFootnotes: Boolean = true,
     /**
-     * When true, keeps the display awake while the reader activity is in foreground.
+     * When true, keeps the display awake while the reader activity is in foreground, until
+     * ten minutes pass without a touch. Off by default so the device's own timeout applies.
      */
-    val keepScreenOn: Boolean = true,
+    val keepScreenOn: Boolean = false,
     /**
      * Screen orientation policy inside the reading view.
      */

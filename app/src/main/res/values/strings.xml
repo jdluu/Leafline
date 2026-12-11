@@ -450,7 +450,7 @@
     <string name="reader_settings_page_turn_animation">Page turn animation</string>
     <string name="reader_settings_portrait">Portrait</string>
     <string name="reader_settings_presets">Presets</string>
-    <string name="reader_settings_prevent_screen_from_timing_out_while">Prevent screen from timing out while reading</string>
+    <string name="reader_settings_prevent_screen_from_timing_out_while">Stay awake while you read, instead of following the device screen timeout</string>
     <string name="reader_settings_preview_footnotes_notes">Preview footnotes &amp; notes</string>
     <string name="reader_settings_right_zone">Right zone</string>
     <string name="reader_settings_screen_orientation">Screen orientation</string>

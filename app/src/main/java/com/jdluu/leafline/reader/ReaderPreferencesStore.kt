@@ -45,7 +45,7 @@ class ReaderPreferencesStore(
             },
             brightness = restoreBrightness(),
             previewFootnotes = preferences.getBoolean(KEY_PREVIEW_FOOTNOTES, true),
-            keepScreenOn = preferences.getBoolean(KEY_KEEP_SCREEN_ON, true),
+            keepScreenOn = preferences.getBoolean(KEY_KEEP_SCREEN_ON, false),
             orientation = enumFromName(KEY_ORIENTATION, ReaderOrientation.AUTO),
             showMinimalHud = preferences.getBoolean(KEY_SHOW_MINIMAL_HUD, true),
             minimalHudMode = enumFromName(KEY_MINIMAL_HUD_MODE, MinimalHudMode.CHAPTER_AND_PERCENT),
