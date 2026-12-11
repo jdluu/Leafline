@@ -80,4 +80,31 @@ class ChapterRepairContainerTest {
         assertTrue(html, html.contains("<p>Damaged &lt;here&gt; &amp; gone</p>"))
         assertEquals(html.length.toLong(), container[damaged]!!.length().getOrNull())
     }
+
+    @Test
+    fun aChapterTooLargeToRepairIsStreamedWithoutBeingReadWhole() = runTest {
+        val huge = Url("OEBPS/huge.xhtml")!!
+        val body = "<html><body><p>open".encodeToByteArray()
+        val hugeResource = object : Resource by StringResource("") {
+            override suspend fun length(): Try<Long, ReadError> = Try.success(MAX_REPAIR_BYTES + 1)
+            override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> {
+                checkNotNull(range) { "the whole chapter was read into memory" }
+                return Try.success(body.copyOfRange(range.first.toInt(), range.last.toInt() + 1))
+            }
+        }
+        val hugeContainer = ChapterRepairContainer(
+            object : Container<Resource> {
+                override val entries: Set<Url> = setOf(huge)
+                override fun get(url: Url): Resource? = hugeResource.takeIf { url.removeFragment() == huge }
+                override fun close() {}
+            },
+            listOf(huge),
+            unreadableMessage = "gone"
+        )
+
+        val start = hugeContainer[huge]!!.read(0L..5L).getOrNull()!!.decodeToString()
+
+        assertEquals("<html>", start)
+        assertEquals(MAX_REPAIR_BYTES + 1, hugeContainer[huge]!!.length().getOrNull())
+    }
 }
