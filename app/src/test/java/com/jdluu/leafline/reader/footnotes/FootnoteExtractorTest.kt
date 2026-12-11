@@ -3,6 +3,7 @@ package com.jdluu.leafline.reader.footnotes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FootnoteExtractorTest {
@@ -93,5 +94,26 @@ class FootnoteExtractorTest {
         assertNull(FootnoteExtractor.extractFootnote(html, "nonexistent"))
         assertNull(FootnoteExtractor.extractFootnote(html, ""))
         assertNull(FootnoteExtractor.extractFootnote("", "fn1"))
+    }
+
+    @Test(timeout = 5_000)
+    fun `a chapter of unclosed paragraphs is searched once, not once per paragraph`() {
+        val html = "<a id=\"fn1\"></a>" + "<p>word ".repeat(200_000)
+
+        assertNull(FootnoteExtractor.extractFootnote(html, "fn1"))
+    }
+
+    @Test(timeout = 5_000)
+    fun `unclosed backlinks do not stall the note`() {
+        val html = "<p id=\"fn1\">Note text " + "<a href=\"#fnref1\">x ".repeat(20_000) + "</p>"
+
+        assertTrue(FootnoteExtractor.extractFootnote(html, "fn1")!!.text.startsWith("Note text"))
+    }
+
+    @Test
+    fun `an empty anchor takes the next block that closes`() {
+        val html = """<a id="fn2"></a><div>open <p>The note.</p>"""
+
+        assertEquals("The note.", FootnoteExtractor.extractFootnote(html, "fn2")!!.text)
     }
 }

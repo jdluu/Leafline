@@ -1,5 +1,6 @@
 package com.jdluu.leafline.reader.session
 
+import com.jdluu.leafline.XmlEntityGuard
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.readium.r2.shared.util.Try
@@ -112,6 +113,9 @@ internal object ChapterMarkup {
      */
     fun repair(bytes: ByteArray): ByteArray {
         val repaired = ensureHead(strayCharacters(bytes))
+        // Declared entities can nest into a "billion laughs": the XML parser spends seconds on
+        // one before refusing it, or older ones never refuse it. Rebuilt as HTML they are inert.
+        if (XmlEntityGuard.declaresEntities(repaired)) return reserialize(repaired) ?: repaired
         return if (isWellFormed(repaired)) repaired else reserialize(repaired) ?: repaired
     }
 
