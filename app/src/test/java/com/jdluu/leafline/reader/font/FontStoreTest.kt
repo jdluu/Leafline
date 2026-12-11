@@ -86,4 +86,23 @@ class FontStoreTest {
         assertTrue(fontStore.getCustomFonts().isEmpty())
         assertTrue(File(context.filesDir, "fonts").listFiles { f -> f.name.endsWith(".ttf") }.isNullOrEmpty())
     }
+
+    @Test
+    fun `importFont keeps nothing when the copy fails partway`() {
+        val uri = Uri.parse("content://com.example.fonts/broken.ttf")
+        val failing = object : java.io.InputStream() {
+            private var served = 0
+            override fun read(): Int {
+                if (served >= 4096) throw java.io.IOException("provider went away")
+                served++
+                return 0
+            }
+        }
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStream(uri, failing)
+
+        val result = fontStore.importFont(uri, "broken.ttf")
+
+        assertTrue(result.isFailure)
+        assertTrue(fontStore.getCustomFonts().isEmpty())
+    }
 }

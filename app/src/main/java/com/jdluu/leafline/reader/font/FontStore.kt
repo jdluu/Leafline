@@ -62,11 +62,17 @@ class FontStore(private val context: Context) {
             counter++
         }
 
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(targetFile).use { output ->
-                input.copyTo(output)
-            }
-        } ?: throw IllegalStateException("Could not open input stream from URI: $uri")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: throw IllegalStateException("Could not open input stream from URI: $uri")
+        } catch (e: Exception) {
+            // A copy cut short still ends in .ttf, so it would be listed as a font.
+            targetFile.delete()
+            throw e
+        }
         // The picker also offers other documents; an EPUB or a zip renamed .ttf is no font.
         if (!FontParser.isFont(targetFile)) {
             targetFile.delete()
