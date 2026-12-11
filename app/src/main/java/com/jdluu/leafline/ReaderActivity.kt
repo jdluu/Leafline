@@ -476,7 +476,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 ),
                                 htmlReadingOrder = manifest.readingOrder
                                     .filter { it.mediaType?.isHtml == true }
-                                    .map { it.url() }
+                                    .map { it.url() },
+                                unreadableMessage = missingChapterMessage
                             )
                         }
                     ).getOrElse {

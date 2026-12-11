@@ -3,10 +3,13 @@ package com.jdluu.leafline.reader.session
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.data.Container
+import org.readium.r2.shared.util.data.ReadError
 import org.readium.r2.shared.util.resource.Resource
 import org.readium.r2.shared.util.resource.StringResource
 import org.robolectric.RobolectricTestRunner
@@ -18,12 +21,20 @@ class ChapterRepairContainerTest {
     private val headless = Url("OEBPS/c2.xhtml")!!
     private val image = Url("OEBPS/cover.svg")!!
     private val entities = Url("OEBPS/c3.xhtml")!!
+    private val damaged = Url("OEBPS/c4.xhtml")!!
+
+    /** Reads like a zip entry whose compressed data is corrupt. */
+    private val damagedResource = object : Resource by StringResource("") {
+        override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> =
+            Try.failure(ReadError.Decoding("invalid bit length repeat"))
+    }
 
     private val resources = mapOf(
         withHead to StringResource("<html><head><title>t</title></head><body>One</body></html>"),
         headless to StringResource("<html><body>Two</body></html>"),
         image to StringResource("<svg><body/></svg>"),
-        entities to StringResource("<html><head/><body>A&nbsp;B</body></html>")
+        entities to StringResource("<html><head/><body>A&nbsp;B</body></html>"),
+        damaged to damagedResource
     )
 
     private val inner = object : Container<Resource> {
@@ -32,7 +43,11 @@ class ChapterRepairContainerTest {
         override fun close() {}
     }
 
-    private val container = ChapterRepairContainer(inner, listOf(withHead, headless, entities))
+    private val container = ChapterRepairContainer(
+        inner,
+        listOf(withHead, headless, entities, damaged),
+        unreadableMessage = "Damaged <here> & gone"
+    )
 
     private suspend fun text(url: Url) = container[url]!!.read().getOrNull()!!.decodeToString()
 
@@ -57,5 +72,12 @@ class ChapterRepairContainerTest {
     fun aChapterWithEntitiesReadsThemAsNumbers() = runTest {
         assertEquals("<html><head/><body>A&#160;B</body></html>", text(entities))
         assertEquals("&#160;", container[entities]!!.read(20L..25L).getOrNull()!!.decodeToString())
+    }
+
+    @Test
+    fun aChapterThatCannotBeReadShowsTheNoticeInstead() = runTest {
+        val html = text(damaged)
+        assertTrue(html, html.contains("<p>Damaged &lt;here&gt; &amp; gone</p>"))
+        assertEquals(html.length.toLong(), container[damaged]!!.length().getOrNull())
     }
 }

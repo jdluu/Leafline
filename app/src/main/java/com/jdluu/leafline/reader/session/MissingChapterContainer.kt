@@ -19,13 +19,16 @@ internal class MissingChapterContainer(
 
     private val readingOrder: Set<Url> = readingOrder.map { it.removeFragment() }.toSet()
 
-    private val page = """<?xml version="1.0" encoding="utf-8"?>
-        |<html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head>
-        |<body><p>${escape(message)}</p></body></html>""".trimMargin()
+    private val page = chapterNoticePage(message)
 
     override fun get(url: Url): Resource? =
         inner[url] ?: if (url.removeFragment() in readingOrder) StringResource(page) else null
+}
 
-    private fun escape(text: String): String =
-        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+/** A chapter-sized page holding only [message], for a chapter the reader cannot show. */
+internal fun chapterNoticePage(message: String): String {
+    val text = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return """<?xml version="1.0" encoding="utf-8"?>
+        |<html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head>
+        |<body><p>$text</p></body></html>""".trimMargin()
 }

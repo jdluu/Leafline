@@ -21,20 +21,26 @@ import org.readium.r2.shared.util.resource.Resource
  *    a bare `&`, or a `<` that starts no tag: the XML parser stops at the first one,
  *    and nothing after it is shown.
  *
+ * A chapter that cannot be read at all, such as one whose compressed data is damaged,
+ * shows [unreadableMessage] instead of the WebView's "Webpage not available".
+ *
  * Only the HTML chapters in [htmlReadingOrder] are touched; every other lookup goes to
  * [inner] unchanged.
  */
 internal class ChapterRepairContainer(
     private val inner: Container<Resource>,
-    htmlReadingOrder: Collection<Url>
+    htmlReadingOrder: Collection<Url>,
+    unreadableMessage: String
 ) : Container<Resource> by inner {
+
+    private val unreadablePage = chapterNoticePage(unreadableMessage).encodeToByteArray()
 
     private val chapters: Set<Url> = htmlReadingOrder.map { it.removeFragment() }.toSet()
 
     override fun get(url: Url): Resource? {
         val resource = inner[url] ?: return null
         if (url.removeFragment() !in chapters) return resource
-        return RepairingResource(resource)
+        return RepairingResource(resource, unreadablePage)
     }
 }
 
@@ -43,14 +49,17 @@ internal class ChapterRepairContainer(
  * always, the copy is dropped and reads go to the original resource; only a repaired
  * chapter is kept in memory.
  */
-private class RepairingResource(private val inner: Resource) : Resource by inner {
+private class RepairingResource(
+    private val inner: Resource,
+    private val unreadablePage: ByteArray
+) : Resource by inner {
 
     private val lock = Mutex()
     private var chosen: Readable? = null
 
     private suspend fun target(): Readable = lock.withLock {
         chosen ?: run {
-            val original = inner.read().getOrElse { return@run inner }
+            val original = inner.read().getOrElse { return@run BytesReadable(unreadablePage) }
             val repaired = ChapterMarkup.repair(original)
             if (repaired === original) inner else BytesReadable(repaired)
         }.also { chosen = it }
