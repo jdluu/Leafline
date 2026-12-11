@@ -308,6 +308,9 @@
     <string name="opds_read_book">Read book</string>
     <string name="opds_remove_credentials">Remove credentials</string>
     <string name="opds_remove_saved_credentials">Remove saved credentials?</string>
+    <string name="opds_delete_catalog_title">Delete catalog?</string>
+    <string name="opds_delete_catalog_body">%1$s and any account saved for it are removed from Leafline. Books you downloaded from it stay in your library.</string>
+    <string name="opds_delete_catalog">Delete</string>
     <string name="opds_retry">Retry</string>
     <string name="opds_search_failed">Search didn\'t work</string>
     <string name="opds_back_to_browsing">Back to browsing</string>

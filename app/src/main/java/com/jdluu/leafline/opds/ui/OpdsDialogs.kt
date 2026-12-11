@@ -424,5 +424,28 @@ internal fun OpdsRemoveCredentialsDialog(
     )
 }
 
+@Composable
+internal fun OpdsDeleteCatalogDialog(
+    source: OpdsFeedSource,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.opds_delete_catalog_title)) },
+        text = { Text(stringResource(R.string.opds_delete_catalog_body, source.title.toString())) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.opds_delete_catalog), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.opds_keep))
+            }
+        }
+    )
+}
+
 /** Above this system font scale the sign-in choice stacks instead of sitting in one row. */
 private const val STACKED_AUTH_CHOICE_FONT_SCALE = 1.5f

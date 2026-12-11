@@ -111,6 +111,10 @@ fun OpdsScreen(
     var editFeedId by rememberSaveable { mutableStateOf<String?>(null) }
     val editFeed = feedSources.firstOrNull { it.id == editFeedId }
     val removeCredentialsFor = feedSources.firstOrNull { it.id == removeCredentialsForId }
+    // Non-null while the confirmation for deleting a catalog is open: Delete sits beside
+    // Edit, and a catalog can hold a saved account that is gone with it.
+    var deleteFeedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val deleteFeed = feedSources.firstOrNull { it.id == deleteFeedId }
 
     // Intercept hardware back button to navigate backwards in catalog hierarchy
     BackHandler(enabled = breadcrumbs.size > 1) {
@@ -137,7 +141,7 @@ fun OpdsScreen(
                     showAddFeedDialog = true
                 },
                 onRefreshClick = { viewModel.refresh() },
-                onDeleteSource = { sourceId -> viewModel.deleteCustomFeed(sourceId) },
+                onDeleteSource = { sourceId -> deleteFeedId = sourceId },
                 onEditSource = { source -> editFeedId = source.id },
                 onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
@@ -335,6 +339,17 @@ fun OpdsScreen(
                 removeCredentialsForId = null
             },
             onDismiss = { removeCredentialsForId = null }
+        )
+    }
+
+    deleteFeed?.let { source ->
+        OpdsDeleteCatalogDialog(
+            source = source,
+            onConfirm = {
+                viewModel.deleteCustomFeed(source.id)
+                deleteFeedId = null
+            },
+            onDismiss = { deleteFeedId = null }
         )
     }
 }
