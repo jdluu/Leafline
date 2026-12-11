@@ -66,8 +66,22 @@ class FontStore(private val context: Context) {
 
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
+                // The picker offers any document, so a video or an archive is turned away by
+                // its first bytes instead of being copied whole, and nothing past any real
+                // font's size is copied at all.
+                val header = readUpTo(input, 4)
+                if (!FontParser.startsLikeFont(header)) throw IllegalArgumentException("Not a TrueType or OpenType font")
                 FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output)
+                    output.write(header)
+                    val buffer = ByteArray(64 * 1024)
+                    var total = header.size.toLong()
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        if (total > MAX_FONT_BYTES) throw IllegalArgumentException("Larger than any font")
+                        output.write(buffer, 0, read)
+                    }
                 }
             } ?: throw IllegalStateException("Could not open input stream from URI: $uri")
         } catch (e: Exception) {
@@ -126,5 +140,21 @@ class FontStore(private val context: Context) {
         } catch (_: Exception) {
             // Ignore write failures
         }
+    }
+
+    private fun readUpTo(input: java.io.InputStream, count: Int): ByteArray {
+        val bytes = ByteArray(count)
+        var filled = 0
+        while (filled < count) {
+            val read = input.read(bytes, filled, count - filled)
+            if (read < 0) break
+            filled += read
+        }
+        return bytes.copyOf(filled)
+    }
+
+    companion object {
+        /** CJK families, the largest fonts, are a few tens of megabytes. */
+        const val MAX_FONT_BYTES = 64L * 1024 * 1024
     }
 }
