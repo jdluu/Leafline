@@ -172,4 +172,13 @@ class KoreaderSyncClientTest {
         assertNull(progress.progress)
         assertNull(progress.timestamp)
     }
+
+    @Test
+    fun `a percentage that is not a finite number reads as none`() {
+        for (value in listOf("\"NaN\"", "\"Infinity\"", "\"-Infinity\"")) {
+            val progress = KoreaderSyncClient().parseRemoteProgress("""{"percentage": $value, "progress": "x"}""")
+
+            assertNull(progress.percentage)
+        }
+    }
 }
