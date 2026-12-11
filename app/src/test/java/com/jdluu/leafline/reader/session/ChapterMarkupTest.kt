@@ -262,4 +262,28 @@ class ChapterMarkupTest {
         assertTrue(out, out.contains("<linearGradient id=\"g\"></linearGradient>"))
         assertTrue(ChapterMarkup.isWellFormed(out.toByteArray()))
     }
+
+    @Test
+    fun `a chapter that declares entities is rebuilt without them`() {
+        val entities = StringBuilder("<!ENTITY a0 \"lol\">")
+        for (i in 1..9) entities.append("<!ENTITY a$i \"" + "&a${i - 1};".repeat(10) + "\">")
+        val chapter = """<?xml version="1.0"?><!DOCTYPE html [$entities]>""" +
+            """<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>&a9;</p></body></html>"""
+
+        val repaired = ChapterMarkup.repair(chapter.encodeToByteArray()).decodeToString()
+
+        assertTrue(repaired, "<!ENTITY" !in repaired)
+        assertTrue(repaired, "lol" !in repaired)
+        assertTrue(repaired, ChapterMarkup.isWellFormed(repaired.encodeToByteArray()))
+    }
+
+    @Test
+    fun `a declared nbsp still reads as a space that does not break`() {
+        val chapter = """<?xml version="1.0"?><!DOCTYPE html [<!ENTITY nbsp "&#160;">]>""" +
+            """<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>a&nbsp;b</p></body></html>"""
+
+        val repaired = ChapterMarkup.repair(chapter.encodeToByteArray()).decodeToString()
+
+        assertTrue(repaired, "a\u00A0b" in repaired || "a&#160;b" in repaired || "a&#xa0;b" in repaired.lowercase())
+    }
 }
