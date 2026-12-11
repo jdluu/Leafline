@@ -85,6 +85,9 @@ private class RepairingResource(
             } catch (_: OutOfMemoryError) {
                 original
             }
+            // Nested a few thousand deep, a chapter crashes the page renderer every time it
+            // opens, and the reader gives up on the whole book; only this chapter is lost now.
+            if (ChapterMarkup.nestsTooDeep(repaired)) return@run BytesReadable(unreadablePage)
             if (repaired === original) inner else BytesReadable(repaired)
         }.also { chosen = it }
     }
@@ -99,6 +102,12 @@ internal const val MAX_REPAIR_BYTES = 4L * 1024 * 1024
 
 /** Readium reads a chapter whole to add its styles; a 32 MB one ran a 256 MB heap out of memory. */
 internal const val MAX_CHAPTER_BYTES = 16L * 1024 * 1024
+
+/**
+ * Elements a chapter may nest. The emulator's page renderer crashed at 4,500 and held at
+ * 3,000; real chapters nest a few dozen, so this is well clear of both.
+ */
+internal const val MAX_CHAPTER_DEPTH = 1024
 
 private class BytesReadable(private val bytes: ByteArray) : Readable {
     override suspend fun length(): Try<Long, ReadError> = Try.success(bytes.size.toLong())
@@ -154,10 +163,29 @@ internal object ChapterMarkup {
      */
     fun isWellFormed(bytes: ByteArray): Boolean = isWellFormed(java.io.ByteArrayInputStream(bytes))
 
-    private fun isWellFormed(input: java.io.InputStream): Boolean = try {
+    /**
+     * Whether [bytes] nests more than [MAX_CHAPTER_DEPTH] elements. The tag scan can only
+     * overcount, as an HTML `<br>` left open counts as a level, so the parser confirms the
+     * few it flags; one the parser refuses outright is taken at the scan's word.
+     */
+    fun nestsTooDeep(bytes: ByteArray): Boolean =
+        XmlEntityGuard.nestsTooDeep(bytes, MAX_CHAPTER_DEPTH) &&
+            !isWellFormed(java.io.ByteArrayInputStream(bytes), MAX_CHAPTER_DEPTH)
+
+    /** False when [input] is not well-formed or nests more than [maxDepth] elements. */
+    private fun isWellFormed(input: java.io.InputStream, maxDepth: Int = Int.MAX_VALUE): Boolean = try {
         val factory = javax.xml.parsers.SAXParserFactory.newInstance().apply { isNamespaceAware = true }
         val reader = factory.newSAXParser().xmlReader
         reader.setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
+        reader.contentHandler = object : org.xml.sax.helpers.DefaultHandler() {
+            private var depth = 0
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: org.xml.sax.Attributes?) {
+                if (++depth > maxDepth) throw org.xml.sax.SAXException("nested too deep")
+            }
+            override fun endElement(uri: String?, localName: String?, qName: String?) {
+                depth--
+            }
+        }
         reader.parse(org.xml.sax.InputSource(input))
         true
     } catch (_: org.xml.sax.SAXException) {
@@ -167,8 +195,9 @@ internal object ChapterMarkup {
     }
 
     /**
-     * Whether [resource] is well-formed, read in pieces so a chapter too large to hold is
-     * checked all the same. One that declares entities is not, as [repair] would drop them.
+     * Whether [resource] is well-formed and no deeper than [MAX_CHAPTER_DEPTH], read in pieces
+     * so a chapter too large to hold is checked all the same. One that declares entities is
+     * not, as [repair] would drop them.
      */
     suspend fun streamsWellFormed(resource: Readable): Boolean {
         val start = resource.read(0L until ENTITY_SCAN_BYTES).getOrNull() ?: return false
@@ -177,7 +206,7 @@ internal object ChapterMarkup {
         val unclosable = object : Readable by resource {
             override fun close() {}
         }
-        return java.io.BufferedInputStream(unclosable.asInputStream(), 64 * 1024).use { isWellFormed(it) }
+        return java.io.BufferedInputStream(unclosable.asInputStream(), 64 * 1024).use { isWellFormed(it, MAX_CHAPTER_DEPTH) }
     }
 
     /** A doctype comes before any markup, so its entities are declared well within this. */

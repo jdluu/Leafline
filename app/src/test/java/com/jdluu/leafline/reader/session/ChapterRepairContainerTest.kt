@@ -151,4 +151,34 @@ class ChapterRepairContainerTest {
 
         assertTrue(large[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
     }
+
+    private fun nested(levels: Int, inner: String = "<p>Innermost.</p>") =
+        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>t</title></head><body>" +
+            "<div>".repeat(levels) + inner + "</div>".repeat(levels) + "</body></html>"
+
+    @Test
+    fun aChapterNestedPastTheLimitReadsAsUnreadable() = runTest {
+        // 10,000 levels crashed the emulator's page renderer on every open.
+        val (deep, url) = containerOf(StringResource(nested(10_000)))
+        assertTrue(deep[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
+
+        val (fine, fineUrl) = containerOf(StringResource(nested(MAX_CHAPTER_DEPTH - 10)))
+        assertTrue(fine[fineUrl]!!.read().getOrNull()!!.decodeToString().contains("Innermost."))
+    }
+
+    @Test
+    fun aMalformedChapterIsRepairedNotRefusedForItsOpenTags() = runTest {
+        // Each <br> left open counts as a level to a tag scan; the repair closes them.
+        val brs = "<html><head><title>t</title></head><body><p>" + "line<br>".repeat(2_000) + "</p></body></html>"
+        val (container, url) = containerOf(StringResource(brs))
+        val html = container[url]!!.read().getOrNull()!!.decodeToString()
+        assertTrue(html.take(200), !html.contains("gone") && html.contains("line<br/>line"))
+    }
+
+    @Test
+    fun aLargeChapterNestedPastTheLimitReadsAsUnreadable() = runTest {
+        val deep = nested(MAX_CHAPTER_DEPTH + 1, inner = String(largeChapter("<p>fox</p>")).substringAfter("<body>").substringBefore("</body>"))
+        val (large, url) = containerOf(LargeChapter(deep.encodeToByteArray()))
+        assertTrue(large[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
+    }
 }
