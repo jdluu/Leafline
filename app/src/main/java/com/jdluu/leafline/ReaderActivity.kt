@@ -51,6 +51,7 @@ import com.jdluu.leafline.reader.ReaderViewModelFactory
 import com.jdluu.leafline.reader.StyleMode
 import com.jdluu.leafline.reader.annotations.AnnotationManager
 import com.jdluu.leafline.reader.bookmarks.BookmarkManager
+import com.jdluu.leafline.reader.font.CustomFontContainer
 import com.jdluu.leafline.reader.font.CustomFontInjector
 import com.jdluu.leafline.reader.font.FontStore
 import com.jdluu.leafline.reader.footnotes.FootnoteDetector
@@ -468,16 +469,19 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         asset,
                         allowUserInteraction = true,
                         onCreatePublication = {
-                            container = ChapterRepairContainer(
-                                inner = MissingChapterContainer(
-                                    inner = container,
-                                    readingOrder = manifest.readingOrder.map { it.url() },
-                                    message = missingChapterMessage
+                            container = CustomFontContainer(
+                                inner = ChapterRepairContainer(
+                                    inner = MissingChapterContainer(
+                                        inner = container,
+                                        readingOrder = manifest.readingOrder.map { it.url() },
+                                        message = missingChapterMessage
+                                    ),
+                                    htmlReadingOrder = manifest.readingOrder
+                                        .filter { it.mediaType?.isHtml == true }
+                                        .map { it.url() },
+                                    unreadableMessage = missingChapterMessage
                                 ),
-                                htmlReadingOrder = manifest.readingOrder
-                                    .filter { it.mediaType?.isHtml == true }
-                                    .map { it.url() },
-                                unreadableMessage = missingChapterMessage
+                                fontsDir = fontStore.fontsDir
                             )
                         }
                     ).getOrElse {
@@ -679,8 +683,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     configuration = EpubNavigatorFragment.Configuration(
                         selectionActionModeCallback = textSelectionManager.selectionActionMode()
                     ).apply {
+                        // Readium adds these to every page it serves. A family needs a face,
+                        // or Readium refuses the whole configuration and no book opens.
                         for (font in fontDeclarations) {
-                            addFontFamilyDeclaration(FontFamily(font.name)) {}
+                            addFontFamilyDeclaration(FontFamily(font.name)) {
+                                addFontFace { addSource(CustomFontInjector.servedUrl(font)) }
+                            }
                         }
                     }
                 )
