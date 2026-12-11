@@ -182,6 +182,8 @@ dependencies {
     // Compile-only: Readium brings media3 at runtime; this only exposes its types to our code.
     compileOnly(libs.media3.common)
     implementation(libs.readium.opds)
+    // Already in the APK through Readium; declared to repair chapters the XML parser refuses.
+    implementation(libs.jsoup)
 
     implementation(libs.coroutines.android)
     implementation(libs.work.runtime.ktx)
