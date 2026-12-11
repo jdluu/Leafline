@@ -66,9 +66,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.reader.ui.HighlightTintPickerSheet
 import com.jdluu.leafline.reader.ui.TocItem
 import com.jdluu.leafline.reader.ui.annotationExcerpt
+import com.jdluu.leafline.reader.ui.annotationExcerptParts
 import com.jdluu.leafline.reader.ui.formatCreatedAt
 import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.Bookmark
@@ -683,8 +688,12 @@ private fun HighlightTabContent(
                                 )
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
+                                    val context = MaterialTheme.colorScheme.onSurfaceVariant
+                                    val styledExcerpt = remember(annotation.locatorJson, excerpt, context) {
+                                        highlightedExcerpt(annotation, excerpt, context)
+                                    }
                                     Text(
-                                        text = excerpt,
+                                        text = styledExcerpt,
                                         style = MaterialTheme.typography.bodyLarge,
                                         maxLines = 3,
                                         overflow = TextOverflow.Ellipsis
@@ -786,5 +795,20 @@ private fun HighlightTabContent(
                 colorPickerAnnotationId = null
             }
         )
+    }
+}
+
+/**
+ * The excerpt with the highlighted words stressed and their quoted context softened, so
+ * a one-word highlight reads as that word rather than as the sentence around it.
+ */
+private fun highlightedExcerpt(annotation: Annotation, excerpt: String, contextColor: Color): AnnotatedString {
+    val parts = annotationExcerptParts(annotation)
+    val range = parts.highlight?.takeIf { parts.text == excerpt } ?: return AnnotatedString(excerpt)
+    return buildAnnotatedString {
+        append(excerpt)
+        addStyle(SpanStyle(color = contextColor), 0, range.first)
+        addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
+        addStyle(SpanStyle(color = contextColor), range.last + 1, excerpt.length)
     }
 }
