@@ -11,13 +11,15 @@ import java.util.regex.Pattern
  */
 object FootnoteExtractor {
 
-    private val BLOCK_TAG_PATTERN = Pattern.compile(
-        """<(p|div|li|aside|dd|section)\b[^>]*>(.*?)</\1>""",
-        Pattern.DOTALL or Pattern.CASE_INSENSITIVE
+    private val BLOCK_OPEN_PATTERN = Pattern.compile(
+        """<(p|div|li|aside|dd|section)\b[^>]*>""",
+        Pattern.CASE_INSENSITIVE
     )
 
+    // Lazy matches are bounded: unbounded, every unclosed tag rescans the rest of the
+    // chapter, and a chapter of unclosed paragraphs took minutes to search.
     private val HEADING_PATTERN = Pattern.compile(
-        """<h[1-6]\b[^>]*>(.*?)</h[1-6]>""",
+        """<h[1-6]\b[^>]*>(.{0,1000}?)</h[1-6]>""",
         Pattern.DOTALL or Pattern.CASE_INSENSITIVE
     )
 
@@ -36,7 +38,7 @@ object FootnoteExtractor {
         ),
         // Anchors targeting backlink references e.g. href="#fnref1" or href="#ref1"
         Pattern.compile(
-            """<a\b[^>]*href=["\x27]#[^"\x27]*(?:ref|back)[^"\x27]*["\x27][^>]*>.*?</a>""",
+            """<a\b[^>]*href=["\x27]#[^"\x27]*(?:ref|back)[^"\x27]*["\x27][^>]*>.{0,500}?</a>""",
             Pattern.CASE_INSENSITIVE or Pattern.DOTALL
         )
     )
@@ -100,15 +102,25 @@ object FootnoteExtractor {
 
         // If inner is empty or this is an empty <a> anchor tag, look for following block
         if ((innerHtml == null || innerHtml.isBlank()) && (tagName == "a" || isSelfClosing)) {
-            val following = html.substring(startTagEnd)
-            val blockMatcher = BLOCK_TAG_PATTERN.matcher(following)
-            if (blockMatcher.find() && blockMatcher.start() < 200) {
-                // Adjacent block within 200 characters
-                innerHtml = blockMatcher.group(2)
-            }
+            innerHtml = adjacentBlockInnerHtml(html, startTagEnd)
         }
 
         return innerHtml
+    }
+
+    /**
+     * The inside of the first block that opens within 200 characters of [from] and closes,
+     * up to its first closing tag. Each opening is searched for its close once.
+     */
+    private fun adjacentBlockInnerHtml(html: String, from: Int): String? {
+        val opening = BLOCK_OPEN_PATTERN.matcher(html)
+        var searchFrom = from
+        while (opening.find(searchFrom) && opening.start() - from < 200) {
+            val close = Pattern.compile("</${opening.group(1)}>", Pattern.CASE_INSENSITIVE).matcher(html)
+            if (close.find(opening.end())) return html.substring(opening.end(), close.start())
+            searchFrom = opening.end()
+        }
+        return null
     }
 
     private fun extractBalancedInnerHtml(html: String, tagName: String, innerStart: Int): String {
