@@ -161,12 +161,37 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         /** Where the reader is offered to mark the book finished. */
         private const val FINISH_OFFER_PROGRESSION = 0.98
 
+        /**
+         * Opens [filePath] in the task's one reader. A reader already in the task takes the
+         * intent through [onNewIntent] rather than a second one stacking on it: a stale reader
+         * left underneath would save its older place over the newer one when it resumed.
+         */
         fun newIntent(context: Context, filePath: String, showToolbar: Boolean = false): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra(EXTRA_FILE_PATH, filePath)
                 putExtra(EXTRA_SHOW_TOOLBAR, showToolbar)
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
         }
+
+        /** Whether an intent for [requested] asks the reader open on [current] for another book. */
+        internal fun opensAnotherBook(current: String?, requested: String?): Boolean {
+            if (requested.isNullOrEmpty()) return false
+            if (current.isNullOrEmpty()) return true
+            return File(current).absoluteFile.normalize() != File(requested).absoluteFile.normalize()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // The same book (the widget, the library) or none (the read-aloud notification):
+        // stay on the page already open.
+        if (!opensAnotherBook(getIntent()?.getStringExtra(EXTRA_FILE_PATH), intent.getStringExtra(EXTRA_FILE_PATH))) {
+            return
+        }
+        // Another book: this reader saves its place as it finishes, and a fresh one opens it.
+        finish()
+        startActivity(Intent(intent).setFlags(0))
     }
 
     private val viewModel: ReaderViewModel by lazy {
