@@ -64,8 +64,16 @@ private class RepairingResource(
 
     private suspend fun target(): Readable = lock.withLock {
         chosen ?: run {
+            // A repair holds the chapter, a copy, and for HTML a whole DOM in memory at once.
+            // A chapter this large is streamed as it is rather than risk running out of it.
+            val size = inner.length().getOrNull()
+            if (size != null && size > MAX_REPAIR_BYTES) return@run inner
             val original = inner.read().getOrElse { return@run BytesReadable(unreadablePage) }
-            val repaired = ChapterMarkup.repair(original)
+            val repaired = try {
+                ChapterMarkup.repair(original)
+            } catch (_: OutOfMemoryError) {
+                original
+            }
             if (repaired === original) inner else BytesReadable(repaired)
         }.also { chosen = it }
     }
@@ -74,6 +82,9 @@ private class RepairingResource(
 
     override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> = target().read(range)
 }
+
+/** Chapters are a few hundred kilobytes; this leaves room for long ones and no more. */
+internal const val MAX_REPAIR_BYTES = 4L * 1024 * 1024
 
 private class BytesReadable(private val bytes: ByteArray) : Readable {
     override suspend fun length(): Try<Long, ReadError> = Try.success(bytes.size.toLong())
