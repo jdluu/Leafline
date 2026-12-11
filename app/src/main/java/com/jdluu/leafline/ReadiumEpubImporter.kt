@@ -47,6 +47,9 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
                 return@withContext null
             }
             val publication = publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
+                // A publication takes the asset over only when it opens; a refusal leaves the
+                // asset, and the zip it holds open, with us.
+                asset.close()
                 return@withContext null
             }
             if (publication.isRestricted) {
