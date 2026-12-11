@@ -12,16 +12,18 @@ import org.readium.r2.shared.util.resource.StringResource
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class HeadlessChapterContainerTest {
+class ChapterRepairContainerTest {
 
     private val withHead = Url("OEBPS/c1.xhtml")!!
     private val headless = Url("OEBPS/c2.xhtml")!!
     private val image = Url("OEBPS/cover.svg")!!
+    private val entities = Url("OEBPS/c3.xhtml")!!
 
     private val resources = mapOf(
         withHead to StringResource("<html><head><title>t</title></head><body>One</body></html>"),
         headless to StringResource("<html><body>Two</body></html>"),
-        image to StringResource("<svg><body/></svg>")
+        image to StringResource("<svg><body/></svg>"),
+        entities to StringResource("<html><head/><body>A&nbsp;B</body></html>")
     )
 
     private val inner = object : Container<Resource> {
@@ -30,7 +32,7 @@ class HeadlessChapterContainerTest {
         override fun close() {}
     }
 
-    private val container = HeadlessChapterContainer(inner, listOf(withHead, headless))
+    private val container = ChapterRepairContainer(inner, listOf(withHead, headless, entities))
 
     private suspend fun text(url: Url) = container[url]!!.read().getOrNull()!!.decodeToString()
 
@@ -49,5 +51,11 @@ class HeadlessChapterContainerTest {
     @Test
     fun aResourceOutsideTheHtmlReadingOrderIsTheSameObject() {
         assertSame(resources[image], container[image])
+    }
+
+    @Test
+    fun aChapterWithEntitiesReadsThemAsNumbers() = runTest {
+        assertEquals("<html><head/><body>A&#160;B</body></html>", text(entities))
+        assertEquals("&#160;", container[entities]!!.read(20L..25L).getOrNull()!!.decodeToString())
     }
 }

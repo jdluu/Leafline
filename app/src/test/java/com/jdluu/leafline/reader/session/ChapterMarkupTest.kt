@@ -5,14 +5,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-class ChapterHeadTest {
+class ChapterMarkupTest {
 
-    private fun ensure(html: String) = String(ChapterHead.ensure(html.toByteArray()), Charsets.UTF_8)
+    private fun ensure(html: String) = String(ChapterMarkup.ensureHead(html.toByteArray()), Charsets.UTF_8)
 
     @Test
     fun `a chapter with a head is returned as the same bytes`() {
         val bytes = "<html><head><title>t</title></head><body>x</body></html>".toByteArray()
-        assertSame(bytes, ChapterHead.ensure(bytes))
+        assertSame(bytes, ChapterMarkup.ensureHead(bytes))
     }
 
     @Test
@@ -46,16 +46,45 @@ class ChapterHeadTest {
     @Test
     fun `utf-8 text passes through byte for byte`() {
         val text = "<html><body><p>café — 日本語 🍂</p></body></html>"
-        val repaired = ChapterHead.ensure(text.toByteArray(Charsets.UTF_8))
+        val repaired = ChapterMarkup.ensureHead(text.toByteArray(Charsets.UTF_8))
         assertArrayEquals(
             "<html><head></head><body><p>café — 日本語 🍂</p></body></html>".toByteArray(Charsets.UTF_8),
             repaired
         )
     }
 
+    private fun entities(html: String) =
+        String(ChapterMarkup.numericEntities(html.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
+
     @Test
-    fun `the prefix check finds a head and misses a header`() {
-        assertEquals(true, ChapterHead.hasHead("<html><head/></html>".toByteArray()))
-        assertEquals(false, ChapterHead.hasHead("<html><body><header/>".toByteArray()))
+    fun `html named entities become numeric references`() {
+        assertEquals(
+            "<p>A&#160;B &#8212; C &#169; D&#8230; &#8217;</p>",
+            entities("<p>A&nbsp;B &mdash; C &copy; D&hellip; &rsquo;</p>")
+        )
+    }
+
+    @Test
+    fun `xml entities, numeric references and unknown names are left alone`() {
+        val html = "<p>&amp; &lt; &gt; &quot; &apos; &#160; &#x2014; &madeup; &nbsp &; a & b</p>"
+        assertEquals(html, entities(html))
+    }
+
+    @Test
+    fun `a chapter with no named entity is returned as the same bytes`() {
+        val bytes = "<html><head/><body>Fish &amp; chips</body></html>".toByteArray()
+        assertSame(bytes, ChapterMarkup.numericEntities(bytes))
+        assertSame(bytes, ChapterMarkup.repair(bytes))
+    }
+
+    @Test
+    fun `entities next to utf-8 text and at the very end are rewritten`() {
+        assertEquals("café&#160;日本&#8212;", entities("café&nbsp;日本&mdash;"))
+    }
+
+    @Test
+    fun `repair fixes a missing head and entities together`() {
+        val repaired = ChapterMarkup.repair("<html><body>A&nbsp;B</body></html>".toByteArray())
+        assertEquals("<html><head></head><body>A&#160;B</body></html>", String(repaired))
     }
 }

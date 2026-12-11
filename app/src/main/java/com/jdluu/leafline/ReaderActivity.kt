@@ -133,7 +133,7 @@ import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
-import com.jdluu.leafline.reader.session.HeadlessChapterContainer
+import com.jdluu.leafline.reader.session.ChapterRepairContainer
 import com.jdluu.leafline.reader.session.MissingChapterContainer
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
@@ -468,7 +468,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         asset,
                         allowUserInteraction = true,
                         onCreatePublication = {
-                            container = HeadlessChapterContainer(
+                            container = ChapterRepairContainer(
                                 inner = MissingChapterContainer(
                                     inner = container,
                                     readingOrder = manifest.readingOrder.map { it.url() },
