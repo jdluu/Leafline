@@ -55,17 +55,27 @@ object AnchorTextPositions {
         fragments: List<String>,
         extractText: suspend (String) -> String?
     ): Map<String, Double>? {
-        val markers = mutableMapOf<String, String>()
-        var marked = html
-        fragments.distinct().forEachIndexed { index, fragment ->
-            val tag = Regex("<[^<>]*\\sid\\s*=\\s*[\"']${Regex.escape(fragment)}[\"']").find(marked)
-                ?: return@forEachIndexed
-            val marker = "$MARKER_PREFIX$index$MARKER_SUFFIX"
-            markers[marker] = fragment
-            marked = marked.substring(0, tag.range.first) + " $marker " + marked.substring(tag.range.first)
+        // One pass over the chapter: a single-file book can carry hundreds of anchors, and
+        // rescanning and copying the whole text for each one took seconds.
+        val wanted = fragments.distinct().withIndex().associate { (index, fragment) -> fragment to index }
+        val tagStarts = sortedMapOf<Int, String>()
+        val seen = mutableSetOf<String>()
+        for (match in ID_TAG.findAll(html)) {
+            val id = match.groupValues[1]
+            if (id in wanted && seen.add(id)) tagStarts[match.range.first] = id
         }
+        val markers = mutableMapOf<String, String>()
+        val marked = StringBuilder(html.length + tagStarts.size * 32)
+        var copied = 0
+        for ((at, fragment) in tagStarts) {
+            val marker = "$MARKER_PREFIX${wanted.getValue(fragment)}$MARKER_SUFFIX"
+            markers[marker] = fragment
+            marked.append(html, copied, at).append(" ").append(marker).append(" ")
+            copied = at
+        }
+        marked.append(html, copied, html.length)
         if (markers.isEmpty()) return emptyMap()
-        val text = extractText(marked) ?: return null
+        val text = extractText(marked.toString()) ?: return null
         val found = markers.keys.mapNotNull { marker -> text.indexOf(marker).takeIf { it >= 0 }?.let { marker to it } }
             .sortedBy { it.second }
         val textLength = text.length - found.sumOf { it.first.length }
@@ -78,6 +88,7 @@ object AnchorTextPositions {
         }
     }
 
+    private val ID_TAG = Regex("<[^<>]*\\sid\\s*=\\s*[\"']([^\"']*)[\"']")
     private const val MARKER_PREFIX = "qqleaflineanchor"
     private const val MARKER_SUFFIX = "qq"
 }
