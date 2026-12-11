@@ -5,10 +5,7 @@ data class SearchOptions(
     val caseSensitive: Boolean = false,
     val wholeWord: Boolean = false,
     val chapterHref: String? = null
-) {
-    val isDefault: Boolean
-        get() = !caseSensitive && !wholeWord && chapterHref == null
-}
+)
 
 /** A single search match shown in the search sheet. */
 data class BookSearchResult(

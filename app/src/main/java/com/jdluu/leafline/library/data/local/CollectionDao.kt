@@ -58,9 +58,6 @@ interface CollectionDao {
     @Query("DELETE FROM book_collection_cross_ref WHERE bookStableId = :bookStableId")
     suspend fun removeBookFromAllCollections(bookStableId: String)
 
-    @Query("SELECT collectionId FROM book_collection_cross_ref WHERE bookStableId = :bookStableId")
-    fun getCollectionIdsForBook(bookStableId: String): Flow<List<Long>>
-
     @Query("SELECT * FROM collections WHERE id IN (SELECT collectionId FROM book_collection_cross_ref WHERE bookStableId = :bookStableId)")
     suspend fun getCollectionsForBook(bookStableId: String): List<CollectionEntity>
 

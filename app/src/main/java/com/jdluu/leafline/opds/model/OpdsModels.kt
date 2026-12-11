@@ -46,8 +46,7 @@ data class OpdsBook(
     val summary: String? = null,
     val coverUrl: String? = null,
     val downloadUrl: String? = null,
-    val categories: List<String> = emptyList(),
-    val publishedDate: String? = null
+    val categories: List<String> = emptyList()
 )
 
 /**
