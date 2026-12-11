@@ -120,6 +120,14 @@ class ReaderTtsController(
     }
 
     /**
+     * Whether a reader being recreated should start reading aloud again: only for a
+     * configuration change, such as turning the phone, and only when it was playing. A
+     * reader restored after the process was killed stays quiet.
+     */
+    fun resumesAfterRecreation(changingConfigurations: Boolean): Boolean =
+        changingConfigurations && _state.value == ReaderTtsState.PLAYING
+
+    /**
      * Requests playback to start or resume.
      */
     fun play() {
