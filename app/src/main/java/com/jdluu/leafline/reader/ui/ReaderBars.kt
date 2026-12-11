@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -408,7 +409,9 @@ internal fun ReaderTopBar(
         title = {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                // At large font sizes one word of a title can be wider than the room
+                // beside the actions; hyphenating breaks it at a syllable, not any letter.
+                style = MaterialTheme.typography.titleMedium.copy(hyphens = Hyphens.Auto),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
