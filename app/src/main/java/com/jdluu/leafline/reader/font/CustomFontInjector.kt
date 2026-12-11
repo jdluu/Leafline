@@ -1,62 +1,43 @@
 package com.jdluu.leafline.reader.font
 
-import android.util.Base64
+import android.net.Uri
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.shared.util.Url
 
 /**
- * Injects CSS @font-face declarations for sideloaded custom fonts directly into Readium's WebView.
+ * Points the page at the imported fonts that [CustomFontContainer] serves, so the WebView
+ * fetches a font file only when the page uses it. The reader declares them to Readium when
+ * a book opens; [inject] adds a font imported while the book is open.
+ *
+ * The rules used to carry every font inline as base64, built into one script: two large
+ * fonts, such as a CJK family and an emoji font, ran the app out of memory.
  */
 object CustomFontInjector {
 
-    private data class CachedFontScript(
-        val key: List<String>,
-        val script: String
-    )
+    /** Where [CustomFontContainer] serves the fonts, relative to the book's root. */
+    internal const val FONT_PATH = "leafline-fonts/"
 
-    @Volatile
-    private var cachedScript: CachedFontScript? = null
+    /** Where Readium's navigator serves the open book. */
+    private const val PACKAGE_URL = "https://readium_package/"
 
-    internal fun buildFontFacesCss(fonts: List<CustomFont>): String {
-        if (fonts.isEmpty()) return ""
-        val sb = StringBuilder()
-        for (font in fonts) {
-            if (!font.file.exists() || font.file.length() == 0L) continue
-            val bytes = try {
-                font.file.readBytes()
-            } catch (_: Exception) {
-                continue
-            }
-            val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            sb.append(
-                """
-                @font-face {
-                    font-family: '${font.name.replace("'", "\\'")}';
-                    src: url('data:${font.mimeType};charset=utf-8;base64,$base64');
-                    font-weight: normal;
-                    font-style: normal;
-                }
-                """.trimIndent()
-            ).append("\n")
+    /** The font's address in the book, absolute so Readium leaves it as it is. */
+    fun servedUrl(font: CustomFont): Url =
+        Url("$PACKAGE_URL$FONT_PATH${Uri.encode(font.fileName)}")!!
+
+    internal fun buildFontFacesCss(fonts: List<CustomFont>): String = fonts
+        .filter { it.file.isFile }
+        .joinToString("\n") { font ->
+            "@font-face { font-family: '${cssString(font.name)}'; " +
+                "src: url('${servedUrl(font)}'); }"
         }
-        return sb.toString()
-    }
 
     internal fun buildInjectionScript(fonts: List<CustomFont>): String? {
-        if (fonts.isEmpty()) return null
-        val key = fonts.map { font ->
-            "${font.name}|${font.file.absolutePath}|${font.file.length()}|${font.file.lastModified()}"
-        }
-        cachedScript?.takeIf { it.key == key }?.let { return it.script }
-
         val css = buildFontFacesCss(fonts)
-        if (css.isBlank()) return null
-        val escapedCss = JSONObject.quote(css)
-        val script = """
+        if (css.isEmpty()) return null
+        return """
             (function() {
                 var el = document.getElementById('leafline-custom-fonts');
                 if (!el) {
@@ -64,22 +45,23 @@ object CustomFontInjector {
                     el.id = 'leafline-custom-fonts';
                     document.head.appendChild(el);
                 }
-                el.textContent = $escapedCss;
+                el.textContent = ${JSONObject.quote(css)};
             })();
         """.trimIndent()
-        cachedScript = CachedFontScript(key = key, script = script)
-        return script
     }
 
     fun inject(navigator: EpubNavigatorFragment?, fonts: List<CustomFont>) {
-        if (navigator == null || fonts.isEmpty()) return
-        navigator.lifecycleScope.launch(Dispatchers.IO) {
-            val js = buildInjectionScript(fonts) ?: return@launch
-            withContext(Dispatchers.Main) {
-                try {
-                    navigator.evaluateJavascript(js)
-                } catch (_: Exception) {}
-            }
+        if (navigator == null) return
+        val js = buildInjectionScript(fonts) ?: return
+        navigator.lifecycleScope.launch {
+            try {
+                navigator.evaluateJavascript(js)
+            } catch (_: Exception) {}
         }
     }
+
+    private fun cssString(text: String): String = text
+        .replace(Regex("[\\u0000-\\u001f]"), "")
+        .replace("\\", "\\\\")
+        .replace("'", "\\'")
 }

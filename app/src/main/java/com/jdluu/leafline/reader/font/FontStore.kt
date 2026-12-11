@@ -12,7 +12,8 @@ import java.io.FileOutputStream
  */
 class FontStore(private val context: Context) {
 
-    private val fontsDir: File
+    /** Where imported fonts live; the reader serves them to pages from here. */
+    val fontsDir: File
         get() = File(context.filesDir, "fonts").apply { if (!exists()) mkdirs() }
 
     private val metadataFile: File
