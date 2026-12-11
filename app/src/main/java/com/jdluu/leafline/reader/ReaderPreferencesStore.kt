@@ -52,7 +52,8 @@ class ReaderPreferencesStore(
             hapticFeedback = preferences.getBoolean(KEY_HAPTIC_FEEDBACK, false),
             volumeKeyNavigation = preferences.getBoolean(KEY_VOLUME_KEY_NAVIGATION, true),
             invertVolumeKeys = preferences.getBoolean(KEY_INVERT_VOLUME_KEYS, false),
-            fullScreen = preferences.getBoolean(KEY_FULL_SCREEN, false)
+            fullScreen = preferences.getBoolean(KEY_FULL_SCREEN, false),
+            ttsRate = clampTtsRate(preferences.getFloat(KEY_TTS_RATE, 1.0f))
         )
     }
 
@@ -84,6 +85,7 @@ class ReaderPreferencesStore(
             .putBoolean(KEY_VOLUME_KEY_NAVIGATION, settings.volumeKeyNavigation)
             .putBoolean(KEY_INVERT_VOLUME_KEYS, settings.invertVolumeKeys)
             .putBoolean(KEY_FULL_SCREEN, settings.fullScreen)
+            .putFloat(KEY_TTS_RATE, clampTtsRate(settings.ttsRate))
             .apply()
     }
 
@@ -247,6 +249,7 @@ class ReaderPreferencesStore(
         private const val KEY_VOLUME_KEY_NAVIGATION = "reader_volume_key_navigation"
         private const val KEY_INVERT_VOLUME_KEYS = "reader_invert_volume_keys"
         private const val KEY_FULL_SCREEN = "reader_full_screen"
+        private const val KEY_TTS_RATE = "reader_tts_rate"
         internal const val PREFS_NAME = "leafline_reader_prefs"
 
         fun fromContext(context: Context): ReaderPreferencesStore {

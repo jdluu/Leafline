@@ -57,6 +57,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(true, loaded.volumeKeyNavigation)
         assertEquals(false, loaded.invertVolumeKeys)
         assertEquals(false, loaded.fullScreen)
+        assertEquals(1.0f, loaded.ttsRate)
     }
 
     @Test
@@ -90,7 +91,8 @@ class ReaderPreferencesStoreTest {
                 hapticFeedback = true,
                 volumeKeyNavigation = false,
                 invertVolumeKeys = true,
-                fullScreen = true
+                fullScreen = true,
+                ttsRate = 1.5f
             )
         )
 
@@ -118,6 +120,7 @@ class ReaderPreferencesStoreTest {
         assertEquals(false, loaded.volumeKeyNavigation)
         assertEquals(true, loaded.invertVolumeKeys)
         assertEquals(true, loaded.fullScreen)
+        assertEquals(1.5f, loaded.ttsRate)
     }
 
     @Test

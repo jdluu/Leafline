@@ -147,7 +147,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val TAG = "ReaderActivity"
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
         private const val STATE_TTS_RESUME = "reader.tts_resume"
-        private const val STATE_TTS_RATE = "reader.tts_rate"
         /** How long the loading screen waits for the first page before the reader shows. */
         private const val SLOW_FIRST_PAGE_MILLIS = 3_000L
 
@@ -610,7 +609,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     },
                     startFailedMessage = getString(R.string.reader_tts_start_failed)
                 )
-                savedInstanceState?.getFloat(STATE_TTS_RATE, 0f)?.takeIf { it > 0f }?.let(ttsController::setRate)
+                ttsController.setRate(settingsController.settings.value.ttsRate)
+                launch { ttsController.rate.collect(settingsController::submitTtsRate) }
                 if (ttsFactory != null) {
                     val sessionMgr = TtsMediaSessionManager.create(
                         context = this@ReaderActivity,
@@ -1011,7 +1011,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
         if (this::ttsController.isInitialized) {
             outState.putBoolean(STATE_TTS_RESUME, ttsController.resumesAfterRecreation(isChangingConfigurations))
-            outState.putFloat(STATE_TTS_RATE, ttsController.rate.value)
         }
     }
 
