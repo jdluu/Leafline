@@ -67,4 +67,21 @@ object HardwareKeyNavigator {
 
         return null
     }
+
+    /**
+     * Whether [keyCode] is a media button: play, pause, next, previous, stop, or a headset
+     * button. The reader hands these straight to the media session, because the page view
+     * otherwise takes them while it has focus and read aloud ignores the press.
+     */
+    fun isMediaButton(keyCode: Int): Boolean = keyCode in MEDIA_BUTTONS
+
+    private val MEDIA_BUTTONS = setOf(
+        KeyEvent.KEYCODE_MEDIA_PLAY,
+        KeyEvent.KEYCODE_MEDIA_PAUSE,
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        KeyEvent.KEYCODE_HEADSETHOOK,
+        KeyEvent.KEYCODE_MEDIA_NEXT,
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        KeyEvent.KEYCODE_MEDIA_STOP
+    )
 }
