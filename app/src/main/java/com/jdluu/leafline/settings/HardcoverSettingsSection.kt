@@ -3,7 +3,6 @@ package com.jdluu.leafline.settings
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -36,9 +35,6 @@ import com.jdluu.leafline.hardcover.HardcoverConfig
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
 import com.jdluu.leafline.sync.SyncWorker
 import com.jdluu.leafline.theme.Spacing
-import com.jdluu.leafline.theme.leaflineEnterTransition
-import com.jdluu.leafline.theme.leaflineExitTransition
-import com.jdluu.leafline.theme.rememberReduceMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -55,34 +51,31 @@ internal fun HardcoverSection() {
     remember { context.appContainer.hardcoverConfigStore }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val stored by HardcoverConfigStore.state.collectAsStateWithLifecycle()
-    val reduceMotion = rememberReduceMotion()
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading(stringResource(R.string.hardcover_settings_hardcover))
-        SettingsRow(
-            title = stringResource(R.string.hardcover_settings_reading_progress),
-            summary = when {
-                stored == null -> stringResource(R.string.hardcover_settings_not_set_up)
-                stored!!.needsReauthorization -> stringResource(R.string.hardcover_settings_sign_in_again)
-                !stored!!.enabled -> stringResource(R.string.hardcover_settings_connected_paused)
-                else -> stringResource(R.string.hardcover_settings_sending_progress)
-            },
-            onClick = { expanded = !expanded },
-            trailing = {
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        )
-        AnimatedVisibility(
-            visible = expanded,
-            enter = leaflineEnterTransition(reduceMotion),
-            exit = leaflineExitTransition(reduceMotion)
-        ) {
-            HardcoverForm(stored = stored)
+    ExpandableSettingsSection(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        header = { toggle ->
+            SettingsSectionHeading(stringResource(R.string.hardcover_settings_hardcover))
+            SettingsRow(
+                title = stringResource(R.string.hardcover_settings_reading_progress),
+                summary = when {
+                    stored == null -> stringResource(R.string.hardcover_settings_not_set_up)
+                    stored!!.needsReauthorization -> stringResource(R.string.hardcover_settings_sign_in_again)
+                    !stored!!.enabled -> stringResource(R.string.hardcover_settings_connected_paused)
+                    else -> stringResource(R.string.hardcover_settings_sending_progress)
+                },
+                onClick = toggle,
+                trailing = {
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            )
         }
+    ) {
+        HardcoverForm(stored = stored)
     }
 }
 
