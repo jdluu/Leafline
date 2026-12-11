@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -124,7 +125,14 @@ fun ReaderNavigationDrawerContent(
     onExportAnnotations: (List<Annotation>) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        // An open drawer pulls focus into itself, a drawer restored after rotation or a theme
+        // change included. In touch mode tabs and rows cannot take it, so it would land on the
+        // highlights search field and open the keyboard unasked. Let the pane hold it instead.
+        modifier = modifier
+            .fillMaxSize()
+            .focusTarget()
+    ) {
         // Scrollable rather than fixed: a fixed row splits the width three ways and
         // ellipsises the longest label ("Bookma…"). Tabs now size to their text.
         PrimaryScrollableTabRow(
