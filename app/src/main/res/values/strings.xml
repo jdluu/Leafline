@@ -17,7 +17,7 @@
     <string name="backup_restore_restore_from_file">Restore from file</string>
     <string name="backup_restore_save_collections_tags_series_ratings_reading">Save collections, series, ratings, reading stats, bookmarks, notes, and app/reader settings (without passwords or tokens) to a portable JSON file. Catalogs with a key in their address are left out.</string>
     <string name="book_detail_added">Added</string>
-    <string name="book_detail_authors_comma_separated">Authors (comma-separated)</string>
+    <string name="book_detail_authors_comma_separated">Authors, separated by commas</string>
     <string name="book_detail_cancel">Cancel</string>
     <string name="book_detail_clear">Clear</string>
     <string name="book_detail_new_collection">New collection</string>

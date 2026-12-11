@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -217,10 +216,9 @@ internal fun ReaderSettingsSheet(
                 )
             } else {
             Text(stringResource(R.string.reader_settings_presets), style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(top = Spacing.xs, bottom = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
