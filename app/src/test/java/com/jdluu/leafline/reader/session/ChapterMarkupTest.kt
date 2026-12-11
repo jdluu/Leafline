@@ -54,7 +54,7 @@ class ChapterMarkupTest {
     }
 
     private fun entities(html: String) =
-        String(ChapterMarkup.ampersands(html.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
+        String(ChapterMarkup.strayCharacters(html.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
 
     @Test
     fun `html named entities become numeric references`() {
@@ -104,7 +104,7 @@ class ChapterMarkupTest {
     @Test
     fun `a chapter with no named entity is returned as the same bytes`() {
         val bytes = "<html><head/><body>Fish &amp; chips</body></html>".toByteArray()
-        assertSame(bytes, ChapterMarkup.ampersands(bytes))
+        assertSame(bytes, ChapterMarkup.strayCharacters(bytes))
         assertSame(bytes, ChapterMarkup.repair(bytes))
     }
 
@@ -117,5 +117,26 @@ class ChapterMarkupTest {
     fun `repair fixes a missing head and entities together`() {
         val repaired = ChapterMarkup.repair("<html><body>A&nbsp;B</body></html>".toByteArray())
         assertEquals("<html><head></head><body>A&#160;B</body></html>", String(repaired))
+    }
+
+    @Test
+    fun `a less-than that starts no markup is escaped`() {
+        assertEquals(
+            "<p>a &lt; b, I &lt;3 you, x &lt;= 5, &lt;-- arrow, end &lt;</p>",
+            entities("<p>a < b, I <3 you, x <= 5, <-- arrow, end <</p>")
+        )
+    }
+
+    @Test
+    fun `real markup after a less-than is left alone`() {
+        val html = "<?xml version=\"1.0\"?><!DOCTYPE html><html><head/><body><!-- c -->" +
+            "<p:x>q</p:x><_a/><é/></body></html>"
+        assertEquals(html, entities(html))
+    }
+
+    @Test
+    fun `cdata keeps its less-thans`() {
+        val html = "<script><![CDATA[ if (a < b) {} ]]></script>"
+        assertEquals(html, entities(html))
     }
 }

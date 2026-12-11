@@ -18,8 +18,8 @@ import org.readium.r2.shared.util.resource.Resource
  *  - No `<head>`: the navigator injects its styles and scripts there and refuses the
  *    chapter, so the WebView showed "Webpage not available".
  *  - HTML named entities such as `&nbsp;` in a chapter without an XHTML 1.x doctype,
- *    or a bare `&`: the XML parser stops at the first one, and nothing after it is
- *    shown.
+ *    a bare `&`, or a `<` that starts no tag: the XML parser stops at the first one,
+ *    and nothing after it is shown.
  *
  * Only the HTML chapters in [htmlReadingOrder] are touched; every other lookup goes to
  * [inner] unchanged.
@@ -81,7 +81,7 @@ internal object ChapterMarkup {
     private val htmlOpen = Regex("<html(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 
     /** Returns [bytes] itself when nothing needed repairing. */
-    fun repair(bytes: ByteArray): ByteArray = ensureHead(ampersands(bytes))
+    fun repair(bytes: ByteArray): ByteArray = ensureHead(strayCharacters(bytes))
 
     /**
      * Adds an empty `<head>` after the opening `<html>` tag, or at the start when there
@@ -99,10 +99,14 @@ internal object ChapterMarkup {
     }
 
     /**
-     * Makes every `&` something an XML parser accepts:
+     * Makes every `&`, and every `<` that starts no markup, something an XML parser
+     * accepts:
      *
      *  - an HTML 4 named entity such as `&nbsp;` becomes a numeric reference (`&#160;`);
-     *  - a bare `&`, as in `Fish & chips` or a link's `?a=1&b=2`, becomes `&amp;`.
+     *  - a bare `&`, as in `Fish & chips` or a link's `?a=1&b=2`, becomes `&amp;`;
+     *  - a `<` that cannot start a tag, comment or declaration, as in `a < b`, `<3` or
+     *    `x <= 5`, becomes `&lt;`. An unclosed tag is still an error: telling it apart
+     *    would need a parser.
      *
      * The XML entities, numeric references and names this does not know (which a
      * doctype may define) are left as they are, and so is anything inside a CDATA
@@ -111,7 +115,7 @@ internal object ChapterMarkup {
      * Works on bytes and copies only once a change is needed, so a well-formed chapter
      * costs a single scan.
      */
-    fun ampersands(bytes: ByteArray): ByteArray {
+    fun strayCharacters(bytes: ByteArray): ByteArray {
         var out: java.io.ByteArrayOutputStream? = null
         var copiedUpTo = 0
 
@@ -128,6 +132,10 @@ internal object ChapterMarkup {
                 bytes.startsWith(CDATA_OPEN, i) -> {
                     val close = bytes.indexOf(CDATA_CLOSE, i + CDATA_OPEN.size)
                     i = if (close < 0) bytes.size else close + CDATA_CLOSE.size
+                }
+                bytes[i] == LESS_THAN -> {
+                    if (!startsMarkup(bytes, i + 1)) replace(i, i + 1, "&lt;")
+                    i++
                 }
                 bytes[i] != AMPERSAND -> i++
                 else -> {
@@ -173,6 +181,18 @@ internal object ChapterMarkup {
         return if (i > start && i < bytes.size && bytes[i] == SEMICOLON) i else -1
     }
 
+    /**
+     * Whether the byte after a `<` can begin markup: a name (an ASCII letter, `_`, `:`,
+     * or any non-ASCII byte, since XML names allow those), or `/`, `!` or `?`.
+     */
+    private fun startsMarkup(bytes: ByteArray, at: Int): Boolean {
+        if (at >= bytes.size) return false
+        val b = bytes[at].toInt()
+        if (b < 0) return true
+        val c = b.toChar()
+        return c.isAsciiLetter() || c == '_' || c == ':' || c == '/' || c == '!' || c == '?'
+    }
+
     private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
 
     private fun ByteArray.startsWith(prefix: ByteArray, at: Int): Boolean {
@@ -193,6 +213,7 @@ internal object ChapterMarkup {
     private const val AMPERSAND = '&'.code.toByte()
     private const val SEMICOLON = ';'.code.toByte()
     private const val HASH = '#'.code.toByte()
+    private const val LESS_THAN = '<'.code.toByte()
     private val CDATA_OPEN = "<![CDATA[".toByteArray(Charsets.US_ASCII)
     private val CDATA_CLOSE = "]]>".toByteArray(Charsets.US_ASCII)
 
