@@ -27,6 +27,9 @@ object OpdsParser {
 
     fun parse(data: ByteArray, feedUrlString: String, isJson: Boolean = false): OpdsFeedResult {
         val baseUrl = Url(feedUrlString) ?: throw OpdsReadableException("That isn't a web address. Check the catalog's address.")
+        // A catalog never declares entities; one that does could expand them until the app runs
+        // out of memory, so it reads as no catalog at all.
+        if (XmlEntityGuard.declaresEntities(data)) throw OpdsNotAFeedException()
 
         // Try the format the server named first, then the other: some servers label
         // an Atom feed as JSON or the reverse. When neither reads, the address is a web

@@ -80,6 +80,7 @@ internal object OpdsSearchTemplate {
     /** Attributes of every [name] element, up to the first place [xml] stops being well formed. */
     private fun elements(xml: ByteArray, name: String): List<Map<String, String>> {
         val found = mutableListOf<Map<String, String>>()
+        if (XmlEntityGuard.declaresEntities(xml)) return found
         runCatching {
             val parser = Xml.newPullParser()
             parser.setInput(ByteArrayInputStream(xml), null)
