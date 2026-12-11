@@ -11,8 +11,8 @@ import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.resource.Resource
 
 /**
- * A book's resources, with two common markup slips in HTML chapters repaired before the
- * WebView sees them. Each one otherwise left the reader with an error page instead of
+ * A book's resources, with common markup slips in HTML chapters repaired before the
+ * WebView sees them. Most otherwise left the reader with an error page instead of
  * the chapter:
  *
  *  - No `<head>`: the navigator injects its styles and scripts there and refuses the
@@ -21,6 +21,8 @@ import org.readium.r2.shared.util.resource.Resource
  *    a bare `&`, a `<` that starts no tag, or an HTML empty element such as `<br>` or
  *    `<img src="a.png">` left open: the XML parser stops at the first one, and nothing
  *    after it is shown.
+ *  - An element such as `<a id="ch1"/>` closed XHTML style: read aloud and search parse
+ *    chapters as HTML, which leaves it open, so read aloud started at the chapter's top.
  *
  * A chapter that cannot be read at all, such as one whose compressed data is damaged,
  * shows [unreadableMessage] instead of the WebView's "Webpage not available".
@@ -119,7 +121,12 @@ internal object ChapterMarkup {
      *  - an HTML empty element left open, such as `<br>` or `<img src="a.png">`, is
      *    closed (`<br/>`), and an end tag for one (`</br>`) is dropped, since `<br></br>`
      *    is the one element already. Any other unclosed tag is still an error: telling
-     *    where it ends would need a parser.
+     *    where it ends would need a parser;
+     *  - any other element closed with `/>`, such as Project Gutenberg's `<a id="ch1"/>`,
+     *    is written out as `<a id="ch1"></a>`. The same element to XML, but an HTML
+     *    parser has no self-closing `<a/>` and leaves it open around the rest of the
+     *    chapter, which read aloud and search parse the chapter with, so read aloud could
+     *    not find the paragraph on screen and started at the top of the chapter.
      *
      * The XML entities, numeric references and names this does not know (which a
      * doctype may define) are left as they are, and so is anything inside a CDATA
@@ -139,15 +146,18 @@ internal object ChapterMarkup {
             copiedUpTo = until
         }
 
-        // Where the `>` of an empty element's open tag needs a `/` before it.
-        var selfCloseAt = -1
+        // A change due inside the open tag being scanned: closing an empty element's `>`
+        // as `/>`, or writing out another element's `/>` as `></name>`.
+        var pendingAt = -1
+        var pendingLength = 0
+        var pendingText = ""
         var i = 0
         while (i < bytes.size) {
             when {
-                i == selfCloseAt -> {
-                    replace(i, i + 1, "/>")
-                    selfCloseAt = -1
-                    i++
+                i == pendingAt -> {
+                    replace(i, i + pendingLength, pendingText)
+                    i += pendingLength
+                    pendingAt = -1
                 }
                 bytes.startsWith(CDATA_OPEN, i) -> {
                     val close = bytes.indexOf(CDATA_CLOSE, i + CDATA_OPEN.size)
@@ -157,8 +167,8 @@ internal object ChapterMarkup {
                     if (!startsMarkup(bytes, i + 1)) {
                         replace(i, i + 1, "&lt;")
                         i++
-                    } else if (selfCloseAt >= 0) {
-                        // Inside the open tag being closed, as in an attribute value.
+                    } else if (pendingAt >= 0) {
+                        // Inside the open tag being changed, as in an attribute value.
                         i++
                     } else {
                         val endTagClose = emptyElementEndTag(bytes, i)
@@ -166,7 +176,23 @@ internal object ChapterMarkup {
                             replace(i, endTagClose + 1, "")
                             i = endTagClose + 1
                         } else {
-                            selfCloseAt = openEmptyElementEnd(bytes, i)
+                            val nameEnd = tagNameEnd(bytes, i + 1)
+                            val close = if (nameEnd < 0) -1 else startTagEnd(bytes, nameEnd)
+                            if (close >= 0) {
+                                val name = String(bytes, i + 1, nameEnd - i - 1, Charsets.US_ASCII)
+                                val selfClosed = bytes[close - 1] == SLASH
+                                if (name.lowercase() in EMPTY_ELEMENTS) {
+                                    if (!selfClosed) {
+                                        pendingAt = close
+                                        pendingLength = 1
+                                        pendingText = "/>"
+                                    }
+                                } else if (selfClosed && name.lowercase() !in IMPLIED_ELEMENTS) {
+                                    pendingAt = close - 1
+                                    pendingLength = 2
+                                    pendingText = "></$name>"
+                                }
+                            }
                             i++
                         }
                     }
@@ -216,11 +242,11 @@ internal object ChapterMarkup {
     }
 
     /**
-     * The index of the `>` ending an open tag at [lt] for an HTML empty element that is not
-     * already closed with `/>`, or -1. Quoted attribute values may hold `>` or `/`.
+     * The index of the `>` ending the open tag whose name ends at [nameEnd], or -1 when
+     * the tag never ends. Quoted attribute values may hold `>` or `/`.
      */
-    private fun openEmptyElementEnd(bytes: ByteArray, lt: Int): Int {
-        var i = elementNameEnd(bytes, lt + 1) ?: return -1
+    private fun startTagEnd(bytes: ByteArray, nameEnd: Int): Int {
+        var i = nameEnd
         var quote = 0.toByte()
         while (i < bytes.size) {
             val b = bytes[i]
@@ -228,7 +254,7 @@ internal object ChapterMarkup {
                 quote != 0.toByte() -> if (b == quote) quote = 0
                 b == QUOTE || b == APOSTROPHE -> quote = b
                 b == LESS_THAN -> return -1
-                b == GREATER_THAN -> return if (bytes[i - 1] == SLASH) -1 else i
+                b == GREATER_THAN -> return i
             }
             i++
         }
@@ -238,23 +264,27 @@ internal object ChapterMarkup {
     /** The index of the `>` ending an end tag at [lt] for an HTML empty element, or -1. */
     private fun emptyElementEndTag(bytes: ByteArray, lt: Int): Int {
         if (lt + 1 >= bytes.size || bytes[lt + 1] != SLASH) return -1
-        var i = elementNameEnd(bytes, lt + 2) ?: return -1
+        var i = tagNameEnd(bytes, lt + 2)
+        if (i < 0 || String(bytes, lt + 2, i - lt - 2, Charsets.US_ASCII).lowercase() !in EMPTY_ELEMENTS) return -1
         while (i < bytes.size && bytes[i].toInt().toChar().isWhitespace()) i++
         return if (i < bytes.size && bytes[i] == GREATER_THAN) i else -1
     }
 
     /**
-     * Where the element name starting at [at] ends, when it names an HTML empty element
-     * and is followed by whitespace, `/` or `>`; otherwise null.
+     * Where the ASCII element name starting at [at] ends, when it is followed by
+     * whitespace, `/` or `>`; otherwise -1.
      */
-    private fun elementNameEnd(bytes: ByteArray, at: Int): Int? {
-        var i = at
-        while (i < bytes.size && i - at <= LONGEST_EMPTY_ELEMENT && bytes[i].toInt().toChar().isAsciiLetterOrDigit()) i++
-        if (i == at || i >= bytes.size) return null
+    private fun tagNameEnd(bytes: ByteArray, at: Int): Int {
+        if (at >= bytes.size || !bytes[at].toInt().toChar().isAsciiLetter()) return -1
+        var i = at + 1
+        while (i < bytes.size) {
+            val c = bytes[i].toInt().toChar()
+            if (!(c.isAsciiLetterOrDigit() || c == '-' || c == '_' || c == '.' || c == ':')) break
+            i++
+        }
+        if (i >= bytes.size) return -1
         val next = bytes[i].toInt().toChar()
-        if (!(next.isWhitespace() || next == '/' || next == '>')) return null
-        val name = String(bytes, at, i - at, Charsets.US_ASCII).lowercase()
-        return if (name in EMPTY_ELEMENTS) i else null
+        return if (next.isWhitespace() || next == '/' || next == '>') i else -1
     }
 
     private fun Char.isAsciiLetterOrDigit() = isAsciiLetter() || this in '0'..'9'
@@ -302,7 +332,11 @@ internal object ChapterMarkup {
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr"
     )
-    private const val LONGEST_EMPTY_ELEMENT = 6
+    /**
+     * Elements an HTML parser opens and closes around the content anyway, so `<head/>`,
+     * common in generated XHTML, is left as it is and keeps the chapter uncopied.
+     */
+    private val IMPLIED_ELEMENTS = setOf("html", "head", "body")
     private val CDATA_OPEN = "<![CDATA[".toByteArray(Charsets.US_ASCII)
     private val CDATA_CLOSE = "]]>".toByteArray(Charsets.US_ASCII)
 
