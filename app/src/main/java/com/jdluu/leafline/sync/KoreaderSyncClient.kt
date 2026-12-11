@@ -187,7 +187,8 @@ class KoreaderSyncClient(
     private fun JsonObject.doubleOrNull(name: String): Double? {
         val value = get(name) ?: return null
         if (!value.isJsonPrimitive) return null
-        return runCatching { value.asJsonPrimitive.asDouble }.getOrNull()
+        // A string such as "NaN" or "Infinity" reads as a number, and no place in a book is one.
+        return runCatching { value.asJsonPrimitive.asDouble }.getOrNull()?.takeIf { it.isFinite() }
     }
 
     private fun JsonObject.longOrNull(name: String): Long? {
