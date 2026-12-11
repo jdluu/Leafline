@@ -187,6 +187,7 @@ open class OpdsClient(
         downloadUrl: String,
         destinationFile: File,
         authHeader: String? = null,
+        maxBytes: Long = MAX_DOWNLOAD_BYTES,
         onProgress: (Float) -> Unit = {}
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
@@ -214,6 +215,7 @@ open class OpdsClient(
 
                 val body = response.body ?: throw OpdsReadableException("The catalog sent an empty file. Try again.")
                 val totalBytes = body.contentLength()
+                if (totalBytes > maxBytes) throw OpdsReadableException(TOO_LARGE_TO_DOWNLOAD)
                 val inputStream = body.byteStream()
 
                 val tempFile = File(destinationFile.parentFile, destinationFile.name + DOWNLOADING_SUFFIX)
@@ -224,13 +226,21 @@ open class OpdsClient(
                         val buffer = ByteArray(8 * 1024)
                         var bytesCopied: Long = 0
                         var read: Int
+                        var reportedPercent = -1
                         while (inputStream.read(buffer).also { read = it } != -1) {
                             coroutineContext.ensureActive()
-                            outputStream.write(buffer, 0, read)
                             bytesCopied += read
+                            // A server that never stops sending would otherwise fill the phone.
+                            if (bytesCopied > maxBytes) throw OpdsReadableException(TOO_LARGE_TO_DOWNLOAD)
+                            outputStream.write(buffer, 0, read)
                             if (totalBytes > 0) {
                                 val fraction = (bytesCopied.toFloat() / totalBytes).coerceIn(0f, 1f)
-                                onProgress(fraction)
+                                // Each report redraws the catalog; a whole percent is as fine as a bar shows.
+                                val percent = (fraction * 100).toInt()
+                                if (percent != reportedPercent) {
+                                    reportedPercent = percent
+                                    onProgress(fraction)
+                                }
                             }
                         }
                         outputStream.flush()
@@ -261,6 +271,11 @@ open class OpdsClient(
         }
     }
 }
+
+/** Far past any EPUB, even one full of illustrations. */
+internal const val MAX_DOWNLOAD_BYTES = 1L * 1024 * 1024 * 1024
+
+private const val TOO_LARGE_TO_DOWNLOAD = "This file is too large to download as a book."
 
 /** A catalog page past this is not a feed Leafline can show; Calibre and Kavita page theirs. */
 internal const val MAX_FEED_BYTES = 32L * 1024 * 1024

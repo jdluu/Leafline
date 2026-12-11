@@ -269,6 +269,48 @@ class OpdsClientTest {
     }
 
     @Test
+    fun downloadEpubFile_aFileLargerThanTheCapLeavesNothingBehind() = runBlocking {
+        val body = "PK\u0003\u0004" + "x".repeat(4_000)
+        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
+        server.enqueue(MockResponse().setResponseCode(200).setChunkedBody(body, 512))
+        val tempDir = File.createTempFile("test_dest", "").also { it.delete(); it.mkdirs() }
+
+        try {
+            for (name in listOf("declared.epub", "streamed.epub")) {
+                val targetFile = File(tempDir, name)
+                val result = client.downloadEpubFile(server.url("/books/$name").toString(), targetFile, maxBytes = 1_000)
+
+                assertEquals(
+                    "This file is too large to download as a book.",
+                    result.exceptionOrNull()?.let(::opdsFailureMessage)
+                )
+                assertEquals(emptyList<String>(), tempDir.list()!!.toList())
+            }
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun downloadEpubFile_reportsProgressOncePerPercent() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("PK\u0003\u0004" + "x".repeat(2_000_000)))
+        val tempDir = File.createTempFile("test_dest", "").also { it.delete(); it.mkdirs() }
+        val reports = mutableListOf<Float>()
+
+        try {
+            val result = client.downloadEpubFile(server.url("/books/b.epub").toString(), File(tempDir, "b.epub")) {
+                reports += it
+            }
+
+            assertTrue(result.isSuccess)
+            assertTrue("${reports.size} reports", reports.size <= 102)
+            assertEquals(1f, reports.last())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun downloadEpubFile_aMissingFileBlamesTheFileNotTheCatalog() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(404))
         val tempDir = File.createTempFile("test_dest", "").also { it.delete(); it.mkdirs() }
