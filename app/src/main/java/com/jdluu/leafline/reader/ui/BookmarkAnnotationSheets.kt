@@ -38,39 +38,63 @@ internal fun formatCreatedAt(epochMillis: Long): String {
     return formatter.format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()))
 }
 
-internal fun annotationExcerpt(annotation: Annotation): String {
+internal fun annotationExcerpt(annotation: Annotation): String = annotationExcerptParts(annotation).text
+
+/**
+ * A highlight's excerpt for the list, with [highlight] marking where the highlighted words
+ * sit inside [text] when the excerpt also quotes their context. Null when [text] is the
+ * highlight alone or no highlighted words survived the trim.
+ */
+internal data class AnnotationExcerpt(val text: String, val highlight: IntRange? = null)
+
+internal fun annotationExcerptParts(annotation: Annotation): AnnotationExcerpt {
     val text = runCatching {
         org.json.JSONObject(annotation.locatorJson).optJSONObject("text")
     }.getOrNull()
     val exact = text?.optString("exact")?.takeIf { it.isNotBlank() }
     val highlight = text?.optString("highlight")?.takeIf { it.isNotBlank() }
     return when {
-        exact != null -> collapseWhitespace(exact)
+        exact != null -> AnnotationExcerpt(collapseWhitespace(exact))
         text != null && highlight != null -> excerptAround(
             before = text.optString("before"),
             highlight = highlight,
             after = text.optString("after")
         )
-        else -> LocatorIdentity.displayTitle(annotation.locatorJson) ?: "Highlight"
+        else -> AnnotationExcerpt(LocatorIdentity.displayTitle(annotation.locatorJson) ?: "Highlight")
     }
 }
 
 /** Readium omits `text.exact` for some locators, so quote the highlight with its context. */
-private fun excerptAround(before: String, highlight: String, after: String): String {
+private fun excerptAround(before: String, highlight: String, after: String): AnnotationExcerpt {
     // Slice raw text first and collapse whitespace only after joining, otherwise the
     // boundary spaces around the highlight are lost ("monopolisingthebusiness").
     // Cut on word boundaries, but only when the slice was actually truncated: a short
     // context starts and ends on real word boundaries already.
-    val leadSlice = before.takeLast(EXCERPT_CONTEXT_CHARS)
+    val leadSlice = before.takeLast(EXCERPT_LEAD_CHARS)
     val trailSlice = after.take(EXCERPT_CONTEXT_CHARS)
-    val lead = if (before.length > EXCERPT_CONTEXT_CHARS) trimToLastWord(leadSlice) else leadSlice
+    val lead = if (before.length > EXCERPT_LEAD_CHARS) trimToLastWord(leadSlice) else leadSlice
     val trail = if (after.length > EXCERPT_CONTEXT_CHARS) trimToFirstWord(trailSlice) else trailSlice
-    val body = collapseWhitespace(lead + highlight + trail).take(EXCERPT_MAX_CHARS).trimEnd()
-    return buildString {
-        if (lead.isNotBlank()) append("…")
-        append(body)
-        if (trail.isNotBlank()) append("…")
+    // Markers around the highlighted words, which collapsing leaves alone, show where they
+    // end up. The highlight's own edge spaces go to the context so no marker splits a run
+    // of spaces.
+    val words = highlight.trim()
+    val leadSpace = highlight.takeWhile { it.isWhitespace() }
+    val trailSpace = highlight.takeLastWhile { it.isWhitespace() }
+    val marked = collapseWhitespace(lead + leadSpace + HIGHLIGHT_START + words + HIGHLIGHT_END + trailSpace + trail)
+    val start = marked.indexOf(HIGHLIGHT_START)
+    val end = marked.indexOf(HIGHLIGHT_END) - 1
+    val body = marked.replace(HIGHLIGHT_START.toString(), "").replace(HIGHLIGHT_END.toString(), "")
+        .take(EXCERPT_MAX_CHARS).trimEnd()
+    val prefix = if (lead.isNotBlank()) "…" else ""
+    val range = if (start in 0 until end && start < body.length) {
+        (start + prefix.length)..(minOf(end, body.length) - 1 + prefix.length)
+    } else {
+        null
     }
+    return AnnotationExcerpt(
+        text = prefix + body + if (trail.isNotBlank()) "…" else "",
+        highlight = range?.takeIf { lead.isNotBlank() || trail.isNotBlank() }
+    )
 }
 
 /** Drops a partial leading word left by a mid-sentence slice. */
@@ -85,7 +109,13 @@ private fun collapseWhitespace(value: String): String =
     value.replace(Regex("\\s+"), " ").trim()
 
 private const val EXCERPT_CONTEXT_CHARS = 60
+
+// Shorter before than after: the list shows three lines, and at large text sizes a longer
+// lead pushed the highlighted words themselves past the cut.
+private const val EXCERPT_LEAD_CHARS = 30
 private const val EXCERPT_MAX_CHARS = 90
+private const val HIGHLIGHT_START = '\uE000'
+private const val HIGHLIGHT_END = '\uE001'
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -2,8 +2,10 @@ package com.jdluu.leafline
 
 import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.reader.ui.annotationExcerpt
+import com.jdluu.leafline.reader.ui.annotationExcerptParts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,5 +94,45 @@ class AnnotationExcerptTest {
     @Test
     fun `malformed json never crashes the list`() {
         assertEquals("Highlight", annotationExcerpt(annotation("not json")))
+    }
+
+    @Test
+    fun `the highlighted words are marked inside their context`() {
+        val parts = annotationExcerptParts(annotation(highlightOnly))
+        val range = parts.highlight!!
+
+        assertEquals("the", parts.text.substring(range))
+        assertEquals("…monopolising the business of whaling…", parts.text)
+    }
+
+    @Test
+    fun `a highlight with edge spaces marks only its words`() {
+        val spaced = """
+            {"href": "OEBPS/ch1.xhtml",
+             "text": {"before": "The last", "highlight": "  paragraph ", "after": "is still here."}}
+        """.trimIndent()
+        val parts = annotationExcerptParts(annotation(spaced))
+
+        assertEquals("The last paragraph is still here.", parts.text.removePrefix("…").removeSuffix("…"))
+        assertEquals("paragraph", parts.text.substring(parts.highlight!!))
+    }
+
+    @Test
+    fun `a highlight cut off by the length limit marks what is left of it`() {
+        val long = """
+            {"href": "OEBPS/ch1.xhtml",
+             "text": {"before": "Lead in ", "highlight": "${"word ".repeat(40).trim()}", "after": " tail"}}
+        """.trimIndent()
+        val parts = annotationExcerptParts(annotation(long))
+        val range = parts.highlight!!
+
+        assertTrue(range.last < parts.text.length)
+        assertTrue(parts.text.substring(range).startsWith("word word"))
+    }
+
+    @Test
+    fun `exact text and fallbacks mark nothing`() {
+        assertNull(annotationExcerptParts(annotation(withExact)).highlight)
+        assertNull(annotationExcerptParts(annotation("not json")).highlight)
     }
 }
