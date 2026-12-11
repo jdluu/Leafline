@@ -77,4 +77,24 @@ class SearchSectionTitlesTest {
                 kotlin.math.abs(positions.getValue(fragment) - expected) < 0.01)
         }
     }
+
+    @Test
+    fun `a single file with hundreds of chapters places every one in order`() = runBlocking {
+        val paragraph = "<p>" + "word ".repeat(200) + "</p>"
+        val html = buildString {
+            append("<html><body>")
+            repeat(400) { i -> append("<h2 id=\"c$i\">Chapter $i</h2>"); repeat(8) { append(paragraph) } }
+            append("</body></html>")
+        }
+
+        val progressions = AnchorTextPositions.progressions(html, (0 until 400).map { "c$it" }) { marked ->
+            InMemoryResource(marked.encodeToByteArray(), AbsoluteUrl("file:///all.xhtml")!!)
+                .let { HtmlResourceContentExtractor().extractText(it).getOrNull() }
+        }!!
+
+        assertEquals(400, progressions.size)
+        val inOrder = (0 until 400).map { progressions.getValue("c$it") }
+        assertEquals(inOrder.sorted(), inOrder)
+        assertEquals(0.5, progressions.getValue("c200"), 0.01)
+    }
 }
