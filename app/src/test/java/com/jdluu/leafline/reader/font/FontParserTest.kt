@@ -46,6 +46,22 @@ class FontParserTest {
     }
 
     @Test
+    fun `a family name cannot carry markup into the page`() {
+        val fontFile = tempFolder.newFile("hostile.ttf")
+        fontFile.writeBytes(buildMinimalTtf("Evil\"; } </style><script>x()</script>", platformId = 3, nameId = 1))
+
+        assertEquals("Evil; } /stylescriptx()/script", FontParser.extractFontName(fontFile))
+    }
+
+    @Test
+    fun `plainFamilyName keeps ordinary names and drops empty ones`() {
+        assertEquals("Literata Custom", FontParser.plainFamilyName("  Literata\tCustom "))
+        assertEquals("Noto Serif CJK", FontParser.plainFamilyName("Noto Serif CJK"))
+        assertEquals(null, FontParser.plainFamilyName("\"<>\u0000"))
+        assertEquals(64, FontParser.plainFamilyName("a".repeat(500))!!.length)
+    }
+
+    @Test
     fun `extractFontName parses Macintosh ISO-8859-1 font family name`() {
         val fontFile = tempFolder.newFile("custom_mac.otf")
         val fontName = "Atkinson Custom"
