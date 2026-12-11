@@ -1,10 +1,11 @@
-package com.jdluu.leafline.opds
+package com.jdluu.leafline
 
 /**
  * Spots XML that declares its own entities. Android's pull parser expands them, so a
- * feed of a few hundred bytes can nest them into gigabytes and exhaust the app's memory
- * ("billion laughs"). Atom, OPDS, and OpenSearch never declare entities, so a catalog
- * document that does is refused before any parser sees it.
+ * document of a few hundred bytes can nest them into gigabytes and exhaust the app's
+ * memory ("billion laughs"). Catalog feeds, OpenSearch descriptions, and an EPUB's
+ * container and package files never declare entities, so one that does is refused
+ * before any parser sees it.
  */
 internal object XmlEntityGuard {
 

@@ -50,6 +50,22 @@ class PublicationChaptersTest {
         assertNull(indexOf(notAZip, "OEBPS/ch1.xhtml"))
     }
 
+    @Test(timeout = 10_000)
+    fun `a package file that declares entities is not expanded until memory runs out`() {
+        // Nine levels of ten-fold entities: about 3 GB of text once expanded.
+        val entities = buildString {
+            append("<!ENTITY a0 \"lollollollollollollollollollol\">")
+            for (i in 1..9) append("<!ENTITY a$i \"" + "&a${i - 1};".repeat(10) + "\">")
+        }
+        val book = epub(
+            """<item id="one" href="one.xhtml" media-type="application/xhtml+xml"/>""",
+            """<itemref idref="one"/>""",
+            doctype = "\n<!DOCTYPE package [$entities]>"
+        )
+
+        assertNull(indexOf(book, "OPS/one.xhtml"))
+    }
+
     private fun indexOf(file: File, href: String): Int? = runBlocking {
         PublicationChapters.chapterIndexOf(
             file,
@@ -57,7 +73,7 @@ class PublicationChaptersTest {
         )
     }
 
-    private fun epub(manifest: String, spine: String): File {
+    private fun epub(manifest: String, spine: String, doctype: String = ""): File {
         val file = tempFolder.newFile("book.epub")
         ZipOutputStream(file.outputStream()).use { zip ->
             fun put(path: String, text: String) {
@@ -75,8 +91,9 @@ class PublicationChaptersTest {
             )
             put(
                 "OPS/package.opf",
-                """<?xml version="1.0"?>
+                """<?xml version="1.0"?>$doctype
                 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+                  <metadata><title>${if (doctype.isEmpty()) "Book" else "&a8;"}</title></metadata>
                   <manifest>$manifest</manifest>
                   <spine>$spine</spine>
                 </package>"""

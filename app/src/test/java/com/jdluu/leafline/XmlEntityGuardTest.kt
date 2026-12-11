@@ -1,4 +1,8 @@
-package com.jdluu.leafline.opds
+package com.jdluu.leafline
+
+import com.jdluu.leafline.opds.OpdsNotAFeedException
+import com.jdluu.leafline.opds.OpdsParser
+import com.jdluu.leafline.opds.OpdsSearchTemplate
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

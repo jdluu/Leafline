@@ -1,5 +1,6 @@
 package com.jdluu.leafline.opds
 
+import com.jdluu.leafline.XmlEntityGuard
 import android.util.Xml
 import java.io.ByteArrayInputStream
 import java.net.URLEncoder

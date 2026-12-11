@@ -1,6 +1,7 @@
 package com.jdluu.leafline.sync
 
 import android.util.Xml
+import com.jdluu.leafline.XmlEntityGuard
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.CancellationException
@@ -53,7 +54,10 @@ object PublicationChapters {
     /** The elements of an XML entry in document order, by local name, without their text. */
     private fun ZipFile.elements(path: String): List<Element>? {
         val entry = getEntry(path) ?: return null
-        return getInputStream(entry).use { input ->
+        val xml = getInputStream(entry).use { it.readBytes() }
+        // An expanded entity bomb throws OutOfMemoryError, which no caller here catches.
+        if (XmlEntityGuard.declaresEntities(xml)) return null
+        return xml.inputStream().use { input ->
             val parser = Xml.newPullParser().apply {
                 setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
                 setInput(input, null)

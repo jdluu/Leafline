@@ -1,5 +1,6 @@
 package com.jdluu.leafline.opds
 
+import com.jdluu.leafline.XmlEntityGuard
 import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsGroup
