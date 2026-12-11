@@ -4,7 +4,6 @@ import com.jdluu.leafline.R
 import com.jdluu.leafline.sendsCredentialsInTheClear
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
@@ -53,9 +52,6 @@ import com.jdluu.leafline.sync.koreaderConfigToSave
 import com.jdluu.leafline.theme.FormPanel
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
-import com.jdluu.leafline.theme.leaflineEnterTransition
-import com.jdluu.leafline.theme.leaflineExitTransition
-import com.jdluu.leafline.theme.rememberReduceMotion
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,37 +62,34 @@ internal fun SyncSection() {
     remember { context.appContainer.koreaderSyncConfigStore }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val stored by KoreaderSyncConfigStore.state.collectAsStateWithLifecycle()
-    val reduceMotion = rememberReduceMotion()
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSectionHeading(stringResource(R.string.reader_utility_progress_sync))
-        SettingsRow(
-            title = stringResource(R.string.sync_settings_koreader_compatible_server),
-            summary = when (val summary = koreaderSyncSummary(stored)) {
-                KoreaderSyncSummary.NotSetUp -> stringResource(R.string.sync_summary_not_set_up)
-                is KoreaderSyncSummary.On -> stringResource(R.string.sync_summary_on, summary.server)
-                is KoreaderSyncSummary.Off -> stringResource(R.string.sync_summary_off, summary.server)
-            },
-            onClick = { expanded = !expanded },
-            trailing = {
-                Icon(
-                    imageVector = if (expanded) {
-                        Icons.Default.ExpandLess
-                    } else {
-                        Icons.Default.ExpandMore
-                    },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        )
-        AnimatedVisibility(
-            visible = expanded,
-            enter = leaflineEnterTransition(reduceMotion),
-            exit = leaflineExitTransition(reduceMotion)
-        ) {
-            KoreaderSyncForm(stored = stored)
+    ExpandableSettingsSection(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        header = { toggle ->
+            SettingsSectionHeading(stringResource(R.string.reader_utility_progress_sync))
+            SettingsRow(
+                title = stringResource(R.string.sync_settings_koreader_compatible_server),
+                summary = when (val summary = koreaderSyncSummary(stored)) {
+                    KoreaderSyncSummary.NotSetUp -> stringResource(R.string.sync_summary_not_set_up)
+                    is KoreaderSyncSummary.On -> stringResource(R.string.sync_summary_on, summary.server)
+                    is KoreaderSyncSummary.Off -> stringResource(R.string.sync_summary_off, summary.server)
+                },
+                onClick = toggle,
+                trailing = {
+                    Icon(
+                        imageVector = if (expanded) {
+                            Icons.Default.ExpandLess
+                        } else {
+                            Icons.Default.ExpandMore
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            )
         }
+    ) {
+        KoreaderSyncForm(stored = stored)
     }
 }
 
