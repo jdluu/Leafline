@@ -1,6 +1,9 @@
 package com.jdluu.leafline.reader.session
 
 import com.jdluu.leafline.XmlEntityGuard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.readium.r2.shared.util.data.asInputStream
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.readium.r2.shared.util.Try
@@ -65,10 +68,17 @@ private class RepairingResource(
 
     private suspend fun target(): Readable = lock.withLock {
         chosen ?: run {
-            // A repair holds the chapter, a copy, and for HTML a whole DOM in memory at once.
-            // A chapter this large is streamed as it is rather than risk running out of it.
+            // A repair holds the chapter, a copy, and for HTML a whole DOM in memory at once, so
+            // a chapter this large is never repaired. One that is well-formed is served as it is;
+            // any other would spin for minutes and can crash the page renderer, so it reads as
+            // unreadable at once. Past the second limit Readium itself runs out of memory.
             val size = inner.length().getOrNull()
-            if (size != null && size > MAX_REPAIR_BYTES) return@run inner
+            if (size != null && size > MAX_REPAIR_BYTES) {
+                val servable = size <= MAX_CHAPTER_BYTES && withContext(Dispatchers.IO) {
+                    ChapterMarkup.streamsWellFormed(inner)
+                }
+                return@run if (servable) inner else BytesReadable(unreadablePage)
+            }
             val original = inner.read().getOrElse { return@run BytesReadable(unreadablePage) }
             val repaired = try {
                 ChapterMarkup.repair(original)
@@ -86,6 +96,9 @@ private class RepairingResource(
 
 /** Chapters are a few hundred kilobytes; this leaves room for long ones and no more. */
 internal const val MAX_REPAIR_BYTES = 4L * 1024 * 1024
+
+/** Readium reads a chapter whole to add its styles; a 32 MB one ran a 256 MB heap out of memory. */
+internal const val MAX_CHAPTER_BYTES = 16L * 1024 * 1024
 
 private class BytesReadable(private val bytes: ByteArray) : Readable {
     override suspend fun length(): Try<Long, ReadError> = Try.success(bytes.size.toLong())
@@ -139,17 +152,36 @@ internal object ChapterMarkup {
      * them: an `epub:type` with no `xmlns:epub` declared fails. A doctype's external DTD
      * resolves to nothing, so this never reaches the network.
      */
-    fun isWellFormed(bytes: ByteArray): Boolean = try {
+    fun isWellFormed(bytes: ByteArray): Boolean = isWellFormed(java.io.ByteArrayInputStream(bytes))
+
+    private fun isWellFormed(input: java.io.InputStream): Boolean = try {
         val factory = javax.xml.parsers.SAXParserFactory.newInstance().apply { isNamespaceAware = true }
         val reader = factory.newSAXParser().xmlReader
         reader.setEntityResolver { _, _ -> org.xml.sax.InputSource(java.io.StringReader("")) }
-        reader.parse(org.xml.sax.InputSource(java.io.ByteArrayInputStream(bytes)))
+        reader.parse(org.xml.sax.InputSource(input))
         true
     } catch (_: org.xml.sax.SAXException) {
         false
     } catch (_: java.io.IOException) {
         false
     }
+
+    /**
+     * Whether [resource] is well-formed, read in pieces so a chapter too large to hold is
+     * checked all the same. One that declares entities is not, as [repair] would drop them.
+     */
+    suspend fun streamsWellFormed(resource: Readable): Boolean {
+        val start = resource.read(0L until ENTITY_SCAN_BYTES).getOrNull() ?: return false
+        if (XmlEntityGuard.declaresEntities(start)) return false
+        // Closing Readium's stream closes what it reads, and the chapter is still to be served.
+        val unclosable = object : Readable by resource {
+            override fun close() {}
+        }
+        return java.io.BufferedInputStream(unclosable.asInputStream(), 64 * 1024).use { isWellFormed(it) }
+    }
+
+    /** A doctype comes before any markup, so its entities are declared well within this. */
+    private const val ENTITY_SCAN_BYTES = 64L * 1024
 
     /**
      * Parses [bytes] the way a browser parses HTML, which closes what was left open,
