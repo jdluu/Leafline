@@ -1,9 +1,11 @@
 package com.jdluu.leafline
 
 import com.jdluu.leafline.sync.ReadingPace
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -1333,6 +1335,20 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
         touchContainer.addView(composeView, layoutParams)
         addContentView(touchContainer, layoutParams)
+    }
+
+    // Activity.dispatchKeyEvent is public; androidx core marks its own override restricted,
+    // which lint reports on every subclass that overrides it.
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The focused page view takes media buttons before the window's fallback passes
+        // them to the media session, so a headset's pause did nothing while the reader
+        // was open. Send them to the session directly.
+        if (com.jdluu.leafline.reader.navigation.HardwareKeyNavigator.isMediaButton(event.keyCode)) {
+            getSystemService(AudioManager::class.java)?.dispatchMediaKeyEvent(event)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

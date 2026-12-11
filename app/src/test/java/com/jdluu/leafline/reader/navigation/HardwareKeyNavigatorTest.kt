@@ -2,7 +2,9 @@ package com.jdluu.leafline.reader.navigation
 
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -180,5 +182,24 @@ class HardwareKeyNavigatorTest {
             PageNavigationDirection.FORWARD,
             HardwareKeyNavigator.resolveDirection(KeyEvent.KEYCODE_VOLUME_DOWN, rightToLeft = true)
         )
+    }
+
+    @Test
+    fun `media buttons are recognised and page keys are not`() {
+        listOf(
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_STOP
+        ).forEach { assertTrue(HardwareKeyNavigator.isMediaButton(it)) }
+        listOf(
+            KeyEvent.KEYCODE_VOLUME_DOWN,
+            KeyEvent.KEYCODE_PAGE_DOWN,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_BACK
+        ).forEach { assertFalse(HardwareKeyNavigator.isMediaButton(it)) }
     }
 }
