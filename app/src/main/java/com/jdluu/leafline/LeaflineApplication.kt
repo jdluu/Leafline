@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import com.jdluu.leafline.di.AppContainer
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
+import com.jdluu.leafline.library.StagingFileSweep
 import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.sync.KoreaderSyncConfigStore
 import com.jdluu.leafline.sync.SyncWorker
@@ -46,6 +47,11 @@ class LeaflineApplication : Application() {
             } catch (e: Exception) {
                 Log.w("LeaflineApp", "Failed to schedule background sync", e)
             }
+        }
+        // A process killed mid-import or mid-download leaves its partial copy behind.
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { StagingFileSweep.sweep(app.filesDir, System.currentTimeMillis()) }
+                .onFailure { Log.w("LeaflineApp", "Could not sweep abandoned imports", it) }
         }
         // Room re-emits on every change to the books, so reading, finishing, or
         // deleting the latest book refreshes the widget; nothing else needs to call it.

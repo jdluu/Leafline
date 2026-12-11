@@ -82,6 +82,9 @@ internal fun splitHttpStatus(message: String): Pair<String, String?> {
 
 private val HTTP_SUFFIX = Regex("""\s*\(HTTP (\d{3})\)$""")
 
+/** Marks a catalog download in progress; [com.jdluu.leafline.library.StagingFileSweep] removes abandoned ones. */
+const val DOWNLOADING_SUFFIX = ".downloading"
+
 /**
  * HTTP client for fetching OPDS catalog feeds, searching feeds, and downloading EPUB publications.
  */
@@ -213,7 +216,7 @@ open class OpdsClient(
                 val totalBytes = body.contentLength()
                 val inputStream = body.byteStream()
 
-                val tempFile = File(destinationFile.parentFile, "${destinationFile.name}.downloading")
+                val tempFile = File(destinationFile.parentFile, destinationFile.name + DOWNLOADING_SUFFIX)
                 tempFile.parentFile?.mkdirs()
 
                 try {
