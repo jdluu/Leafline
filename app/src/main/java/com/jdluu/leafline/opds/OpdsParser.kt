@@ -1,5 +1,6 @@
 package com.jdluu.leafline.opds
 
+import com.jdluu.leafline.JsonNesting
 import com.jdluu.leafline.XmlEntityGuard
 import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
@@ -31,6 +32,13 @@ object OpdsParser {
         // A catalog never declares entities; one that does could expand them until the app runs
         // out of memory, so it reads as no catalog at all.
         if (XmlEntityGuard.declaresEntities(data)) throw OpdsNotAFeedException()
+        // Nesting no catalog uses: the XML parser slows with its square and the JSON one
+        // recurses once per level, so either would stall or overflow before failing.
+        val text = String(data, Charsets.ISO_8859_1)
+        val looksLikeJson = text.trimStart('\u00EF', '\u00BB', '\u00BF', ' ', '\t', '\r', '\n').firstOrNull().let { it == '{' || it == '[' }
+        if (XmlEntityGuard.nestsTooDeep(data) || (looksLikeJson && JsonNesting.tooDeep(text))) {
+            throw OpdsNotAFeedException()
+        }
 
         // Try the format the server named first, then the other: some servers label
         // an Atom feed as JSON or the reverse. When neither reads, the address is a web

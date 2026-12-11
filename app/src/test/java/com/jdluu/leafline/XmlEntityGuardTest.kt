@@ -70,4 +70,51 @@ class XmlEntityGuardTest {
         val result = OpdsParser.parse(plainFeed.toByteArray(), "https://example.com/feed.xml")
         assertTrue(result.title == "Shelf")
     }
+
+    private fun nested(levels: Int) =
+        "<feed xmlns=\"http://www.w3.org/2005/Atom\">" + "<a>".repeat(levels) + "</a>".repeat(levels) + "</feed>"
+
+    @Test
+    fun nestingPastTheLimitIsSpottedInUtf8AndUtf16() {
+        val deep = nested(XmlEntityGuard.MAX_DEPTH)
+        assertTrue(XmlEntityGuard.nestsTooDeep(deep.toByteArray(Charsets.UTF_8)))
+        assertTrue(XmlEntityGuard.nestsTooDeep(deep.toByteArray(Charsets.UTF_16)))
+        assertFalse(XmlEntityGuard.nestsTooDeep(nested(XmlEntityGuard.MAX_DEPTH - 1).toByteArray()))
+    }
+
+    @Test
+    fun onlyRealStartTagsCountAsNesting() {
+        val tricky = buildString {
+            append("<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\">")
+            repeat(300) { append("<link href=\"/a?b=<c>\" title='x > y'/>") }
+            repeat(300) { append("<!-- <a><a> -->") }
+            append("<summary><![CDATA[").append("<p>".repeat(300)).append("]]></summary>")
+            repeat(300) { append("<entry><title>t</title></entry>") }
+            append("</feed>")
+        }
+        assertFalse(XmlEntityGuard.nestsTooDeep(tricky.toByteArray()))
+        assertFalse(XmlEntityGuard.nestsTooDeep(plainFeed.toByteArray()))
+    }
+
+    @Test
+    fun htmlInsideAJsonFeedIsNotNesting() {
+        val json = "{\"metadata\":{\"title\":\"x\"},\"publications\":[" +
+            (1..300).joinToString(",") { "{\"metadata\":{\"title\":\"b$it\",\"description\":\"one<br>two<br>\"}}" } + "]}"
+        assertFalse(XmlEntityGuard.nestsTooDeep(json.toByteArray()))
+    }
+
+    @Test
+    fun theParserRefusesDeepNestingQuickly() {
+        // Before the guard, 200,000 levels of XML took the parser 47 seconds to refuse. The
+        // time is measured because Robolectric's runner does not enforce @Test(timeout).
+        val deepXml = nested(200_000).toByteArray()
+        val deepJson = ("{\"a\":".repeat(200_000) + "1" + "}".repeat(200_000)).toByteArray()
+        for ((data, isJson) in listOf(deepXml to false, deepXml to true, deepJson to true, deepJson to false)) {
+            val started = System.nanoTime()
+            val error = runCatching { OpdsParser.parse(data, "https://example.com/feed", isJson = isJson) }.exceptionOrNull()
+            val millis = (System.nanoTime() - started) / 1_000_000
+            assertTrue("isJson=$isJson gave $error", error is OpdsNotAFeedException)
+            assertTrue("isJson=$isJson took $millis ms", millis < 5_000)
+        }
+    }
 }
