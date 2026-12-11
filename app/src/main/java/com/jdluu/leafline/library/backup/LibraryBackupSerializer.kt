@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.JsonNesting
 import com.jdluu.leafline.library.data.BookTextSettings
 import org.json.JSONArray
 import org.json.JSONException
@@ -210,6 +211,7 @@ object LibraryBackupSerializer {
      * build knows would quietly drop the rest.
      */
     fun deserialize(jsonString: String): LibraryBackup {
+        if (JsonNesting.tooDeep(jsonString)) throw NotABackupException()
         val root = try {
             JSONObject(jsonString)
         } catch (e: JSONException) {
@@ -303,7 +305,7 @@ object LibraryBackupSerializer {
                 val label = obj.optNullableString("label")
                 val createdAt = obj.optLong("createdAt", System.currentTimeMillis())
 
-                if (bookStableId.isNotBlank() && locatorJson.isNotBlank()) {
+                if (bookStableId.isNotBlank() && locatorJson.isNotBlank() && !JsonNesting.tooDeep(locatorJson)) {
                     bookmarks.add(
                         BookmarkBackup(
                             bookStableId = bookStableId,
@@ -327,7 +329,7 @@ object LibraryBackupSerializer {
                 val note = obj.optNullableString("note")
                 val createdAt = obj.optLong("createdAt", System.currentTimeMillis())
 
-                if (bookStableId.isNotBlank() && locatorJson.isNotBlank()) {
+                if (bookStableId.isNotBlank() && locatorJson.isNotBlank() && !JsonNesting.tooDeep(locatorJson)) {
                     annotations.add(
                         AnnotationBackup(
                             bookStableId = bookStableId,
