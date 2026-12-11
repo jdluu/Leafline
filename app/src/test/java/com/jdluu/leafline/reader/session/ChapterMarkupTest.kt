@@ -54,7 +54,7 @@ class ChapterMarkupTest {
     }
 
     private fun entities(html: String) =
-        String(ChapterMarkup.numericEntities(html.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
+        String(ChapterMarkup.ampersands(html.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
 
     @Test
     fun `html named entities become numeric references`() {
@@ -66,14 +66,45 @@ class ChapterMarkupTest {
 
     @Test
     fun `xml entities, numeric references and unknown names are left alone`() {
-        val html = "<p>&amp; &lt; &gt; &quot; &apos; &#160; &#x2014; &madeup; &nbsp &; a & b</p>"
+        val html = "<p>&amp; &lt; &gt; &quot; &apos; &#160; &#x2014; &#X2f; &madeup; &my-ent.1;</p>"
         assertEquals(html, entities(html))
+    }
+
+    @Test
+    fun `a bare ampersand is escaped`() {
+        assertEquals(
+            "<p>Fish &amp; chips, &amp;nbsp &amp;; &amp;#; &amp;#x; &amp;#12a; AT&amp;T</p>",
+            entities("<p>Fish & chips, &nbsp &; &#; &#x; &#12a; AT&T</p>")
+        )
+    }
+
+    @Test
+    fun `a bare ampersand in an attribute is escaped`() {
+        assertEquals(
+            "<a href=\"s?a=1&amp;b=2&amp;c=&#169;\">x</a>",
+            entities("<a href=\"s?a=1&b=2&c=&copy;\">x</a>")
+        )
+    }
+
+    @Test
+    fun `cdata keeps its ampersands`() {
+        val html = "<script><![CDATA[ if (a && b) { x = '&nbsp;' } ]]></script><p>a & b</p>"
+        assertEquals(
+            "<script><![CDATA[ if (a && b) { x = '&nbsp;' } ]]></script><p>a &amp; b</p>",
+            entities(html)
+        )
+    }
+
+    @Test
+    fun `an unclosed cdata or an ampersand at the very end does not overrun`() {
+        assertEquals("<p>a &amp;</p><![CDATA[ & ", entities("<p>a &</p><![CDATA[ & "))
+        assertEquals("x&amp;", entities("x&"))
     }
 
     @Test
     fun `a chapter with no named entity is returned as the same bytes`() {
         val bytes = "<html><head/><body>Fish &amp; chips</body></html>".toByteArray()
-        assertSame(bytes, ChapterMarkup.numericEntities(bytes))
+        assertSame(bytes, ChapterMarkup.ampersands(bytes))
         assertSame(bytes, ChapterMarkup.repair(bytes))
     }
 

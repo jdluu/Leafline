@@ -17,8 +17,9 @@ import org.readium.r2.shared.util.resource.Resource
  *
  *  - No `<head>`: the navigator injects its styles and scripts there and refuses the
  *    chapter, so the WebView showed "Webpage not available".
- *  - HTML named entities such as `&nbsp;` in a chapter without an XHTML 1.x doctype:
- *    the XML parser stops at the first one, and nothing after it is shown.
+ *  - HTML named entities such as `&nbsp;` in a chapter without an XHTML 1.x doctype,
+ *    or a bare `&`: the XML parser stops at the first one, and nothing after it is
+ *    shown.
  *
  * Only the HTML chapters in [htmlReadingOrder] are touched; every other lookup goes to
  * [inner] unchanged.
@@ -80,7 +81,7 @@ internal object ChapterMarkup {
     private val htmlOpen = Regex("<html(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 
     /** Returns [bytes] itself when nothing needed repairing. */
-    fun repair(bytes: ByteArray): ByteArray = ensureHead(numericEntities(bytes))
+    fun repair(bytes: ByteArray): ByteArray = ensureHead(ampersands(bytes))
 
     /**
      * Adds an empty `<head>` after the opening `<html>` tag, or at the start when there
@@ -98,55 +99,105 @@ internal object ChapterMarkup {
     }
 
     /**
-     * Rewrites each HTML 4 named entity, such as `&nbsp;`, as a numeric reference such
-     * as `&#160;`, which every XML parser reads. The five XML entities and any name this
-     * does not know are left as they are.
+     * Makes every `&` something an XML parser accepts:
      *
-     * Works on bytes and copies only once a replacement is found, so a chapter without
-     * one costs a single scan.
+     *  - an HTML 4 named entity such as `&nbsp;` becomes a numeric reference (`&#160;`);
+     *  - a bare `&`, as in `Fish & chips` or a link's `?a=1&b=2`, becomes `&amp;`.
+     *
+     * The XML entities, numeric references and names this does not know (which a
+     * doctype may define) are left as they are, and so is anything inside a CDATA
+     * section, where `&` is legal and a script's `&&` must survive.
+     *
+     * Works on bytes and copies only once a change is needed, so a well-formed chapter
+     * costs a single scan.
      */
-    fun numericEntities(bytes: ByteArray): ByteArray {
+    fun ampersands(bytes: ByteArray): ByteArray {
         var out: java.io.ByteArrayOutputStream? = null
         var copiedUpTo = 0
+
+        fun replace(from: Int, until: Int, with: String) {
+            val target = out ?: java.io.ByteArrayOutputStream(bytes.size + 64).also { out = it }
+            target.write(bytes, copiedUpTo, from - copiedUpTo)
+            target.write(with.toByteArray(Charsets.US_ASCII))
+            copiedUpTo = until
+        }
+
         var i = 0
         while (i < bytes.size) {
-            if (bytes[i] != AMPERSAND) {
-                i++
-                continue
+            when {
+                bytes.startsWith(CDATA_OPEN, i) -> {
+                    val close = bytes.indexOf(CDATA_CLOSE, i + CDATA_OPEN.size)
+                    i = if (close < 0) bytes.size else close + CDATA_CLOSE.size
+                }
+                bytes[i] != AMPERSAND -> i++
+                else -> {
+                    val end = referenceEnd(bytes, i)
+                    when {
+                        end < 0 -> replace(i, i + 1, "&amp;")
+                        bytes[i + 1] != HASH -> {
+                            val name = String(bytes, i + 1, end - i - 1, Charsets.US_ASCII)
+                            HtmlEntities.codepoint(name)?.let { replace(i, end + 1, "&#$it;") }
+                        }
+                    }
+                    i = if (end < 0) i + 1 else end + 1
+                }
             }
-            val nameStart = i + 1
-            var end = nameStart
-            while (end < bytes.size && end - nameStart <= MAX_NAME && bytes[end].isAsciiAlphanumeric()) end++
-            if (end == nameStart || end >= bytes.size || bytes[end] != SEMICOLON) {
-                i = nameStart
-                continue
-            }
-            val codepoint = HtmlEntities.codepoint(String(bytes, nameStart, end - nameStart, Charsets.US_ASCII))
-            if (codepoint == null) {
-                i = end + 1
-                continue
-            }
-            val target = out ?: java.io.ByteArrayOutputStream(bytes.size + 64).also { out = it }
-            target.write(bytes, copiedUpTo, i - copiedUpTo)
-            target.write("&#$codepoint;".toByteArray(Charsets.US_ASCII))
-            copiedUpTo = end + 1
-            i = end + 1
         }
         val result = out ?: return bytes
         result.write(bytes, copiedUpTo, bytes.size - copiedUpTo)
         return result.toByteArray()
     }
 
-    private fun Byte.isAsciiAlphanumeric(): Boolean {
-        val c = toInt()
-        return c in 'a'.code..'z'.code || c in 'A'.code..'Z'.code || c in '0'.code..'9'.code
+    /**
+     * The index of the `;` closing a well-formed reference that starts at [amp]
+     * (`&name;`, `&#123;` or `&#x1F;`), or -1 when the `&` starts none.
+     */
+    private fun referenceEnd(bytes: ByteArray, amp: Int): Int {
+        var i = amp + 1
+        if (i >= bytes.size) return -1
+        val numeric = bytes[i] == HASH
+        val hex = numeric && i + 1 < bytes.size && (bytes[i + 1] == 'x'.code.toByte() || bytes[i + 1] == 'X'.code.toByte())
+        if (numeric) i += if (hex) 2 else 1
+        val start = i
+        while (i < bytes.size && i - start < MAX_REFERENCE) {
+            val c = bytes[i].toInt().toChar()
+            val ok = when {
+                hex -> c.isDigit() || c in 'a'..'f' || c in 'A'..'F'
+                numeric -> c.isDigit()
+                i == start -> c.isAsciiLetter() || c == '_'
+                else -> c.isAsciiLetter() || c.isDigit() || c == '_' || c == '-' || c == '.'
+            }
+            if (!ok) break
+            i++
+        }
+        return if (i > start && i < bytes.size && bytes[i] == SEMICOLON) i else -1
+    }
+
+    private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
+
+    private fun ByteArray.startsWith(prefix: ByteArray, at: Int): Boolean {
+        if (at + prefix.size > size) return false
+        for (k in prefix.indices) if (this[at + k] != prefix[k]) return false
+        return true
+    }
+
+    private fun ByteArray.indexOf(needle: ByteArray, from: Int): Int {
+        var k = from
+        while (k <= size - needle.size) {
+            if (startsWith(needle, k)) return k
+            k++
+        }
+        return -1
     }
 
     private const val AMPERSAND = '&'.code.toByte()
     private const val SEMICOLON = ';'.code.toByte()
+    private const val HASH = '#'.code.toByte()
+    private val CDATA_OPEN = "<![CDATA[".toByteArray(Charsets.US_ASCII)
+    private val CDATA_CLOSE = "]]>".toByteArray(Charsets.US_ASCII)
 
-    /** The longest HTML 4 entity name is eight characters (`thetasym`). */
-    private const val MAX_NAME = 8
+    /** Longer than any entity name or code point a real reference uses. */
+    private const val MAX_REFERENCE = 32
 
     private const val EMPTY_HEAD = "<head></head>"
 }
