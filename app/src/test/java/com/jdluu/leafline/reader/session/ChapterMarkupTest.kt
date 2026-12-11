@@ -274,6 +274,8 @@ class ChapterMarkupTest {
 
         assertTrue(repaired, "<!ENTITY" !in repaired)
         assertTrue(repaired, "lol" !in repaired)
+        assertTrue(repaired, "]>" !in repaired)
+        assertTrue(repaired, "<p>&amp;a9;</p>" in repaired)
         assertTrue(repaired, ChapterMarkup.isWellFormed(repaired.encodeToByteArray()))
     }
 
@@ -285,5 +287,7 @@ class ChapterMarkupTest {
         val repaired = ChapterMarkup.repair(chapter.encodeToByteArray()).decodeToString()
 
         assertTrue(repaired, "a\u00A0b" in repaired || "a&#160;b" in repaired || "a&#xa0;b" in repaired.lowercase())
+        assertTrue(repaired, "]>" !in repaired && "<!ENTITY" !in repaired)
+        assertTrue(repaired, repaired.startsWith("<?xml version=\"1.0\"?><!DOCTYPE html><html"))
     }
 }

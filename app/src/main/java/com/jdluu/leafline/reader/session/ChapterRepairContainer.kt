@@ -112,11 +112,26 @@ internal object ChapterMarkup {
      * left open, is parsed as HTML and written out again as XHTML.
      */
     fun repair(bytes: ByteArray): ByteArray {
-        val repaired = ensureHead(strayCharacters(bytes))
         // Declared entities can nest into a "billion laughs": the XML parser spends seconds on
-        // one before refusing it, or older ones never refuse it. Rebuilt as HTML they are inert.
+        // one before refusing it, or older ones never refuse it. A chapter has no use for its
+        // own, since HTML's named ones become numeric references below, so they are dropped.
+        val withoutEntities = if (XmlEntityGuard.declaresEntities(bytes)) withoutInternalSubset(bytes) else bytes
+        val repaired = ensureHead(strayCharacters(withoutEntities))
+        // Text the subset could not be found in, such as UTF-16, is rebuilt as HTML instead,
+        // which leaves entities inert.
         if (XmlEntityGuard.declaresEntities(repaired)) return reserialize(repaired) ?: repaired
         return if (isWellFormed(repaired)) repaired else reserialize(repaired) ?: repaired
+    }
+
+    private val internalSubset = Regex("<!DOCTYPE([^\\[>]*)\\[[\\s\\S]*?]\\s*>", RegexOption.IGNORE_CASE)
+
+    /** [bytes] with the doctype's internal subset, where entities are declared, removed. */
+    internal fun withoutInternalSubset(bytes: ByteArray): ByteArray {
+        // Latin-1 maps every byte to one character and back, so other bytes pass through as they are.
+        val text = String(bytes, Charsets.ISO_8859_1)
+        val match = internalSubset.find(text) ?: return bytes
+        val doctype = "<!DOCTYPE ${match.groupValues[1].trim()}>"
+        return text.replaceRange(match.range, doctype).toByteArray(Charsets.ISO_8859_1)
     }
 
     /**
