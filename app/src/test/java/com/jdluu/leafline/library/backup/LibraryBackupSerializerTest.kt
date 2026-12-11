@@ -262,7 +262,8 @@ class LibraryBackupSerializerTest {
                     hapticFeedback = true,
                     volumeKeyNavigation = false,
                     invertVolumeKeys = true,
-                    fullScreen = true
+                    fullScreen = true,
+                    ttsRate = 1.75f
                 )
             )
         )
@@ -291,6 +292,7 @@ class LibraryBackupSerializerTest {
         assertEquals("TIME_REMAINING", reader.minimalHudMode)
         assertEquals(true, reader.invertVolumeKeys)
         assertEquals(true, reader.fullScreen)
+        assertEquals(1.75f, reader.ttsRate)
     }
 
     @Test

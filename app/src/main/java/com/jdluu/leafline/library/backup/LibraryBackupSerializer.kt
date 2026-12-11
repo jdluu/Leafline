@@ -173,6 +173,7 @@ object LibraryBackupSerializer {
         reader.volumeKeyNavigation?.let { obj.put("volumeKeyNavigation", it) }
         reader.invertVolumeKeys?.let { obj.put("invertVolumeKeys", it) }
         reader.fullScreen?.let { obj.put("fullScreen", it) }
+        reader.ttsRate?.let { obj.put("ttsRate", it.toDouble()) }
         return obj
     }
 
@@ -425,7 +426,8 @@ object LibraryBackupSerializer {
             hapticFeedback = obj.optNullableBoolean("hapticFeedback"),
             volumeKeyNavigation = obj.optNullableBoolean("volumeKeyNavigation"),
             invertVolumeKeys = obj.optNullableBoolean("invertVolumeKeys"),
-            fullScreen = obj.optNullableBoolean("fullScreen")
+            fullScreen = obj.optNullableBoolean("fullScreen"),
+            ttsRate = obj.optNullableDouble("ttsRate")?.toFloat()
         )
     }
 

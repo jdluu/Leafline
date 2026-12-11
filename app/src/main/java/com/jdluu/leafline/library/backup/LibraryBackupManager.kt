@@ -29,6 +29,7 @@ import com.jdluu.leafline.reader.StyleMode
 import com.jdluu.leafline.reader.TapZoneAction
 import com.jdluu.leafline.reader.TapZoneConfig
 import com.jdluu.leafline.reader.clampBrightness
+import com.jdluu.leafline.reader.clampTtsRate
 import com.jdluu.leafline.reader.fontFamilyFromStoredName
 import com.jdluu.leafline.reader.snapFontSize
 import com.jdluu.leafline.reader.snapPageMargins
@@ -197,7 +198,8 @@ class LibraryBackupManager(
                 hapticFeedback = settings.hapticFeedback,
                 volumeKeyNavigation = settings.volumeKeyNavigation,
                 invertVolumeKeys = settings.invertVolumeKeys,
-                fullScreen = settings.fullScreen
+                fullScreen = settings.fullScreen,
+                ttsRate = settings.ttsRate
             )
         }
 
@@ -563,7 +565,8 @@ class LibraryBackupManager(
             hapticFeedback = backup.hapticFeedback ?: fallback.hapticFeedback,
             volumeKeyNavigation = backup.volumeKeyNavigation ?: fallback.volumeKeyNavigation,
             invertVolumeKeys = backup.invertVolumeKeys ?: fallback.invertVolumeKeys,
-            fullScreen = backup.fullScreen ?: fallback.fullScreen
+            fullScreen = backup.fullScreen ?: fallback.fullScreen,
+            ttsRate = clampTtsRate(backup.ttsRate ?: fallback.ttsRate)
         )
     }
 

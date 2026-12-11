@@ -208,4 +208,23 @@ class ReaderSettingsControllerTest {
         harness.controller.cycleMinimalHudMode()
         assertEquals(MinimalHudMode.CHAPTER_AND_PERCENT, harness.controller.settings.value.minimalHudMode)
     }
+
+    @Test
+    fun `a new read aloud speed is clamped and saved without touching the navigator`() {
+        val harness = Harness()
+
+        harness.controller.submitTtsRate(1.5f)
+        harness.controller.submitTtsRate(1.5f)
+        harness.controller.submitTtsRate(9f)
+
+        assertEquals(TTS_RATE_MAX, harness.controller.settings.value.ttsRate)
+        assertEquals(listOf(1.5f, TTS_RATE_MAX), harness.persisted.map { it.ttsRate })
+        assertTrue(harness.submitted.isEmpty())
+    }
+
+    @Test
+    fun `a speed that is not a number reads as normal speed`() {
+        assertEquals(1.0f, clampTtsRate(Float.NaN))
+        assertEquals(TTS_RATE_MIN, clampTtsRate(0.1f))
+    }
 }

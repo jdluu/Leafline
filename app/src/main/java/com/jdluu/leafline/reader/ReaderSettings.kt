@@ -173,6 +173,15 @@ fun clampBrightness(value: Float): Float {
     return value.coerceIn(BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 }
 
+/** Slowest read aloud speed the speed control offers. */
+const val TTS_RATE_MIN = 0.5f
+
+/** Fastest read aloud speed the speed control offers. */
+const val TTS_RATE_MAX = 3.0f
+
+/** Clamps a read aloud speed into [TTS_RATE_MIN]..[TTS_RATE_MAX]; a value that is not a number reads as 1.0. */
+fun clampTtsRate(value: Float): Float = if (value.isNaN()) 1.0f else value.coerceIn(TTS_RATE_MIN, TTS_RATE_MAX)
+
 /**
  * Returns a copy of these settings with the brightness override replaced by
  * [value], clamped into [BRIGHTNESS_MIN]..[BRIGHTNESS_MAX]. A null value
@@ -253,7 +262,11 @@ data class ReaderSettings(
     /**
      * When true, hides the status and navigation bars while the page has the screen.
      */
-    val fullScreen: Boolean = false
+    val fullScreen: Boolean = false,
+    /**
+     * Read aloud speed, kept between books: a listener rarely changes it once chosen.
+     */
+    val ttsRate: Float = 1.0f
 )
 
 /** Screen orientation policy inside the reading view. */

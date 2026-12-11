@@ -108,6 +108,18 @@ class ReaderSettingsController(
         save(shared)
     }
 
+    /**
+     * Keeps a new read aloud speed for the next book too. The navigator has nothing to
+     * change for it, so only the state and the stored settings are updated.
+     */
+    fun submitTtsRate(rate: Float) {
+        val clamped = clampTtsRate(rate)
+        if (clamped == _settings.value.ttsRate) return
+        _settings.value = _settings.value.copy(ttsRate = clamped)
+        shared = shared.copy(ttsRate = clamped)
+        save(shared)
+    }
+
     /** Cycles through the available minimal HUD display modes and routes through [submit]. */
     fun cycleMinimalHudMode() {
         val current = _settings.value.minimalHudMode

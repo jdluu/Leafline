@@ -113,7 +113,7 @@ class ReaderTtsController(
     private var timerJob: Job? = null
 
     fun setRate(newRate: Float) {
-        val clamped = newRate.coerceIn(0.5f, 3.0f)
+        val clamped = com.jdluu.leafline.reader.clampTtsRate(newRate)
         if (clamped == _rate.value) return
         _rate.value = clamped
         onSetRate(clamped)
