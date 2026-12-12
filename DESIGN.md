@@ -293,6 +293,11 @@ These are non-negotiable, same as the quality bar for the app:
   second radio button, and Dark and OLED stay distinguishable without a
   preview card. The system-following option heads the list and shows the
   scheme in use right now.
+- App icon. One vector leaf, `drawable/ic_leaf.xml`, white on the brand
+  green, serves the launcher icon, the themed icon, and the splash screen; it
+  stays inside the 66dp safe circle of the 108dp canvas so no mask crops it.
+  The notification icon, `ic_stat_leaf.xml`, is the same leaf enlarged for a
+  24dp canvas. No bitmap versions: they blur when a launcher scales them.
 
 ## Anti-patterns
 
