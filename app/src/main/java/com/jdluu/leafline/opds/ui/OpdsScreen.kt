@@ -82,6 +82,7 @@ fun OpdsScreen(
     val selectedSource by viewModel.selectedSource.collectAsState()
     val breadcrumbs by viewModel.breadcrumbs.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val canSearch by viewModel.canSearch.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val searchHistory by viewModel.searchHistory.collectAsState()
     val isLoadingNextPage by viewModel.isLoadingNextPage.collectAsState()
@@ -146,6 +147,7 @@ fun OpdsScreen(
                 onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
                 isSearchActive = isSearchActive,
+                canSearch = canSearch,
                 onSearchToggle = { setSearchActive(!isSearchActive) },
                 onSearchQueryChange = { query -> viewModel.search(query) },
                 onSearchSubmit = { viewModel.recordSearchQuery() },

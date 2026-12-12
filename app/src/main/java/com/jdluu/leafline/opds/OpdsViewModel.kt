@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -75,7 +76,16 @@ class OpdsViewModel(
     private val _paginationError = MutableStateFlow<LoadMoreError?>(null)
     val paginationError: StateFlow<LoadMoreError?> = _paginationError.asStateFlow()
 
-    private var activeSearchTemplate: String? = null
+    private val activeSearchTemplate = MutableStateFlow<String?>(null)
+
+    /**
+     * Whether the catalog on screen can be searched. A catalog without a search link has
+     * nothing to send a query to, so the search button stays hidden rather than reloading
+     * the same page on every keystroke.
+     */
+    val canSearch: StateFlow<Boolean> = activeSearchTemplate
+        .map { !it.isNullOrBlank() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private var feedLoadJob: Job? = null
     private var nextPageJob: Job? = null
 
@@ -103,7 +113,7 @@ class OpdsViewModel(
 
     private fun loadRootFeed(source: OpdsFeedSource) {
         // Another catalog's template would send this catalog's searches to that server.
-        activeSearchTemplate = null
+        activeSearchTemplate.value = null
         _breadcrumbs.value = listOf(BreadcrumbItem(title = source.title, url = source.url))
         loadFeedUrl(source.url)
     }
@@ -147,7 +157,7 @@ class OpdsViewModel(
 
     fun search(query: String) {
         _searchQuery.value = query
-        val template = activeSearchTemplate
+        val template = activeSearchTemplate.value
         if (template == null || query.isBlank()) {
             refresh()
             return
@@ -270,7 +280,7 @@ class OpdsViewModel(
             result.fold(
                 onSuccess = { feed ->
                     if (!feed.searchTemplateUrl.isNullOrBlank()) {
-                        activeSearchTemplate = feed.searchTemplateUrl
+                        activeSearchTemplate.value = feed.searchTemplateUrl
                     }
                     _uiState.value = OpdsUiState.Success(feed)
                 },
