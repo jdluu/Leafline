@@ -10,6 +10,7 @@ import com.jdluu.leafline.theme.HighlightTint
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.shared.publication.Locator
 
 /**
  * Owns highlight/annotation behavior in the reader: saving highlights with
@@ -22,6 +23,8 @@ class AnnotationManager(
     private val scope: LifecycleCoroutineScope,
     private val repository: AnnotationRepository,
     private val navigatorProvider: () -> EpubNavigatorFragment?,
+    /** The highlight's place in this copy of the book, or null when it has none. */
+    private val placeInBook: suspend (Locator) -> Locator?,
     private val bookStableIdProvider: () -> String?,
     private val annotationsProvider: () -> List<Annotation>,
     private val onPendingHighlightChanged: (String?) -> Unit,
@@ -122,8 +125,15 @@ class AnnotationManager(
             onSnackbar(R.string.highlight_open_failed)
             return
         }
-        navigatorProvider()?.go(locator, false)
-        onAnnotationNavigated()
+        scope.launch {
+            val target = placeInBook(locator)
+            if (target == null) {
+                onSnackbar(R.string.highlight_open_failed)
+                return@launch
+            }
+            navigatorProvider()?.go(target, false)
+            onAnnotationNavigated()
+        }
     }
 
     fun updateNote(annotation: Annotation, note: String?) {

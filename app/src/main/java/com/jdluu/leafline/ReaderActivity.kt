@@ -140,6 +140,7 @@ import org.readium.r2.streamer.PublicationOpener
 import com.jdluu.leafline.reader.session.ChapterRepairContainer
 import com.jdluu.leafline.reader.session.MissingChapterContainer
 import com.jdluu.leafline.reader.session.NavigatorTocTitles
+import com.jdluu.leafline.reader.session.SavedPlace
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
 @OptIn(ExperimentalReadiumApi::class)
@@ -232,6 +233,17 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
      * The locator at [progression] (0 to 1) of the whole book, used when a sync
      * peer only reports a percentage. Falls back to the nearest listed position.
      */
+    /** [locator] in this copy of the book; see [SavedPlace]. Null when it cannot be placed. */
+    private suspend fun placeInBook(locator: Locator): Locator? {
+        val pub = publication ?: return locator
+        return SavedPlace.resolve(
+            saved = locator,
+            isInBook = { pub.linkWithHref(it.href) != null },
+            progressionOf = { it.locations.totalProgression },
+            locate = { progression -> withContext(Dispatchers.IO) { pub.locateProgression(progression) } }
+        )
+    }
+
     private suspend fun locatorForProgression(progression: Double): Locator? {
         val pub = publication ?: return null
         return withContext(Dispatchers.IO) {
@@ -433,6 +445,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             scope = lifecycleScope,
             repository = annotationRepository,
             navigatorProvider = { navigator },
+            placeInBook = ::placeInBook,
             bookStableIdProvider = { bookStableId },
             annotationsProvider = { viewModel.uiState.value.annotations },
             onPendingHighlightChanged = { viewModel.pendingHighlightLocator = it },
@@ -465,6 +478,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             repository = bookmarkRepository,
             navigatorLocator = { navigator?.currentLocator?.value?.toJSON()?.toString() },
             navigatorProvider = { navigator },
+            placeInBook = ::placeInBook,
             onBookmarkToggled = { msg -> lifecycleScope.launch { snackbarHostState.showSnackbar(getString(msg)) } },
             onSheetClosed = { viewModel.onBookmarkSheetClosed() }
         )
@@ -718,9 +732,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     pub.positionsByReadingOrder()
                     NavigatorTocTitles.titlesByHref(pub.tableOfContents)
                 }
+                val startLocator = initialLocator?.let { placeInBook(it) }
                 val navigatorFactory = EpubNavigatorFactory(pub)
                 val fragmentFactory = navigatorFactory.createFragmentFactory(
-                    initialLocator = initialLocator,
+                    initialLocator = startLocator,
                     initialPreferences = settingsController.settings.value.toNavigatorPreferences(),
                     listener = this@ReaderActivity,
                     paginationListener = object : EpubNavigatorFragment.PaginationListener {
