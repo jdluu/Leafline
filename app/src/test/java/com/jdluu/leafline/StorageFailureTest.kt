@@ -28,7 +28,7 @@ class StorageFailureTest {
 
     @Test
     fun `a revoked folder or file grant asks the reader to choose it again`() {
-        val expected = "Leafline no longer has access to that file or folder. Choose it again."
+        val expected = "Leafline isn't allowed to open that file or folder. Choose it again."
         assertEquals(expected, knownStorageFailure(SecurityException("Permission Denial: opening provider")))
         assertEquals(expected, knownStorageFailure(FileNotFoundException("/storage/x.json: open failed: EACCES (Permission denied)")))
     }

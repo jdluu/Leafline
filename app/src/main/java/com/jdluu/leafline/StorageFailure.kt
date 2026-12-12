@@ -20,7 +20,7 @@ internal fun knownStorageFailure(error: Throwable): String? {
             "That location can't be written to. Choose another one."
         chain.any { it is SecurityException } ||
             messages.any { it.contains("EACCES") || it.contains("Permission denied", ignoreCase = true) } ->
-            "Leafline no longer has access to that file or folder. Choose it again."
+            "Leafline isn't allowed to open that file or folder. Choose it again."
         chain.any { it is FileNotFoundException } || messages.any { it.contains("ENOENT") } ->
             "That file or folder is no longer there. Choose it again."
         else -> null

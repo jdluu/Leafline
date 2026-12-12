@@ -139,7 +139,7 @@ class LibraryImportRunnerTest {
         advanceUntilIdle()
 
         assertEquals(
-            ImportMessage.Stopped("Leafline no longer has access to that file or folder. Choose it again."),
+            ImportMessage.Stopped("Leafline isn't allowed to open that file or folder. Choose it again."),
             runner.messages.first()
         )
         assertNull(runner.progress.value)
