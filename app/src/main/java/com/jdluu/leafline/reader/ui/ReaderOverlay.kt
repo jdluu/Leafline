@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.jdluu.leafline.sync.ReadingPace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -83,7 +86,9 @@ import com.jdluu.leafline.theme.HighlightTint
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
+import com.jdluu.leafline.theme.leaflineTween
 import com.jdluu.leafline.theme.rememberReduceMotion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 
@@ -533,6 +538,9 @@ internal fun JumpNoticeBanner(
     }
 }
 
+/** How long the loading screen stays still before its spinner fades in. */
+private const val LOADING_PROGRESS_DELAY_MILLIS = 400L
+
 /**
  * Displayed while an EPUB archive is opened asynchronously in the background.
  * Provides a clean back button to allow exiting if the file is large.
@@ -578,9 +586,24 @@ internal fun ReaderLoadingScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
         ) {
+            // Most books open in a fraction of a second; a spinner that flashes for that long,
+            // and stalls while the reader is built, reads as a stutter. It fades in only once
+            // the wait is long enough to need it. The label still reaches a screen reader at once.
+            var showProgress by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(LOADING_PROGRESS_DELAY_MILLIS)
+                showProgress = true
+            }
+            val reduceMotion = rememberReduceMotion()
+            val progressAlpha by animateFloatAsState(
+                targetValue = if (showProgress) 1f else 0f,
+                animationSpec = leaflineTween(200, reduceMotion),
+                label = "reader_loading_progress"
+            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.graphicsLayer { alpha = progressAlpha }
             ) {
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,

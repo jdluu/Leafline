@@ -264,7 +264,9 @@ These are non-negotiable, same as the quality bar for the app:
   and a single clear action where one exists.
 - Loading states. While content is being read a progress indicator is shown
   in the accent tone with an accessible label. Loading is never represented
-  by a misleading empty result.
+  by a misleading empty result. Where most waits are shorter than half a
+  second, as when a book opens, the indicator fades in only after 400ms, so
+  a quick wait shows no flash; its label reaches a screen reader at once.
 - Floating action buttons. Reserved for the primary content action of a
   screen, always reachable without scroll, never stacked or duplicated in
   view. The label, where shown, is the full action name.
