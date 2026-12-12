@@ -140,6 +140,7 @@ import org.readium.r2.streamer.PublicationOpener
 import com.jdluu.leafline.reader.session.ChapterRepairContainer
 import com.jdluu.leafline.reader.session.MissingChapterContainer
 import com.jdluu.leafline.reader.session.NavigatorTocTitles
+import com.jdluu.leafline.reader.session.DeferredClose
 import com.jdluu.leafline.reader.session.SavedPlace
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
@@ -1062,16 +1063,20 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         TtsAudioService.stop(this)
         navigationHistory.clear()
         jumpNoticeDismissJob?.cancel()
-        // Close it on every destroy, rotation and theme changes included: the recreated
-        // reader opens its own copy, so one left open here leaks a zip file descriptor.
-        try {
-            publication?.close()
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not close publication", e)
-        }
+        val closingPublication = publication
         publication = null
         windowController.release()
+        // Tears down the navigator and its WebViews before the book they read from closes.
         super.onDestroy()
+        // Close it on every destroy, rotation and theme changes included: the recreated
+        // reader opens its own copy, so one left open here leaks a zip file descriptor.
+        if (closingPublication != null) {
+            DeferredClose.schedule(
+                scope = appContainer.applicationScope,
+                close = { closingPublication.close() },
+                onError = { e -> Log.w(TAG, "Could not close publication", e) }
+            )
+        }
     }
 
     private fun exportAnnotations(selected: List<Annotation>, title: String) {
