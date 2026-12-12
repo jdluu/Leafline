@@ -41,7 +41,7 @@ class BaselineProfileGenerator {
         waitForLibrary(device)
         if (!device.hasObject(By.textContains(BOOK_TITLE))) importProfileBook(device)
 
-        // Open the book, turn pages both ways, look at the contents, and go back.
+        // Open the book, turn pages both ways, look at the contents and the settings, and go back.
         device.wait(Until.findObject(By.textContains(BOOK_TITLE)), TIMEOUT)?.click()
         device.wait(Until.hasObject(By.clazz("android.webkit.WebView")), TIMEOUT)
         device.waitForIdle()
@@ -49,6 +49,12 @@ class BaselineProfileGenerator {
         repeat(2) { turnPage(device, forward = false) }
         device.click(device.displayWidth / 2, device.displayHeight / 2)
         device.wait(Until.findObject(By.desc("Contents")), TIMEOUT)?.click()
+        device.waitForIdle()
+        device.pressBack()
+        device.waitForIdle()
+        // The settings sheet, opened from the controls, which closing the contents may leave up.
+        if (!device.hasObject(By.desc(READER_SETTINGS))) device.click(device.displayWidth / 2, device.displayHeight / 2)
+        device.wait(Until.findObject(By.desc(READER_SETTINGS)), TIMEOUT)?.click()
         device.waitForIdle()
         device.pressBack()
         device.waitForIdle()
@@ -116,6 +122,7 @@ class BaselineProfileGenerator {
     private companion object {
         const val PACKAGE = "com.jdluu.leafline"
         const val IMPORT = "Import EPUB"
+        const val READER_SETTINGS = "Reader settings"
         const val PICKER = "com.android.documentsui"
         const val ASSET = "profile-book.epub"
         const val FILE_NAME = "leafline-profile-book.epub"
