@@ -260,11 +260,13 @@ class OpdsViewModelTest {
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.canSearch.value)
 
-        // The second catalog offers no search.
+        // The second catalog offers no search, so its search button is hidden.
         opdsClient.feedSearchTemplate = null
         viewModel.selectSource(second)
         testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.canSearch.value)
         viewModel.search("whale")
         testScheduler.advanceUntilIdle()
 

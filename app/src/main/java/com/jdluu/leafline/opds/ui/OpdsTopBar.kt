@@ -68,6 +68,7 @@ internal fun OpdsTopBar(
     onRemoveCredentials: (OpdsFeedSource) -> Unit,
     searchQuery: String,
     isSearchActive: Boolean,
+    canSearch: Boolean = true,
     onSearchToggle: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchSubmit: () -> Unit = {},
@@ -257,8 +258,10 @@ internal fun OpdsTopBar(
                 }
             },
             actions = {
-                IconButton(onClick = onSearchToggle) {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.opds_top_bar_search_catalog_2))
+                if (canSearch) {
+                    IconButton(onClick = onSearchToggle) {
+                        Icon(imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.opds_top_bar_search_catalog_2))
+                    }
                 }
                 IconButton(onClick = onAddFeedClick) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.opds_top_bar_add_custom_feed))
