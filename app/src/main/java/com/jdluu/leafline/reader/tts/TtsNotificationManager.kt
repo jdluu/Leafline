@@ -126,7 +126,7 @@ object TtsNotificationManager {
         val builder = Notification.Builder(context, CHANNEL_ID)
 
         return builder
-            .setSmallIcon(R.drawable.splash_leaf)
+            .setSmallIcon(R.drawable.ic_stat_leaf)
             .setContentTitle(primaryTitle)
             .setContentText(secondaryText)
             .apply {

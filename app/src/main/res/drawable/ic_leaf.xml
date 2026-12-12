@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Leafline's leaf mark, drawn on the 108dp adaptive-icon canvas and kept inside its 66dp
+  safe circle, so no launcher mask, themed icon, or splash screen crops it. One drawable
+  serves the launcher foreground, the themed icon, the splash screen, and the read-aloud
+  notification. The veins are cut out of the leaf (evenOdd), so it works as a silhouette.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38.56,69.44C28.26,60.62 45.18,33.41 76.06,31.94C75.33,45.91 59.88,68.71 38.56,69.44ZM40.80,65.80 L72.16,35.39 L72.61,35.84 L42.20,67.20ZM45.20,60.70 L45.60,49.59 L46.22,49.59 L46.76,60.69ZM52.56,53.37 L52.59,41.88 L53.21,41.85 L54.12,53.31ZM59.92,45.87 L61.78,36.31 L62.40,36.40 L61.46,46.10ZM50.19,58.30 L59.12,58.10 L59.17,58.72 L50.31,59.85ZM57.51,50.95 L66.10,50.38 L66.17,51.00 L57.70,52.49ZM63.98,44.36 L71.33,42.45 L71.53,43.05 L64.46,45.84Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.40,65.40 L30.47,76.06 L30.76,77.24 L31.94,77.53 L42.60,67.60Z" />
+</vector>
