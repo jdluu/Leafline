@@ -46,10 +46,6 @@ All of these are off until you set them up.
 - Sign in to Hardcover to send reading progress, matched by ISBN. Any book can be kept out from its details.
 - Sync your position with KOReader and other Leafline installs through a KOReader sync server.
 
-## Known problems
-
-Backup files made with 0.5.2 or earlier can contain a catalog's key or login if it was part of the catalog's address. If you shared one, change that key or login.
-
 ## Install
 
 Requires **Android 8.0 (API 26) or newer**.
