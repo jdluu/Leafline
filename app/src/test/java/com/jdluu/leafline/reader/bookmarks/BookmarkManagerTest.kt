@@ -11,8 +11,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class BookmarkManagerTest {
 
     private class FakeBookmarkRepository : BookmarkRepository {
@@ -83,5 +86,28 @@ class BookmarkManagerTest {
         advanceUntilIdle()
 
         assertEquals("unset", repository.recordedLabel)
+    }
+
+    @Test
+    fun `a bookmark with no place in this copy says so and keeps the list open`() = runTest {
+        val messages = mutableListOf<Int>()
+        var sheetClosed = false
+        val manager = BookmarkManager(
+            scope = this,
+            repository = FakeBookmarkRepository(),
+            navigatorLocator = { null },
+            navigatorProvider = { null },
+            placeInBook = { null },
+            onBookmarkToggled = { messages += it },
+            onSheetClosed = { sheetClosed = true }
+        )
+
+        manager.navigateTo(
+            Bookmark(id = 1, bookId = "book-id", locatorJson = """{"href":"/OEBPS/c4.xhtml","type":"application/xhtml+xml"}""", createdAt = 0L)
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf(com.jdluu.leafline.R.string.bookmark_open_failed), messages)
+        assertEquals(false, sheetClosed)
     }
 }

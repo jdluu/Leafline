@@ -76,6 +76,7 @@
     <string name="book_search_whole_word">Whole word</string>
     <string name="bookmark_added">Bookmark added</string>
     <string name="bookmark_annotation_choose_highlight_color">Choose highlight color</string>
+    <string name="bookmark_open_failed">Leafline can\'t find where this bookmark is in the book.</string>
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="hardcover_connected">Connected to Hardcover. Turn on progress sync to start sending.</string>
     <string name="hardcover_connected_as">Connected to Hardcover as user %1$s. Turn on progress sync to start sending.</string>

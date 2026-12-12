@@ -7,6 +7,7 @@ import com.jdluu.leafline.library.data.BookmarkRepository
 import com.jdluu.leafline.library.data.BookmarkToggleResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.readium.r2.shared.publication.Locator
 
 /**
  * Manages bookmark CRUD operations for the reader.
@@ -19,6 +20,8 @@ class BookmarkManager(
     private val repository: BookmarkRepository,
     private val navigatorLocator: () -> String?,
     private val navigatorProvider: () -> org.readium.r2.navigator.epub.EpubNavigatorFragment?,
+    /** The bookmark's place in this copy of the book, or null when it has none. */
+    private val placeInBook: suspend (Locator) -> Locator? = { it },
     private val onBookmarkToggled: (messageRes: Int) -> Unit = {},
     private val onSheetClosed: () -> Unit = {},
 ) {
@@ -57,15 +60,22 @@ class BookmarkManager(
 
     fun navigateTo(bookmark: Bookmark) {
         val locator = try {
-            org.readium.r2.shared.publication.Locator.Companion.fromJSON(
+            Locator.fromJSON(
                 org.json.JSONObject(bookmark.locatorJson)
             )
         } catch (e: Exception) {
             Log.w(TAG, "Could not parse bookmark locator", e)
             null
         } ?: return
-        navigatorProvider()?.go(locator, false)
-        onSheetClosed()
+        scope.launch {
+            val target = placeInBook(locator)
+            if (target == null) {
+                onBookmarkToggled(R.string.bookmark_open_failed)
+                return@launch
+            }
+            navigatorProvider()?.go(target, false)
+            onSheetClosed()
+        }
     }
 
     companion object {
