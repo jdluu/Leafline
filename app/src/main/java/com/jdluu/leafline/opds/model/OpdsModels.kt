@@ -79,8 +79,14 @@ data class OpdsFeedResult(
     val groups: List<OpdsGroup> = emptyList(),
     val searchTemplateUrl: String? = null,
     val nextPageUrl: String? = null,
-    val previousPageUrl: String? = null
-)
+    val previousPageUrl: String? = null,
+    /** How many books the whole shelf holds across its pages, when the catalog says. */
+    val totalBooks: Int? = null
+) {
+    /** The shelf's full count, only while it is more than the books already shown. */
+    val unshownTotal: Int?
+        get() = totalBooks?.takeIf { it > books.size }
+}
 
 /**
  * An item in the breadcrumb navigation stack for hierarchical catalog browsing.

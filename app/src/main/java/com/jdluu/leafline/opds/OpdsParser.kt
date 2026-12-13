@@ -136,7 +136,12 @@ object OpdsParser {
             groups = groups,
             searchTemplateUrl = searchTemplateUrl,
             nextPageUrl = nextPageUrl,
-            previousPageUrl = prevPageUrl
+            previousPageUrl = prevPageUrl,
+            // OPDS 2 `numberOfItems` or OPDS 1 `opensearch:totalResults`. On a shelf of
+            // shelves it counts the shelves, so it is kept only where books are listed.
+            totalBooks = books.takeIf { it.isNotEmpty() }?.let {
+                (feed.metadata.numberOfItems ?: descriptions.value.totalResults)?.takeIf { it > 0 }
+            }
         )
     }
 
