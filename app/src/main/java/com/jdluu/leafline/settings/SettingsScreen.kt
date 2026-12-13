@@ -57,7 +57,8 @@ fun SettingsTab(
     onAppearanceChange: (ThemeMode) -> Unit,
     notesExporter: NotesExporter? = null,
     backupRunner: BackupRestoreRunner? = null,
-    scrollState: ScrollState = rememberScrollState()
+    scrollState: ScrollState = rememberScrollState(),
+    onMessage: (String) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -75,7 +76,7 @@ fun SettingsTab(
                 onAppearanceChange = onAppearanceChange
             )
             Spacer(Modifier.height(Spacing.lg))
-            SyncSection()
+            SyncSection(onMessage = onMessage)
             Spacer(Modifier.height(Spacing.lg))
             HardcoverSection()
             Spacer(Modifier.height(Spacing.lg))

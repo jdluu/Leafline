@@ -95,12 +95,14 @@ import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
 import com.jdluu.leafline.settings.hardcoverFailureText
 import com.jdluu.leafline.settings.hardcoverSignInProblemText
+import com.jdluu.leafline.hardcover.HardcoverSignInProgress
 import com.jdluu.leafline.settings.SettingsTab
 import com.jdluu.leafline.theme.AppearanceStore
 import com.jdluu.leafline.theme.LeaflineTheme
 import com.jdluu.leafline.theme.LocalReduceMotion
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -121,6 +123,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private val snackbarMessages = Channel<String>(Channel.BUFFERED)
+
+    /** Asks the shell to show Settings, where a Hardcover sign-in reports how it went. */
+    private val settingsRequests = Channel<Unit>(Channel.CONFLATED)
+    internal val settingsRequestFlow = settingsRequests.receiveAsFlow()
     internal val snackbarFlow = snackbarMessages.receiveAsFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -158,10 +164,17 @@ class MainActivity : ComponentActivity() {
         if (data.scheme != HARDCOVER_REDIRECT_SCHEME) return
         if (!data.toString().contains(HARDCOVER_REDIRECT_PATH)) return
 
+        // Said before the exchange starts, so the Settings form never mistakes a sign-in
+        // that is on its way for one the browser never handed back.
+        HardcoverSignInProgress.redirectReceived()
+        // The browser can hand the sign-in to a fresh copy of this screen, which would
+        // open on the library, away from the section that shows how it went.
+        settingsRequests.trySend(Unit)
         lifecycleScope.launch {
             val coordinator = applicationContext.appContainer.hardcoverOAuth
             try {
                 val config = coordinator.completeAuthorization(data.toString())
+                HardcoverSignInProgress.connected(config.userId)
                 showMessage(
                     if (config.userId != null) {
                         getString(R.string.hardcover_connected_as, config.userId.toString())
@@ -170,14 +183,21 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             } catch (e: HardcoverOAuthException) {
-                showMessage(resources.hardcoverSignInProblemText(e))
+                reportHardcoverFailure(resources.hardcoverSignInProblemText(e))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                showMessage(resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again))
+                reportHardcoverFailure(resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again))
             } finally {
                 // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
             }
         }
+    }
+
+    private fun reportHardcoverFailure(message: String) {
+        HardcoverSignInProgress.failed(message)
+        showMessage(message)
     }
 
     fun showMessage(message: String) {
@@ -264,6 +284,9 @@ fun LeaflineApp(activity: MainActivity) {
     )
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(activity) {
+        activity.settingsRequestFlow.collect { selectedTab = LeaflineTab.Settings.ordinal }
+    }
     val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
     // Library is the start destination: Back from Explore or Settings returns to it
     // instead of closing the app. Handlers inside each tab are registered later and
@@ -441,7 +464,8 @@ fun LeaflineApp(activity: MainActivity) {
                             },
                             notesExporter = activity.appContainer.notesExporter,
                             backupRunner = activity.appContainer.backupRunner,
-                            scrollState = settingsScrollState
+                            scrollState = settingsScrollState,
+                            onMessage = activity::showMessage
                         )
                         null -> {}
                     }

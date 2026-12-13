@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,10 +53,11 @@ import com.jdluu.leafline.sync.koreaderConfigToSave
 import com.jdluu.leafline.theme.FormPanel
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun SyncSection() {
+internal fun SyncSection(onMessage: (String) -> Unit = {}) {
     val context = LocalContext.current
     // Touch the container once so saved settings land in the store before the
     // row summary reads it; otherwise a fresh process reports "Not set up".
@@ -89,18 +91,25 @@ internal fun SyncSection() {
             )
         }
     ) {
-        KoreaderSyncForm(stored = stored)
+        KoreaderSyncForm(stored = stored, onMessage = onMessage)
     }
 }
 
 /**
  * The KOReader sync form, collapsed behind its summary row until opened.
+ *
+ * Saving also signs in, so the reader learns at once whether the server takes these
+ * details. Each result is also passed to [onMessage], since the line under the form can
+ * sit below the keyboard or the fold.
  */
 @Composable
-private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
+private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) -> Unit) {
     val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Hidden rather than unfocused: on Android 8, clearing focus hands it to the first
+    // field, which opens the keyboard again over the result.
+    val keyboard = LocalSoftwareKeyboardController.current
     // Unsaved edits survive a rotation or theme change; the password is not put in saved state.
     var serverUrl by rememberSaveable { mutableStateOf(stored?.serverUrl.orEmpty()) }
     var syncUsername by rememberSaveable { mutableStateOf(stored?.username.orEmpty()) }
@@ -128,21 +137,33 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
     val urlValid = isKoreaderServerUrlValid(serverUrl)
     val showUrlError = serverUrl.isNotBlank() && !urlValid
 
-    fun testConnection() {
+    fun report(next: SettingsStatus) {
+        status = next
+        onMessage(next.message)
+    }
+
+    /**
+     * Signs in with [config] and reports how it went. [afterSave] words the result as the
+     * second half of a save, which has already happened whatever the server says.
+     */
+    fun checkSignIn(config: KoreaderSyncConfig, afterSave: Boolean) {
         testing = true
-        status = null
+        status = if (afterSave) {
+            SettingsStatus(stringRes.getString(R.string.sync_saved_checking), StatusKind.INFO)
+        } else {
+            null
+        }
         scope.launch {
-            status = try {
+            val outcome = try {
                 val authorized = context.appContainer.koreaderSyncApi
-                    .auth(serverUrl.trim(), syncUsername.trim(), syncPassword)
-                if (authorized) {
-                    SettingsStatus(stringRes.getString(R.string.sync_connection_ok), StatusKind.SUCCESS)
-                } else {
-                    SettingsStatus(stringRes.getString(R.string.sync_auth_failed), StatusKind.FAILURE)
-                }
+                    .auth(config.serverUrl, config.username, config.password)
+                if (authorized) SignInCheck.Accepted else SignInCheck.Rejected
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                SettingsStatus(com.jdluu.leafline.sync.koreaderSyncFailure(e), StatusKind.FAILURE)
+                SignInCheck.Failed(com.jdluu.leafline.sync.koreaderSyncFailure(e))
             }
+            report(signInCheckStatus(stringRes, outcome, config.username, afterSave))
             testing = false
         }
     }
@@ -242,18 +263,26 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs)
             ) {
                 OutlinedButton(
-                    onClick = { testConnection() },
+                    onClick = {
+                        keyboard?.hide()
+                        checkSignIn(currentConfig(), afterSave = false)
+                    },
                     enabled = !testing,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text(if (testing) stringResource(R.string.sync_settings_testing_u2026) else stringResource(R.string.sync_settings_test_connection)) }
                 Button(
                     onClick = {
+                        keyboard?.hide()
                         val saved = koreaderConfigToSave(currentConfig(), KoreaderSyncConfigStore.config)
                         enabled = saved.enabled
                         applySyncConfig(saved)
-                        status = SettingsStatus(stringRes.getString(R.string.sync_settings_saved), StatusKind.SUCCESS)
+                        if (saved.username.isBlank()) {
+                            report(SettingsStatus(stringRes.getString(R.string.sync_settings_saved), StatusKind.SUCCESS))
+                        } else {
+                            checkSignIn(saved, afterSave = true)
+                        }
                     },
-                    enabled = urlValid,
+                    enabled = urlValid && !testing,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text(stringResource(R.string.notes_export_save)) }
             }
@@ -265,4 +294,32 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?) {
             modifier = Modifier.padding(top = Spacing.xs)
         )
     }
+}
+
+/** The status line for a KOReader sign-in check, on its own or straight after a save. */
+internal fun signInCheckStatus(
+    res: android.content.res.Resources,
+    outcome: SignInCheck,
+    username: String,
+    afterSave: Boolean
+): SettingsStatus = when (outcome) {
+    SignInCheck.Accepted -> SettingsStatus(
+        res.getString(if (afterSave) R.string.sync_saved_signed_in else R.string.sync_signed_in_as, username),
+        StatusKind.SUCCESS
+    )
+    SignInCheck.Rejected -> SettingsStatus(
+        res.getString(if (afterSave) R.string.sync_saved_not_accepted else R.string.sync_auth_failed),
+        StatusKind.FAILURE
+    )
+    is SignInCheck.Failed -> SettingsStatus(
+        if (afterSave) res.getString(R.string.sync_saved_check_failed, outcome.reason) else outcome.reason,
+        StatusKind.FAILURE
+    )
+}
+
+/** What the server said to a sign-in. */
+internal sealed interface SignInCheck {
+    data object Accepted : SignInCheck
+    data object Rejected : SignInCheck
+    data class Failed(val reason: String) : SignInCheck
 }
