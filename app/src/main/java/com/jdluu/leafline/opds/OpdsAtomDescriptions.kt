@@ -11,11 +11,22 @@ import org.xmlpull.v1.XmlPullParser
  * edition that way) arrives empty. Each description is keyed by the entry's id and by
  * every acquisition link, so a publication can find its own whether or not it has an id.
  * A shelf's description is keyed by the address it opens; Readium keeps none for shelves.
+ *
+ * Covers are kept the same way. Readium drops a relative link whose query holds a colon,
+ * and Grimmory and BookLore stamp every cover address with a time such as
+ * `cover?2026-12-13T04:50:12Z`, so without this none of their covers would show.
  */
-internal class OpdsAtomDescriptions private constructor(private val byKey: Map<String, String>) {
+internal class OpdsAtomDescriptions private constructor(
+    private val byKey: Map<String, String>,
+    private val coversByKey: Map<String, String> = emptyMap()
+) {
 
     fun find(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
         identifier?.let { byKey[idKey(it)] } ?: downloadUrl?.let { byKey[hrefKey(it, feedUrl)] }
+
+    /** The entry's cover address, resolved against the feed, full image before thumbnail. */
+    fun findCover(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
+        identifier?.let { coversByKey[idKey(it)] } ?: downloadUrl?.let { coversByKey[hrefKey(it, feedUrl)] }
 
     /** The description of the shelf that opens [href], such as its author on Gutenberg. */
     fun findShelf(href: String, feedUrl: String): String? = byKey[shelfKey(href, feedUrl)]
@@ -25,6 +36,9 @@ internal class OpdsAtomDescriptions private constructor(private val byKey: Map<S
         private val BLOCKS = setOf("p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr")
         private const val BREAK = '\u0000'
         private val SPACES = Regex("\\s+")
+
+        private const val REL_IMAGE = "http://opds-spec.org/image"
+        private const val REL_THUMBNAIL = "http://opds-spec.org/image/thumbnail"
 
         val EMPTY = OpdsAtomDescriptions(emptyMap())
 
@@ -40,29 +54,37 @@ internal class OpdsAtomDescriptions private constructor(private val byKey: Map<S
         /** Reads [xml] up to the first place it stops being well formed. */
         fun fromAtomFeed(xml: ByteArray, feedUrl: String): OpdsAtomDescriptions {
             val byKey = mutableMapOf<String, String>()
+            val coversByKey = mutableMapOf<String, String>()
             runCatching {
                 val parser = Xml.newPullParser()
                 parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
                 parser.setInput(ByteArrayInputStream(xml), null)
                 while (parser.next() != XmlPullParser.END_DOCUMENT) {
                     if (parser.eventType == XmlPullParser.START_TAG && isAtom(parser, "entry")) {
-                        readEntry(parser, feedUrl, byKey)
+                        readEntry(parser, feedUrl, byKey, coversByKey)
                     }
                 }
             }
-            return OpdsAtomDescriptions(byKey)
+            return OpdsAtomDescriptions(byKey, coversByKey)
         }
 
         private fun isAtom(parser: XmlPullParser, name: String) =
             parser.name == name && (parser.namespace.isNullOrEmpty() || parser.namespace == ATOM)
 
-        private fun readEntry(parser: XmlPullParser, feedUrl: String, byKey: MutableMap<String, String>) {
+        private fun readEntry(
+            parser: XmlPullParser,
+            feedUrl: String,
+            byKey: MutableMap<String, String>,
+            coversByKey: MutableMap<String, String>
+        ) {
             val entryDepth = parser.depth
             var id: String? = null
             val hrefs = mutableListOf<String>()
             val shelfHrefs = mutableListOf<String>()
             var summary: String? = null
             var content: String? = null
+            var image: String? = null
+            var thumbnail: String? = null
             while (parser.next() != XmlPullParser.END_DOCUMENT) {
                 if (parser.eventType == XmlPullParser.END_TAG && parser.depth == entryDepth) break
                 if (parser.eventType != XmlPullParser.START_TAG || parser.depth != entryDepth + 1) continue
@@ -75,11 +97,17 @@ internal class OpdsAtomDescriptions private constructor(private val byKey: Map<S
                         if (!href.isNullOrBlank()) {
                             if ("acquisition" in rel) hrefs += href
                             if ("subsection" in rel || "opds-catalog" in type) shelfHrefs += href
+                            if (rel == REL_IMAGE && image == null) image = href
+                            if (rel == REL_THUMBNAIL && thumbnail == null) thumbnail = href
                         }
                     }
                     isAtom(parser, "summary") -> summary = readText(parser)
                     isAtom(parser, "content") -> content = readText(parser)
                 }
+            }
+            (image ?: thumbnail)?.let { resolve(it, feedUrl) }?.let { cover ->
+                id?.takeIf { it.isNotBlank() }?.let { coversByKey[idKey(it)] = cover }
+                hrefs.forEach { coversByKey[hrefKey(it, feedUrl)] = cover }
             }
             val description = content?.takeIf { it.isNotBlank() } ?: summary?.takeIf { it.isNotBlank() } ?: return
             id?.takeIf { it.isNotBlank() }?.let { byKey[idKey(it)] = description }

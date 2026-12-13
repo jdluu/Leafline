@@ -166,15 +166,16 @@ object OpdsParser {
                     it.rels.contains("cover")
             } ?: pub.links.firstOrNull { it.mediaType?.isBitmap == true }
 
-        val coverUrl = coverLink?.href?.let { href ->
-            href.resolve(baseUrl)?.toString() ?: href.toString()
-        }
-
         val acquisitionLink = epubLink(pub.links)
 
         val downloadUrl = acquisitionLink?.href?.let { href ->
             href.resolve(baseUrl)?.toString() ?: href.toString()
         }
+
+        // Readium drops some cover links it cannot read; the feed itself still has them.
+        val coverUrl = coverLink?.href?.let { href ->
+            href.resolve(baseUrl)?.toString() ?: href.toString()
+        } ?: descriptions.value.findCover(pub.metadata.identifier, downloadUrl, feedUrlString)
 
         // The catalog list is keyed by id, so an entry without one needs a fallback
         // that two different books cannot share: a title alone repeats too often.
