@@ -618,6 +618,7 @@
     <string name="hardcover_sign_in_waiting">Finish signing in on Hardcover\'s page. Your browser brings you back here when it\'s done.</string>
     <string name="hardcover_sign_in_finishing">Finishing sign-in\u2026</string>
     <string name="hardcover_sign_in_no_reply">Hardcover didn\'t send the sign-in back to Leafline. If you signed in there, tap Connect again and let your browser open Leafline.</string>
+    <string name="hardcover_sign_in_no_browser">No app on this phone can open Hardcover\'s sign-in page. Install or turn on a web browser, then try again.</string>
     <string name="hardcover_sign_in_try_again">Hardcover didn\'t finish signing you in. Try again.</string>
     <string name="library_top_selected_count">%1$d selected</string>
     <string name="reader_overlay_back_to_source">Back to %1$s</string>

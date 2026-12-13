@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
  * and each book's details can then keep that one book out.
  */
 @Composable
-internal fun HardcoverSection() {
+internal fun HardcoverSection(onMessage: (String) -> Unit = {}) {
     val context = LocalContext.current
     remember { context.appContainer.hardcoverConfigStore }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -86,12 +86,12 @@ internal fun HardcoverSection() {
             )
         }
     ) {
-        HardcoverForm(stored = stored)
+        HardcoverForm(stored = stored, onMessage = onMessage)
     }
 }
 
 @Composable
-private fun HardcoverForm(stored: HardcoverConfig?) {
+private fun HardcoverForm(stored: HardcoverConfig?, onMessage: (String) -> Unit) {
     val stringRes = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -127,13 +127,27 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
         }
     }
 
+    fun noBrowser() {
+        val message = stringRes.getString(R.string.hardcover_sign_in_no_browser)
+        HardcoverSignInProgress.failed(message)
+        onMessage(message)
+    }
+
     fun startSignIn() {
         val url = coordinator.startAuthorization()
         if (url == null) {
             status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
         } else {
             HardcoverSignInProgress.started()
-            uriHandler.openUri(url)
+            try {
+                uriHandler.openUri(url)
+            } catch (e: IllegalArgumentException) {
+                // Compose reports a phone with no browser to take the page this way,
+                // wrapping the ActivityNotFoundException.
+                noBrowser()
+            } catch (e: android.content.ActivityNotFoundException) {
+                noBrowser()
+            }
         }
     }
 
