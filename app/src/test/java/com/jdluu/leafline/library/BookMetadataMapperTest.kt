@@ -97,6 +97,25 @@ class BookMetadataMapperTest {
 
     @OptIn(ExperimentalTime::class)
     @Test
+    fun `an author named twice is listed once`() {
+        val metadata = Metadata().copy(
+            authors = listOf(
+                Contributor(name = "Shogo Kinugasa"),
+                Contributor(name = "Tomoseshunsaku"),
+                Contributor(name = "shogo kinugasa ")
+            )
+        )
+        val result = BookMetadataMapper.map(
+            metadata = metadata,
+            filePath = "/path/to/file.epub",
+            fileHash = "hash123",
+            addedAt = Instant.parse("2024-01-15T10:30:00Z")
+        )
+        assertEquals(listOf("Shogo Kinugasa", "Tomoseshunsaku"), result.authors)
+    }
+
+    @OptIn(ExperimentalTime::class)
+    @Test
     fun `language extracts from Language object`() {
         val metadata = Metadata().copy(languages = listOf("en-US"))
         val result = BookMetadataMapper.map(
