@@ -376,4 +376,67 @@ class OpdsParserTest {
             result.books.map { it.coverUrl }
         )
     }
+
+    @Test
+    fun aShelfKeepsTheTotalItsCatalogGives() {
+        val page = """
+            <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+              <id>all</id>
+              <title>All Books</title>
+              <opensearch:totalResults>481</opensearch:totalResults>
+              <opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+              <link rel="next" href="/catalog?page=2" type="application/atom+xml"/>
+              <entry><title>One</title><id>urn:b:1</id><link rel="http://opds-spec.org/acquisition" href="/1.epub" type="application/epub+zip"/></entry>
+              <entry><title>Two</title><id>urn:b:2</id><link rel="http://opds-spec.org/acquisition" href="/2.epub" type="application/epub+zip"/></entry>
+            </feed>
+        """.trimIndent()
+
+        val result = OpdsParser.parse(page.toByteArray(), "https://books.example/catalog?page=1")
+
+        assertEquals(481, result.totalBooks)
+        assertEquals(481, result.unshownTotal)
+        assertNull(result.copy(totalBooks = 2).unshownTotal)
+    }
+
+    @Test
+    fun aShelfOfShelvesHasNoBookTotal() {
+        val authors = """
+            <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+              <id>authors</id>
+              <title>Authors</title>
+              <opensearch:totalResults>93</opensearch:totalResults>
+              <entry><title>Austen</title><id>a1</id><link rel="subsection" href="/catalog?author=Austen" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/></entry>
+            </feed>
+        """.trimIndent()
+
+        val result = OpdsParser.parse(authors.toByteArray(), "https://books.example/authors")
+
+        assertNull(result.totalBooks)
+    }
+
+    @Test
+    fun aCatalogWithoutATotalShowsOnlyWhatLoaded() {
+        val result = OpdsParser.parse(sampleOpds1Xml.toByteArray(), "https://example.com/opds")
+
+        assertNull(result.totalBooks)
+        assertNull(result.unshownTotal)
+    }
+
+    @Test
+    fun anOpds2ShelfKeepsItsNumberOfItems() {
+        val json = """
+            {
+              "metadata": { "title": "All", "numberOfItems": 120 },
+              "links": [{ "rel": "next", "href": "https://books.example/all?page=2", "type": "application/opds+json" }],
+              "publications": [{
+                "metadata": { "title": "Dune" },
+                "links": [{ "rel": "http://opds-spec.org/acquisition", "href": "https://books.example/dune.epub", "type": "application/epub+zip" }]
+              }]
+            }
+        """.trimIndent()
+
+        val result = OpdsParser.parse(json.toByteArray(), "https://books.example/all", isJson = true)
+
+        assertEquals(120, result.totalBooks)
+    }
 }
