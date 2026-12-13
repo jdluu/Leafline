@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.View
 import android.view.WindowManager
+import androidx.core.view.WindowInsetsCompat
 import com.jdluu.leafline.R
 import com.jdluu.leafline.reader.ReaderOrientation
 import com.jdluu.leafline.reader.theme.ReaderTheme
@@ -56,6 +57,19 @@ class ReaderWindowController(private val activity: Activity) {
                 }
             }
         }
+    }
+
+    /**
+     * Stops window insets at the page container through Android 10. There, with the page laid
+     * out behind the bars, each inset pass reaches the pages twice with different values, and
+     * androidx.core answers every mismatch with another pass, so the reader never goes idle.
+     * The pages read the camera cutout from the window directly, so they lose nothing.
+     */
+    fun keepInsetsFromPages() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
+        val consumed = WindowInsetsCompat.CONSUMED.toWindowInsets() ?: return
+        activity.findViewById<View>(R.id.navigator_container)
+            ?.setOnApplyWindowInsetsListener { _, _ -> consumed }
     }
 
     fun applySystemBars(hidden: Boolean) {
