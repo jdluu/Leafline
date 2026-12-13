@@ -78,7 +78,7 @@ fun SettingsTab(
             Spacer(Modifier.height(Spacing.lg))
             SyncSection(onMessage = onMessage)
             Spacer(Modifier.height(Spacing.lg))
-            HardcoverSection()
+            HardcoverSection(onMessage = onMessage)
             Spacer(Modifier.height(Spacing.lg))
             if (notesExporter != null || backupRunner != null) {
                 YourDataSection(
