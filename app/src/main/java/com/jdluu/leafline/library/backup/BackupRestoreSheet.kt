@@ -1,5 +1,6 @@
 package com.jdluu.leafline.library.backup
 
+import com.jdluu.leafline.launchOrElse
 import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
@@ -66,7 +67,12 @@ fun BackupRestoreSheet(
     modifier: Modifier = Modifier
 ) {
     val stringRes = LocalResources.current
-    val contentResolver = LocalContext.current.applicationContext.contentResolver
+    val context = LocalContext.current
+    val contentResolver = context.applicationContext.contentResolver
+    // A toast, since a message behind this sheet would not be seen.
+    fun noFilesApp() {
+        android.widget.Toast.makeText(context, stringRes.getString(R.string.no_files_app), android.widget.Toast.LENGTH_LONG).show()
+    }
 
     // The runner outlives this sheet, so a rotation mid-export neither cancels the
     // write nor loses the result.
@@ -237,7 +243,7 @@ fun BackupRestoreSheet(
                     Button(
                         onClick = {
                             val timeStamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                            createDocumentLauncher.launch("leafline-backup-$timeStamp.json")
+                            createDocumentLauncher.launchOrElse("leafline-backup-$timeStamp.json") { noFilesApp() }
                         },
                         enabled = !isProcessing,
                         modifier = Modifier.fillMaxWidth()
@@ -276,7 +282,7 @@ fun BackupRestoreSheet(
                     Spacer(Modifier.height(Spacing.sm))
                     OutlinedButton(
                         onClick = {
-                            openDocumentLauncher.launch(BACKUP_MIME_TYPES)
+                            openDocumentLauncher.launchOrElse(BACKUP_MIME_TYPES) { noFilesApp() }
                         },
                         enabled = !isProcessing,
                         modifier = Modifier.fillMaxWidth()

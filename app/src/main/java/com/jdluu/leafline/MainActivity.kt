@@ -386,7 +386,7 @@ fun LeaflineApp(activity: MainActivity) {
             floatingActionButton = {
                 if (selectedTab == LeaflineTab.Library.ordinal && libraryBooks.isNotEmpty()) {
                     FloatingActionButton(
-                        onClick = { importEpubLauncher.launch(arrayOf(MainActivity.EPUB_MIME_TYPE)) }
+                        onClick = { importEpubLauncher.launchOrElse(arrayOf(MainActivity.EPUB_MIME_TYPE)) { activity.showMessage(activity.getString(R.string.no_files_app)) } }
                     ) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.library_import_epub))
                     }
@@ -441,11 +441,11 @@ fun LeaflineApp(activity: MainActivity) {
                             gridState = libraryGridState,
                             searchActive = librarySearchActive,
                             onSearchActiveChange = { librarySearchActive = it },
-                            onImportEpub = { importEpubLauncher.launch(arrayOf(MainActivity.EPUB_MIME_TYPE)) },
-                            onAddLibraryFolder = { addLibraryFolderLauncher.launch(null) },
+                            onImportEpub = { importEpubLauncher.launchOrElse(arrayOf(MainActivity.EPUB_MIME_TYPE)) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
+                            onAddLibraryFolder = { addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
                             onReselectFolder = { uri ->
                                 pendingReplaceFolderUri = uri
-                                addLibraryFolderLauncher.launch(null)
+                                addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) }
                             },
                             onOpenBook = launchReader
                         )

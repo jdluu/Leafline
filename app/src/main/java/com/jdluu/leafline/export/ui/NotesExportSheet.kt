@@ -1,5 +1,6 @@
 package com.jdluu.leafline.export.ui
 
+import com.jdluu.leafline.launchOrElse
 import com.jdluu.leafline.fileFailureText
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
@@ -397,7 +398,9 @@ fun NotesExportSheet(
                     Button(
                         onClick = {
                             val defaultName = singleResult?.filename ?: batchResult?.filename ?: stringRes.getString(R.string.notes_export_notes, selectedFormat.extension.toString())
-                            createDocLauncher.launch(defaultName)
+                            createDocLauncher.launchOrElse(defaultName) {
+                                scope.launch { snackbarHostState.showSnackbar(stringRes.getString(R.string.no_files_app)) }
+                            }
                         },
                         modifier = Modifier
                             .weight(1f)

@@ -1262,7 +1262,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 onDismissSettings = { viewModel.setSettingsSheetVisible(false) },
                                 customFonts = uiState.customFonts,
                                 onImportFont = {
-                                    fontPickerLauncher.launch(arrayOf("font/*", "application/*"))
+                                    fontPickerLauncher.launchOrElse(arrayOf("font/*", "application/*")) {
+                                        // A toast: the settings sheet covers the reader's snackbar.
+                                        Toast.makeText(this@ReaderActivity, R.string.no_files_app, Toast.LENGTH_LONG).show()
+                                    }
                                 },
                                 onDeleteFont = { font ->
                                     fontStore.deleteFont(font)
