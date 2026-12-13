@@ -2,9 +2,19 @@ package com.jdluu.leafline.reader.ui
 
 import android.app.Activity
 import android.graphics.Color
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentContainerView
+import com.jdluu.leafline.R
 import com.jdluu.leafline.reader.theme.ReaderTheme
 import com.jdluu.leafline.reader.theme.backgroundColor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -55,5 +65,42 @@ class ReaderWindowControllerTest {
 
         @Suppress("DEPRECATION")
         assertEquals(before, activity.window.navigationBarColor)
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun throughAndroid10TheInsetsStopBeforeThePages() {
+        assertFalse("a page saw the insets", pageSeesInsets())
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun fromAndroid11ThePagesStillGetTheInsets() {
+        assertTrue("a page missed the insets", pageSeesInsets())
+    }
+
+    /** Lays out the reader's page container with one page in it, and sends the window's insets down. */
+    private fun pageSeesInsets(): Boolean {
+        val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
+        val container = FragmentContainerView(activity).apply { id = R.id.navigator_container }
+        activity.setContentView(container)
+        val page = PageFragment()
+        activity.supportFragmentManager.beginTransaction().add(R.id.navigator_container, page).commitNow()
+
+        ReaderWindowController(activity).keepInsetsFromPages()
+        // The window's own insets, since built ones arrive already consumed before Android 10.
+        @Suppress("DEPRECATION")
+        val insets = activity.window.decorView.rootWindowInsets.replaceSystemWindowInsets(0, 63, 0, 0)
+        container.dispatchApplyWindowInsets(insets)
+        return page.sawInsets
+    }
+
+    class PageFragment : Fragment() {
+        var sawInsets = false
+
+        override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View =
+            View(inflater.context).apply {
+                setOnApplyWindowInsetsListener { _, insets -> sawInsets = true; insets }
+            }
     }
 }

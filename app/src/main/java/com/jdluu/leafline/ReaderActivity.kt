@@ -502,6 +502,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         syncManager.initialize()
 
         setContentView(R.layout.activity_reader)
+        windowController.keepInsetsFromPages()
         addReaderOverlay()
 
         val targetFile = epubFile!!
