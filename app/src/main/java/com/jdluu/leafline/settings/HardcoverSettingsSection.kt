@@ -19,6 +19,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,13 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.leafline.di.appContainer
 import com.jdluu.leafline.hardcover.HardcoverConfig
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
+import com.jdluu.leafline.hardcover.HardcoverSignIn
+import com.jdluu.leafline.hardcover.HardcoverSignInProgress
 import com.jdluu.leafline.sync.SyncWorker
 import com.jdluu.leafline.theme.Spacing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -51,6 +57,11 @@ internal fun HardcoverSection() {
     remember { context.appContainer.hardcoverConfigStore }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val stored by HardcoverConfigStore.state.collectAsStateWithLifecycle()
+    val signIn by HardcoverSignInProgress.state.collectAsStateWithLifecycle()
+    // A sign-in under way is reported inside the section, so it opens to show it.
+    LaunchedEffect(signIn) {
+        if (signIn != null) expanded = true
+    }
     ExpandableSettingsSection(
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -89,6 +100,42 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
 
     var working by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<SettingsStatus?>(null) }
+    val signIn by HardcoverSignInProgress.state.collectAsStateWithLifecycle()
+
+    // Every step of a sign-in is said here, because the browser can fail to bring the
+    // reader back and the form would otherwise look exactly as it did before.
+    LaunchedEffect(signIn) {
+        signIn?.let { status = signInStatus(stringRes, it) }
+    }
+    // Back from the browser with no reply: wait briefly, since a redirect on its way
+    // arrives just after the app resumes, then say the sign-in never came back.
+    LifecycleResumeEffect(Unit) {
+        val check = scope.launch {
+            delay(SIGN_IN_REPLY_GRACE_MILLIS)
+            HardcoverSignInProgress.returnedWithoutReply()
+        }
+        onPauseOrDispose { check.cancel() }
+    }
+    // A finished sign-in is news once; opening the section later shows where things stand.
+    DisposableEffect(Unit) {
+        onDispose {
+            when (HardcoverSignInProgress.state.value) {
+                is HardcoverSignIn.Connected, is HardcoverSignIn.Failed, HardcoverSignIn.NoReply ->
+                    HardcoverSignInProgress.clear()
+                else -> Unit
+            }
+        }
+    }
+
+    fun startSignIn() {
+        val url = coordinator.startAuthorization()
+        if (url == null) {
+            status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
+        } else {
+            HardcoverSignInProgress.started()
+            uriHandler.openUri(url)
+        }
+    }
 
     fun persist(next: HardcoverConfig) {
         HardcoverConfigStore.config = next
@@ -112,15 +159,8 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
-                    onClick = {
-                        val url = coordinator.startAuthorization()
-                        if (url == null) {
-                            status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
-                        } else {
-                            uriHandler.openUri(url)
-                        }
-                    },
-                    enabled = !working
+                    onClick = { startSignIn() },
+                    enabled = !working && signIn != HardcoverSignIn.Finishing
                 ) {
                     Text(stringResource(R.string.hardcover_settings_connect_to_hardcover))
                 }
@@ -140,14 +180,8 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                 ) {
                     if (stored.needsReauthorization) {
                         Button(
-                            onClick = {
-                                val url = coordinator.startAuthorization()
-                                if (url == null) {
-                                    status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_hardcover_sign_in_is_not_configured), StatusKind.FAILURE)
-                                } else {
-                                    uriHandler.openUri(url)
-                                }
-                            }
+                            onClick = { startSignIn() },
+                            enabled = signIn != HardcoverSignIn.Finishing
                         ) { Text(stringResource(R.string.hardcover_settings_sign_in_again)) }
                     }
                     TextButton(
@@ -156,6 +190,7 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
                             scope.launch {
                                 try {
                                     coordinator.disconnect()
+                                    HardcoverSignInProgress.clear()
                                     status = SettingsStatus(stringRes.getString(R.string.hardcover_settings_disconnected_from_hardcover), StatusKind.SUCCESS)
                                 } catch (e: CancellationException) {
                                     throw e
@@ -209,6 +244,26 @@ private fun HardcoverForm(stored: HardcoverConfig?) {
         status?.let { SettingsStatusLine(it) }
     }
 }
+
+/** How long a resumed app waits for a sign-in the browser may still be handing back. */
+private const val SIGN_IN_REPLY_GRACE_MILLIS = 1_500L
+
+/** The status line for a step of a sign-in started from this form. */
+private fun signInStatus(res: android.content.res.Resources, signIn: HardcoverSignIn): SettingsStatus =
+    when (signIn) {
+        HardcoverSignIn.Waiting ->
+            SettingsStatus(res.getString(R.string.hardcover_sign_in_waiting), StatusKind.INFO)
+        HardcoverSignIn.NoReply ->
+            SettingsStatus(res.getString(R.string.hardcover_sign_in_no_reply), StatusKind.FAILURE)
+        HardcoverSignIn.Finishing ->
+            SettingsStatus(res.getString(R.string.hardcover_sign_in_finishing), StatusKind.INFO)
+        is HardcoverSignIn.Connected -> SettingsStatus(
+            signIn.userId?.let { res.getString(R.string.hardcover_connected_as, it.toString()) }
+                ?: res.getString(R.string.hardcover_connected),
+            StatusKind.SUCCESS
+        )
+        is HardcoverSignIn.Failed -> SettingsStatus(signIn.message, StatusKind.FAILURE)
+    }
 
 /**
  * The sentence for a failed Hardcover call: a known cause in plain words, otherwise
