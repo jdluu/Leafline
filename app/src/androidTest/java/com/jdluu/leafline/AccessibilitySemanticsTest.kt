@@ -480,7 +480,9 @@ class AccessibilitySemanticsTest {
                 "Removing a recent search should drop it from the list. Dump:\n${dumpActiveWindow()}",
                 removed
             )
-            uiDevice.findObject(By.text("chapter")).click()
+            val chapter = uiDevice.wait(Until.findObject(By.text("chapter")), 5000L)
+            assertNotNull("The other recent search should stay. Dump:\n${dumpActiveWindow()}", chapter)
+            chapter.click()
             assertTrue(
                 "Choosing a recent search should search for it. Dump:\n${dumpActiveWindow()}",
                 uiDevice.wait(Until.hasObject(By.textContains(" match")), 10000L)
