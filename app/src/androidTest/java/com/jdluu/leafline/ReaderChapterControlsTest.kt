@@ -66,7 +66,9 @@ class ReaderChapterControlsTest {
 
         val halfway = ReaderTestHelper.waitUntil(8000L) {
             showControls()
-            val text = uiDevice.findObject(By.text(PERCENT_READ))?.text ?: return@waitUntil false
+            // The label is redrawn as the page moves, so the object found can go stale.
+            val text = runCatching { uiDevice.findObject(By.text(PERCENT_READ))?.text }.getOrNull()
+                ?: return@waitUntil false
             PERCENT_READ.matcher(text).let { it.matches() && it.group(1)!!.toInt() in 35..65 }
         }
         assertTrue("Half of the slider should be about half of the book", halfway)

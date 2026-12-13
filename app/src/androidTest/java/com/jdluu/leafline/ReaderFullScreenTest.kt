@@ -1,5 +1,7 @@
 package com.jdluu.leafline
 
+import android.os.Build
+import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
@@ -27,10 +29,15 @@ class ReaderFullScreenTest {
     private val preferences = ReaderPreferencesStore.fromContext(context)
     private lateinit var before: ReaderSettings
     private lateinit var book: File
+    private var immersiveConfirmations = ""
 
     @Before
     fun setUp() {
         ReaderTestHelper.prepareDevice(uiDevice)
+        // Some Android versions cover the app with a one-time "Viewing full screen"
+        // prompt the first time it hides the bars, and the reader can't be driven behind it.
+        immersiveConfirmations = uiDevice.executeShellCommand("settings get secure $IMMERSIVE_CONFIRMATIONS").trim()
+        uiDevice.executeShellCommand("settings put secure $IMMERSIVE_CONFIRMATIONS confirmed")
         before = preferences.load()
         book = ReaderTestHelper.copyAssetToPrivateStorage("test-book.epub", "full-screen-test.epub")
     }
@@ -38,6 +45,11 @@ class ReaderFullScreenTest {
     @After
     fun tearDown() {
         preferences.save(before)
+        if (immersiveConfirmations.isEmpty() || immersiveConfirmations == "null") {
+            uiDevice.executeShellCommand("settings delete secure $IMMERSIVE_CONFIRMATIONS")
+        } else {
+            uiDevice.executeShellCommand("settings put secure $IMMERSIVE_CONFIRMATIONS $immersiveConfirmations")
+        }
         ReaderTestHelper.cleanupFile(book)
     }
 
@@ -105,8 +117,15 @@ class ReaderFullScreenTest {
         val reached = ReaderTestHelper.waitUntil(5000L) {
             var shown = !visible
             reader.onActivity { activity ->
-                val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
-                shown = insets?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: shown
+                val decorView = activity.window.decorView
+                shown = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val insets = ViewCompat.getRootWindowInsets(decorView)
+                    insets?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: shown
+                } else {
+                    // Before Android 11 the root insets can't tell a hidden bar from a shown one.
+                    @Suppress("DEPRECATION")
+                    (decorView.windowSystemUiVisibility and View.SYSTEM_UI_FLAG_FULLSCREEN) == 0
+                }
             }
             shown == visible
         }
@@ -114,6 +133,7 @@ class ReaderFullScreenTest {
     }
 
     private companion object {
+        const val IMMERSIVE_CONFIRMATIONS = "immersive_mode_confirmations"
         const val HEADING_BOUNDS = """
             (function() {
                 var heading = document.querySelector('h1, h2');
