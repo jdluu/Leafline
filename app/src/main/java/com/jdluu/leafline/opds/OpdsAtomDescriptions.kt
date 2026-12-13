@@ -18,7 +18,12 @@ import org.xmlpull.v1.XmlPullParser
  */
 internal class OpdsAtomDescriptions private constructor(
     private val byKey: Map<String, String>,
-    private val coversByKey: Map<String, String> = emptyMap()
+    private val coversByKey: Map<String, String> = emptyMap(),
+    /**
+     * The feed's `opensearch:totalResults`. Readium looks for `TotalResults`, which no
+     * catalog writes, so it never has the count.
+     */
+    val totalResults: Int? = null
 ) {
 
     fun find(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
@@ -33,6 +38,7 @@ internal class OpdsAtomDescriptions private constructor(
 
     companion object {
         private const val ATOM = "http://www.w3.org/2005/Atom"
+        private const val OPENSEARCH = "http://a9.com/-/spec/opensearch/1.1/"
         private val BLOCKS = setOf("p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr")
         private const val BREAK = '\u0000'
         private val SPACES = Regex("\\s+")
@@ -55,17 +61,21 @@ internal class OpdsAtomDescriptions private constructor(
         fun fromAtomFeed(xml: ByteArray, feedUrl: String): OpdsAtomDescriptions {
             val byKey = mutableMapOf<String, String>()
             val coversByKey = mutableMapOf<String, String>()
+            var totalResults: Int? = null
             runCatching {
                 val parser = Xml.newPullParser()
                 parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
                 parser.setInput(ByteArrayInputStream(xml), null)
                 while (parser.next() != XmlPullParser.END_DOCUMENT) {
-                    if (parser.eventType == XmlPullParser.START_TAG && isAtom(parser, "entry")) {
+                    if (parser.eventType != XmlPullParser.START_TAG) continue
+                    if (isAtom(parser, "entry")) {
                         readEntry(parser, feedUrl, byKey, coversByKey)
+                    } else if (parser.depth == 2 && parser.name == "totalResults" && parser.namespace == OPENSEARCH) {
+                        totalResults = parser.nextText().trim().toIntOrNull()
                     }
                 }
             }
-            return OpdsAtomDescriptions(byKey, coversByKey)
+            return OpdsAtomDescriptions(byKey, coversByKey, totalResults)
         }
 
         private fun isAtom(parser: XmlPullParser, name: String) =

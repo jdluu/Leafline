@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
@@ -89,6 +90,8 @@ internal fun FeedContentView(
     // Catalogs sometimes expose a "Home" link that points back at the feed itself; treat
     // those as noise so the reader is not sent in a loop and the empty state can appear.
     val navigationLinks = feed.navigationLinks.filterNot { it.href == feed.feedUrl }
+    // Grouped digits in the reader's locale: "50 of 1,234".
+    val countFormat = remember { java.text.NumberFormat.getIntegerInstance() }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
@@ -122,7 +125,9 @@ internal fun FeedContentView(
         if (feed.books.isNotEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 Text(
-                    text = stringResource(R.string.opds_feed_books, feed.books.size.toString()),
+                    text = feed.unshownTotal?.let { total ->
+                        stringResource(R.string.opds_feed_books_of_total, countFormat.format(feed.books.size), countFormat.format(total))
+                    } ?: stringResource(R.string.opds_feed_books, countFormat.format(feed.books.size)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,

@@ -283,6 +283,7 @@
     <string name="opds_downloading">Downloading… %1$s%%</string>
     <string name="opds_failed_to_load_catalog">Failed to load catalog</string>
     <string name="opds_feed_books">Books (%1$s)</string>
+    <string name="opds_feed_books_of_total">Books (%1$s of %2$s)</string>
     <string name="opds_feed_categories_shelves">Categories &amp; shelves</string>
     <string name="opds_feed_download_failed">Download failed</string>
     <string name="opds_feed_downloading">Downloading %1$s%%</string>
