@@ -873,4 +873,103 @@ class OpdsViewModelTest {
         viewModel.clearSearchHistory()
         assertTrue(viewModel.searchHistory.value.isEmpty())
     }
+
+    private fun pagedViewModel(scope: kotlinx.coroutines.CoroutineScope, pages: Map<String, OpdsFeedResult>, fetched: MutableList<String>): OpdsViewModel {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
+        feedStore.addCustomFeed("Grimmory", "https://grim.test/page1")
+        val client = object : OpdsClient() {
+            override suspend fun fetchFeed(url: String, authHeader: String?): Result<OpdsFeedResult> {
+                fetched += url
+                return pages[url]?.let { Result.success(it) } ?: Result.failure(IllegalArgumentException("Unexpected url $url"))
+            }
+        }
+        val repo = FakeLibraryRepository()
+        return OpdsViewModel(
+            feedStore = feedStore,
+            opdsClient = client,
+            downloadManager = OpdsDownloadManager(
+                context = context,
+                opdsClient = client,
+                importer = com.jdluu.leafline.ReadiumEpubImporter(context),
+                importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
+                scope = scope
+            ),
+            libraryRepository = repo
+        )
+    }
+
+    private fun page(n: Int, ids: List<String>, next: String?) = OpdsFeedResult(
+        title = "Page $n",
+        feedUrl = "https://grim.test/page$n",
+        books = ids.map { OpdsBook(id = it, title = "Book $it") },
+        nextPageUrl = next,
+        totalBooks = 5
+    )
+
+    @Test
+    fun loadAll_pagesThroughTheWholeShelf() = runTest(testDispatcher) {
+        val fetched = mutableListOf<String>()
+        val viewModel = pagedViewModel(
+            this,
+            mapOf(
+                "https://grim.test/page1" to page(1, listOf("a", "b"), "https://grim.test/page2"),
+                "https://grim.test/page2" to page(2, listOf("c", "d"), "https://grim.test/page3"),
+                "https://grim.test/page3" to page(3, listOf("e"), null)
+            ),
+            fetched
+        )
+        testScheduler.advanceUntilIdle()
+
+        viewModel.loadAll()
+        assertTrue(viewModel.isLoadingAll.value)
+        testScheduler.advanceUntilIdle()
+
+        val feed = (viewModel.uiState.value as OpdsUiState.Success).feed
+        assertEquals(listOf("a", "b", "c", "d", "e"), feed.books.map { it.id })
+        assertEquals(null, feed.nextPageUrl)
+        assertEquals(null, feed.unshownTotal)
+        assertFalse(viewModel.isLoadingAll.value)
+        assertFalse(viewModel.isLoadingNextPage.value)
+    }
+
+    @Test
+    fun loadAll_stopsAtAPageThatAddsNoBooks() = runTest(testDispatcher) {
+        val fetched = mutableListOf<String>()
+        val pages = mutableMapOf("https://grim.test/page1" to page(1, listOf("a"), "https://grim.test/page2"))
+        // Every later page repeats "a" and points somewhere new, forever.
+        (2..50).forEach { n -> pages["https://grim.test/page$n"] = page(n, listOf("a"), "https://grim.test/page${n + 1}") }
+        val viewModel = pagedViewModel(this, pages, fetched)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.loadAll()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("https://grim.test/page1", "https://grim.test/page2"), fetched)
+        assertFalse(viewModel.isLoadingAll.value)
+    }
+
+    @Test
+    fun aNewShelfStartsInCatalogOrderWithNoFilters() = runTest(testDispatcher) {
+        val fetched = mutableListOf<String>()
+        val viewModel = pagedViewModel(
+            this,
+            mapOf(
+                "https://grim.test/page1" to page(1, listOf("a", "b"), null),
+                "https://grim.test/series" to page(9, listOf("c"), null)
+            ),
+            fetched
+        )
+        testScheduler.advanceUntilIdle()
+
+        viewModel.setSort(OpdsBookSort.SERIES)
+        viewModel.filterByAuthor("Someone")
+        viewModel.filterBySeries("Something")
+        assertEquals(OpdsBookArrangement(OpdsBookSort.SERIES, "Someone", "Something"), viewModel.arrangement.value)
+
+        viewModel.navigateSubfeed("Series", "https://grim.test/series")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(OpdsBookArrangement(), viewModel.arrangement.value)
+    }
 }

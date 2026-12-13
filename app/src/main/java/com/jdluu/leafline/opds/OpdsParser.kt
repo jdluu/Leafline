@@ -152,10 +152,10 @@ object OpdsParser {
         descriptions: Lazy<OpdsAtomDescriptions>
     ): OpdsBook {
         val title = pub.metadata.title.orEmpty().ifBlank { "Untitled" }
-        val author = pub.metadata.authors
-            .mapNotNull { it.name.ifBlank { null } }
-            .joinToString(", ")
-            .ifBlank { null }
+        val authors = pub.metadata.authors
+            .mapNotNull { it.name.trim().ifBlank { null } }
+            .distinctBy { it.lowercase() }
+        val author = authors.joinToString(", ").ifBlank { null }
 
         val imageSubcollectionLinks = pub.subcollections["images"]
             ?.flatMap { it.links }
@@ -193,6 +193,10 @@ object OpdsParser {
 
         val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
 
+        val series = pub.metadata.belongsToSeries.firstOrNull { it.name.isNotBlank() }
+            ?.let { it.name.trim() to it.position }
+            ?: descriptions.value.findSeries(pub.metadata.identifier, downloadUrl, feedUrlString)
+
         return OpdsBook(
             id = id,
             title = title,
@@ -200,7 +204,10 @@ object OpdsParser {
             summary = summary,
             coverUrl = coverUrl,
             downloadUrl = downloadUrl,
-            categories = categories
+            categories = categories,
+            authors = authors,
+            series = series?.first,
+            seriesPosition = series?.second
         )
     }
 

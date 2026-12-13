@@ -41,7 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +65,7 @@ import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsNavigationLink
 import com.jdluu.leafline.opds.rememberOpdsCoverBitmap
+import com.jdluu.leafline.opds.OpdsBookArrangement
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 
@@ -92,6 +96,11 @@ internal fun FeedContentView(
     val navigationLinks = feed.navigationLinks.filterNot { it.href == feed.feedUrl }
     // Grouped digits in the reader's locale: "50 of 1,234".
     val countFormat = remember { java.text.NumberFormat.getIntegerInstance() }
+    val arrangement by viewModel.arrangement.collectAsState()
+    val isLoadingAll by viewModel.isLoadingAll.collectAsState()
+    val shownBooks = remember(feed.books, arrangement) { arrangement.apply(feed.books) }
+    val authors = remember(feed.books) { OpdsBookArrangement.authors(feed.books) }
+    val series = remember(feed.books) { OpdsBookArrangement.series(feed.books) }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
@@ -135,7 +144,49 @@ internal fun FeedContentView(
                 )
             }
 
-            items(feed.books, key = { it.id }) { book ->
+            // A lone book has nothing to sort or narrow.
+            if (feed.books.size > 1) {
+                item(span = { GridItemSpan(columns) }) {
+                    OpdsShelfControls(
+                        arrangement = arrangement,
+                        authors = authors,
+                        series = series,
+                        loadedCount = feed.books.size,
+                        unshownTotal = feed.unshownTotal,
+                        canLoadMore = !feed.nextPageUrl.isNullOrBlank(),
+                        isLoadingAll = isLoadingAll,
+                        countFormat = countFormat,
+                        onSort = viewModel::setSort,
+                        onAuthor = viewModel::filterByAuthor,
+                        onSeries = viewModel::filterBySeries,
+                        onLoadAll = viewModel::loadAll
+                    )
+                }
+            }
+
+            if (shownBooks.isEmpty()) {
+                item(span = { GridItemSpan(columns) }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.opds_no_loaded_book_matches),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        TextButton(
+                            onClick = {
+                                viewModel.filterByAuthor(null)
+                                viewModel.filterBySeries(null)
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(stringResource(R.string.opds_clear_filters))
+                        }
+                    }
+                }
+            }
+
+            items(shownBooks, key = { it.id }) { book ->
                 val status = downloadStatuses[book.id] ?: DownloadStatus.Idle
                 val isInLibrary = viewModel.isBookInLibrary(book)
 
@@ -340,6 +391,16 @@ private fun OpdsBookTile(
                     text = book.author,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            book.formattedSeries()?.let { seriesLine ->
+                Text(
+                    text = seriesLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
