@@ -27,9 +27,12 @@ object BookMetadataMapper {
             if (t.isNullOrBlank()) UNTITLED else t
         }
 
+        // A book can name one person twice, as author and again as illustrator, and
+        // Readium reports both as authors; the library lists each name once.
         val authors = metadata.authors
             .map { it.name.trim() }
             .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
 
         val language = metadata.language?.code
 
