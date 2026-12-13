@@ -170,7 +170,8 @@
     <string name="library_filter_bar_search_title_or_author">Search title or author</string>
     <string name="library_folder_added">Library folder added</string>
     <string name="library_folder_could_not_be_read">Leafline couldn\'t read %1$s.</string>
-    <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone to start reading.</string>
+    <string name="library_import_an_epub_to_start_reading">Add an EPUB from your phone, or a folder of them, to start reading.</string>
+    <string name="library_choose_a_folder">Choose a folder</string>
     <string name="library_import_epub">Import EPUB</string>
     <string name="library_import_problems">Import problems</string>
     <string name="library_loading_library">Loading library</string>

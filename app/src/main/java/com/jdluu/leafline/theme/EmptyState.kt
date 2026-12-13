@@ -16,10 +16,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +42,9 @@ fun LeaflineEmptyState(
     title: String,
     body: String,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -93,6 +97,18 @@ fun LeaflineEmptyState(
                     )
                     Spacer(Modifier.width(Spacing.xs))
                     Text(actionLabel)
+                }
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Spacer(Modifier.height(Spacing.xs))
+                TextButton(onClick = onSecondaryAction) {
+                    Icon(
+                        imageVector = Icons.Outlined.FolderOpen,
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSize.small) // touch-target-ok: decorative icon in button
+                    )
+                    Spacer(Modifier.width(Spacing.xs))
+                    Text(secondaryActionLabel)
                 }
             }
         }

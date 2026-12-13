@@ -263,7 +263,8 @@ These are non-negotiable, same as the quality bar for the app:
 - Empty states. A first-run library, an empty collection, and a search with
   no results are designed moments, not afterthoughts. Each uses the leaf
   mark on the container tone with a short heading, a one-line explanation,
-  and a single clear action where one exists.
+  and a single clear action where one exists. The first-run library adds a
+  quieter text button under Import EPUB for choosing a whole folder.
 - Loading states. While content is being read a progress indicator is shown
   in the accent tone with an accessible label. Loading is never represented
   by a misleading empty result. Where most waits are shorter than half a

@@ -292,7 +292,9 @@ fun LibraryScreen(
                         title = stringResource(R.string.library_your_library_awaits),
                         body = stringResource(R.string.library_import_an_epub_to_start_reading),
                         actionLabel = stringResource(R.string.library_import_epub),
-                        onAction = onImportEpub
+                        onAction = onImportEpub,
+                        secondaryActionLabel = stringResource(R.string.library_choose_a_folder),
+                        onSecondaryAction = onAddLibraryFolder
                     )
                 }
             } else if (layout == LibraryLayout.LIST) {
