@@ -97,8 +97,7 @@ class ReaderWindowController(private val activity: Activity) {
 
         val reduceMotion = resolveReduceMotion(readAnimatorDurationScale(activity.contentResolver))
         if (!animate || reduceMotion || fromColor == targetColor) {
-            decorView.setBackgroundColor(targetColor)
-            container?.setBackgroundColor(targetColor)
+            paintPageColor(decorView, container, targetColor)
             return
         }
 
@@ -109,11 +108,25 @@ class ReaderWindowController(private val activity: Activity) {
         ).apply {
             duration = 250L
             addUpdateListener { animator ->
-                val color = animator.animatedValue as Int
-                decorView.setBackgroundColor(color)
-                container?.setBackgroundColor(color)
+                paintPageColor(decorView, container, animator.animatedValue as Int)
             }
             start()
+        }
+    }
+
+    /**
+     * Paints the page colour around the page and, through Android 14, into the system bars.
+     * Those versions give the bars their own colour, black on Android 8 and on three-button
+     * navigation, so the dark icons a light page asks for vanished against it. Android 15 and
+     * newer draw the bars over the page and ignore a bar colour.
+     */
+    @Suppress("DEPRECATION")
+    private fun paintPageColor(decorView: View, container: View?, color: Int) {
+        decorView.setBackgroundColor(color)
+        container?.setBackgroundColor(color)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            activity.window.statusBarColor = color
+            activity.window.navigationBarColor = color
         }
     }
 
