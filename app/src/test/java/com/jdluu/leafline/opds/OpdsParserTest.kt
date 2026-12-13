@@ -336,4 +336,44 @@ class OpdsParserTest {
         assertEquals("Sample Catalog", result.title)
         assertEquals(listOf("The Great Gatsby"), result.books.map { it.title })
     }
+
+    @Test
+    fun aCoverAddressStampedWithATimeStillShows() {
+        // Grimmory and BookLore add the cover's change time to its address; Readium
+        // cannot read a relative link whose query holds a colon and leaves it out.
+        val xml = """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <id>urn:booklore:catalog:all</id>
+              <title>All Books</title>
+              <entry>
+                <title>Stamped</title>
+                <id>urn:booklore:book:930</id>
+                <link href="/api/v1/opds/930/download?fileId=930" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+                <link rel="http://opds-spec.org/image" href="/api/v1/opds/930/cover?2026-12-13T04:50:10Z" type="image/jpeg"/>
+                <link rel="http://opds-spec.org/image/thumbnail" href="/api/v1/opds/930/thumb?2026-12-13T04:50:10Z" type="image/jpeg"/>
+              </entry>
+              <entry>
+                <title>No id</title>
+                <link href="/api/v1/opds/931/download?fileId=931" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+                <link rel="http://opds-spec.org/image/thumbnail" href="/api/v1/opds/931/cover?2026-12-13T04:50:11Z" type="image/jpeg"/>
+              </entry>
+              <entry>
+                <title>No cover</title>
+                <id>urn:booklore:book:932</id>
+                <link href="/api/v1/opds/932/download?fileId=932" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+              </entry>
+            </feed>
+        """.trimIndent()
+
+        val result = OpdsParser.parse(xml.toByteArray(), "https://books.example/api/v1/opds/catalog?page=1&size=50")
+
+        assertEquals(
+            listOf(
+                "https://books.example/api/v1/opds/930/cover?2026-12-13T04:50:10Z",
+                "https://books.example/api/v1/opds/931/cover?2026-12-13T04:50:11Z",
+                null
+            ),
+            result.books.map { it.coverUrl }
+        )
+    }
 }
