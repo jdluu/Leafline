@@ -129,6 +129,7 @@
     <string name="import_could_not_import_plain">Could not be imported. The file may be damaged.</string>
     <string name="file_failure_try_again">Something went wrong with the file. Try again, or choose a different one.</string>
     <string name="import_file_empty">The file is empty</string>
+    <string name="no_files_app">No app on this phone can pick or save files. Turn on the system Files app, then try again.</string>
     <string name="import_no_epub_found">No EPUB files found</string>
     <string name="import_not_epub">Not an EPUB that Leafline can read</string>
     <string name="import_drm_protected">Protected by DRM, which Leafline can\'t open</string>
