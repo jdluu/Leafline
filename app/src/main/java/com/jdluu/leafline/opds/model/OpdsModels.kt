@@ -46,8 +46,21 @@ data class OpdsBook(
     val summary: String? = null,
     val coverUrl: String? = null,
     val downloadUrl: String? = null,
-    val categories: List<String> = emptyList()
-)
+    val categories: List<String> = emptyList(),
+    /** Each author on its own; [author] joins them for display. */
+    val authors: List<String> = emptyList(),
+    val series: String? = null,
+    /** The book's number in [series], such as 2.0 or 8.5. */
+    val seriesPosition: Double? = null
+) {
+    /** "Blood and Ash #2", as the library writes it, or null outside a series. */
+    fun formattedSeries(): String? {
+        val name = series?.trim()?.ifEmpty { null } ?: return null
+        val position = seriesPosition ?: return name
+        val number = if (position % 1.0 == 0.0) position.toLong().toString() else position.toString()
+        return "$name #$number"
+    }
+}
 
 /**
  * A navigation link within an OPDS catalog (e.g. subcategory, author shelf, genre).

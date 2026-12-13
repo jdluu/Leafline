@@ -76,6 +76,14 @@ class OpdsViewModel(
     private val _paginationError = MutableStateFlow<LoadMoreError?>(null)
     val paginationError: StateFlow<LoadMoreError?> = _paginationError.asStateFlow()
 
+    private val _arrangement = MutableStateFlow(OpdsBookArrangement())
+    /** The sort and filters on the shelf on screen. A new shelf starts in catalog order. */
+    val arrangement: StateFlow<OpdsBookArrangement> = _arrangement.asStateFlow()
+
+    private val _isLoadingAll = MutableStateFlow(false)
+    /** True while [loadAll] pages through the rest of the shelf. */
+    val isLoadingAll: StateFlow<Boolean> = _isLoadingAll.asStateFlow()
+
     private val activeSearchTemplate = MutableStateFlow<String?>(null)
 
     /**
@@ -164,6 +172,7 @@ class OpdsViewModel(
         }
 
         cancelNextPageLoad()
+        _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
             _uiState.value = OpdsUiState.Loading(searching = true)
@@ -223,56 +232,110 @@ class OpdsViewModel(
         loadFeedUrl(currentUrl)
     }
 
+    fun setSort(sort: OpdsBookSort) {
+        _arrangement.value = _arrangement.value.copy(sort = sort)
+    }
+
+    /** Shows only [author]'s books, or every author's when null. */
+    fun filterByAuthor(author: String?) {
+        _arrangement.value = _arrangement.value.copy(author = author)
+    }
+
+    /** Shows only the books in [series], or all when null. */
+    fun filterBySeries(series: String?) {
+        _arrangement.value = _arrangement.value.copy(series = series)
+    }
+
     fun loadNextPage() {
         if (_isLoadingNextPage.value) return
-        val currentSuccess = _uiState.value as? OpdsUiState.Success ?: return
-        val nextUrl = currentSuccess.feed.nextPageUrl?.takeIf { it.isNotBlank() } ?: return
+        if ((_uiState.value as? OpdsUiState.Success)?.feed?.nextPageUrl.isNullOrBlank()) return
 
         _isLoadingNextPage.value = true
         _paginationError.value = null
         nextPageJob = viewModelScope.launch {
             try {
-                val result = opdsClient.fetchFeed(nextUrl, authHeaderFor(nextUrl))
-                result.fold(
-                    onSuccess = { nextFeed ->
-                        val latest = _uiState.value as? OpdsUiState.Success ?: return@fold
-                        val existingIds = latest.feed.books.map { it.id }.toSet()
-                        val uniqueNewBooks = nextFeed.books.filter { it.id !in existingIds }
-                        // Some catalogs page through shelves instead of books (Gutenberg lists
-                        // each popular title as its own shelf), so later pages add shelves too.
-                        val existingHrefs = latest.feed.navigationLinks.map { it.href }.toSet()
-                        val uniqueNewLinks = nextFeed.navigationLinks
-                            .filter { it.href !in existingHrefs }
-                            .distinctBy { it.href }
-                        val updatedNextUrl = nextFeed.nextPageUrl
-                            ?.takeIf { it.isNotBlank() && it != nextUrl }
-                        _uiState.value = OpdsUiState.Success(
-                            latest.feed.copy(
-                                books = latest.feed.books + uniqueNewBooks,
-                                navigationLinks = latest.feed.navigationLinks + uniqueNewLinks,
-                                nextPageUrl = updatedNextUrl
-                            )
-                        )
-                    },
-                    onFailure = { error ->
-                        _paginationError.value = LoadMoreError(opdsFailureMessage(error))
-                    }
-                )
+                fetchNextPage()
             } finally {
                 _isLoadingNextPage.value = false
             }
         }
     }
 
+    /**
+     * Pages through the rest of the shelf so sorting and filtering cover all of it. Stops at
+     * [LOAD_ALL_LIMIT] books, at a page with no new books, on a failure (kept for Retry),
+     * or when the shelf changes.
+     */
+    fun loadAll() {
+        if (_isLoadingNextPage.value) return
+        if ((_uiState.value as? OpdsUiState.Success)?.feed?.nextPageUrl.isNullOrBlank()) return
+
+        _isLoadingNextPage.value = true
+        _isLoadingAll.value = true
+        _paginationError.value = null
+        nextPageJob = viewModelScope.launch {
+            try {
+                while (true) {
+                    val feed = (_uiState.value as? OpdsUiState.Success)?.feed ?: break
+                    if (feed.nextPageUrl.isNullOrBlank() || feed.books.size >= LOAD_ALL_LIMIT) break
+                    if (!fetchNextPage()) break
+                    // A page that adds no books would otherwise keep this going forever.
+                    val after = (_uiState.value as? OpdsUiState.Success)?.feed ?: break
+                    if (after.books.size == feed.books.size) break
+                }
+            } finally {
+                _isLoadingNextPage.value = false
+                _isLoadingAll.value = false
+            }
+        }
+    }
+
+    /** Appends the next page to the shelf on screen; false when there was none or it failed. */
+    private suspend fun fetchNextPage(): Boolean {
+        val currentSuccess = _uiState.value as? OpdsUiState.Success ?: return false
+        val nextUrl = currentSuccess.feed.nextPageUrl?.takeIf { it.isNotBlank() } ?: return false
+        var appended = false
+        val result = opdsClient.fetchFeed(nextUrl, authHeaderFor(nextUrl))
+        result.fold(
+            onSuccess = { nextFeed ->
+                val latest = _uiState.value as? OpdsUiState.Success ?: return@fold
+                val existingIds = latest.feed.books.map { it.id }.toSet()
+                val uniqueNewBooks = nextFeed.books.filter { it.id !in existingIds }
+                // Some catalogs page through shelves instead of books (Gutenberg lists
+                // each popular title as its own shelf), so later pages add shelves too.
+                val existingHrefs = latest.feed.navigationLinks.map { it.href }.toSet()
+                val uniqueNewLinks = nextFeed.navigationLinks
+                    .filter { it.href !in existingHrefs }
+                    .distinctBy { it.href }
+                val updatedNextUrl = nextFeed.nextPageUrl
+                    ?.takeIf { it.isNotBlank() && it != nextUrl }
+                _uiState.value = OpdsUiState.Success(
+                    latest.feed.copy(
+                        books = latest.feed.books + uniqueNewBooks,
+                        navigationLinks = latest.feed.navigationLinks + uniqueNewLinks,
+                        nextPageUrl = updatedNextUrl
+                    )
+                )
+                appended = true
+            },
+            onFailure = { error ->
+                _paginationError.value = LoadMoreError(opdsFailureMessage(error))
+            }
+        )
+        return appended
+    }
+
     private fun cancelNextPageLoad() {
         nextPageJob?.cancel()
         nextPageJob = null
         _isLoadingNextPage.value = false
+        _isLoadingAll.value = false
         _paginationError.value = null
     }
 
     private fun loadFeedUrl(url: String) {
         cancelNextPageLoad()
+        _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
             _uiState.value = OpdsUiState.Loading()
@@ -377,6 +440,9 @@ class OpdsViewModel(
         }
     }
 }
+
+/** The most books "Load all" gathers from one shelf: 40 pages of a typical 50. */
+internal const val LOAD_ALL_LIMIT = 2000
 
 class OpdsViewModelFactory(
     private val feedStore: OpdsFeedStore,

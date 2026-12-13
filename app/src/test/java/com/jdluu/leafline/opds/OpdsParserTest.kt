@@ -439,4 +439,60 @@ class OpdsParserTest {
 
         assertEquals(120, result.totalBooks)
     }
+
+    @Test
+    fun aGrimmoryEntryKeepsItsSeriesAndNumber() {
+        val xml = """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <id>all</id>
+              <title>All Books</title>
+              <entry>
+                <title>A Kingdom of Flesh and Fire</title>
+                <id>urn:booklore:book:930</id>
+                <author><name>Jennifer L. Armentrout</name></author>
+                <author><name>Jennifer L. Armentrout</name></author>
+                <meta property="belongs-to-collection" id="series">Blood and Ash</meta>
+                <meta property="group-position" refines="#series">2.0</meta>
+                <link href="/api/v1/opds/930/download?fileId=930" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+              </entry>
+              <entry>
+                <title>Standalone</title>
+                <id>urn:booklore:book:931</id>
+                <link href="/api/v1/opds/931/download?fileId=931" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+              </entry>
+            </feed>
+        """.trimIndent()
+
+        val result = OpdsParser.parse(xml.toByteArray(), "https://books.example/api/v1/opds/catalog")
+
+        val (series, standalone) = result.books
+        assertEquals("Blood and Ash", series.series)
+        assertEquals(2.0, series.seriesPosition!!, 0.0)
+        assertEquals(listOf("Jennifer L. Armentrout"), series.authors)
+        assertEquals("Jennifer L. Armentrout", series.author)
+        assertNull(standalone.series)
+    }
+
+    @Test
+    fun anOpds2PublicationKeepsItsSeries() {
+        val json = """
+            {
+              "metadata": { "title": "Shelf" },
+              "publications": [{
+                "metadata": {
+                  "title": "Dune Messiah",
+                  "author": "Frank Herbert",
+                  "belongsTo": { "series": { "name": "Dune", "position": 2 } }
+                },
+                "links": [{ "rel": "http://opds-spec.org/acquisition", "href": "https://books.example/messiah.epub", "type": "application/epub+zip" }]
+              }]
+            }
+        """.trimIndent()
+
+        val book = OpdsParser.parse(json.toByteArray(), "https://books.example/shelf", isJson = true).books.single()
+
+        assertEquals("Dune", book.series)
+        assertEquals(2.0, book.seriesPosition!!, 0.0)
+        assertEquals(listOf("Frank Herbert"), book.authors)
+    }
 }
