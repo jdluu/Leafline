@@ -22,6 +22,12 @@ open class KoreaderSyncException(
 /** The sync server address is not a web address Leafline can call. */
 class KoreaderInvalidAddressException : KoreaderSyncException("Invalid sync server URL")
 
+/**
+ * The server keeps places only for books it knows, and this file isn't one of them. Grimmory
+ * answers so for any file that doesn't match one in its own library.
+ */
+class KoreaderUnknownBookException : KoreaderSyncException("The sync server has no book with this hash", 404)
+
 /** Contract for the KOReader-compatible sync endpoints, testable without OkHttp. */
 interface KoreaderSyncApi {
     /** Returns true when the credentials are accepted, false on 401. */
@@ -104,6 +110,8 @@ class KoreaderSyncClient(
         }
         val body = payload.toString().toRequestBody(JSON_MEDIA_TYPE)
         send(serverUrl, username, password, listOf(SYNCS, PROGRESS), body) { response ->
+            // The sign-in already proved the address, so a missing book is all a 404 can mean here.
+            if (response.code == HTTP_NOT_FOUND) throw KoreaderUnknownBookException()
             if (!response.isSuccessful) {
                 throw KoreaderSyncException(
                     "Pushing progress failed with HTTP ${response.code}",

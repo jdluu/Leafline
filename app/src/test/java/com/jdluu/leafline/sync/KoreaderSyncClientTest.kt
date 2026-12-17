@@ -162,6 +162,35 @@ class KoreaderSyncClientTest {
     }
 
     @Test
+    fun `putProgress for a book the server does not hold says so`() {
+        // Grimmory's answer for a file that matches none in its library.
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"message":"Book not found for hash hash-1","status":404}""")
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                client.putProgress(
+                    baseUrl(),
+                    "user",
+                    "pass",
+                    KoreaderPushProgress(
+                        document = "hash-1",
+                        percentage = 10.0,
+                        progress = "p1",
+                        device = "Leafline",
+                        deviceId = "uuid",
+                        timestamp = 1L
+                    )
+                )
+            }
+        }.exceptionOrNull()
+
+        assertTrue(thrown is KoreaderUnknownBookException)
+    }
+
+    @Test
     fun `parseRemoteProgress tolerates missing fields`() {
         val parser = KoreaderSyncClient()
 
