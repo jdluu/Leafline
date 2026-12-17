@@ -1,7 +1,5 @@
 package com.jdluu.leafline.reader
 
-import kotlin.math.abs
-
 object WcagContrast {
 
     const val MIN_BODY = 4.5
@@ -37,10 +35,4 @@ object WcagContrast {
         val darker = minOf(l1, l2)
         return (lighter + 0.05) / (darker + 0.05)
     }
-
-    fun meetsBodyText(fg: String, bg: String): Boolean =
-        contrastRatio(fg, bg) >= MIN_BODY
-
-    fun meetsLargeOrUi(fg: String, bg: String): Boolean =
-        contrastRatio(fg, bg) >= MIN_LARGE_OR_UI
 }
