@@ -276,6 +276,7 @@ fun OpdsScreen(
             book = book,
             downloadStatus = status,
             isInLibrary = isInLibrary,
+            coverAuthHeader = viewModel.authHeaderFor(book.coverUrl),
             onDismiss = { selectedBookId = null },
             onDownloadClick = {
                 viewModel.downloadBook(

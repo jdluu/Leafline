@@ -36,7 +36,7 @@ object BookMetadataMapper {
 
         val language = metadata.language?.code
 
-        val description = metadata.description?.trim()
+        val description = PlainDescription.of(metadata.description)
 
         val publisher = run {
             val names = metadata.publishers

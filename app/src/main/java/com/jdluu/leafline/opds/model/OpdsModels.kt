@@ -51,7 +51,11 @@ data class OpdsBook(
     val authors: List<String> = emptyList(),
     val series: String? = null,
     /** The book's number in [series], such as 2.0 or 8.5. */
-    val seriesPosition: Double? = null
+    val seriesPosition: Double? = null,
+    val publisher: String? = null,
+    /** BCP 47 code, such as "en" or "pt-BR". */
+    val language: String? = null,
+    val publishedYear: Int? = null
 ) {
     /** "Blood and Ash #2", as the library writes it, or null outside a series. */
     fun formattedSeries(): String? {

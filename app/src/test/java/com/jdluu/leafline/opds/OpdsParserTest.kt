@@ -495,4 +495,41 @@ class OpdsParserTest {
         assertEquals(2.0, book.seriesPosition!!, 0.0)
         assertEquals(listOf("Frank Herbert"), book.authors)
     }
+
+    @Test
+    fun anEntryDescriptionWrittenAsHtmlReadsAsText() {
+        val xml = """
+            <feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/">
+              <id>all</id>
+              <title>All Books</title>
+              <entry>
+                <title>Flesh and Fire</title>
+                <id>urn:booklore:book:930</id>
+                <published>2020-09-01T00:00:00Z</published>
+                <dc:publisher>Blue Box Press</dc:publisher>
+                <dc:language>en</dc:language>
+                <category term="Fantasy"/>
+                <category term="Romance"/>
+                <category term="fantasy"/>
+                <summary>&lt;p&gt;A &lt;b&gt;legend&lt;/b&gt; comes alive.&lt;/p&gt;&lt;p&gt;Book two &amp;amp; more.&lt;/p&gt;</summary>
+                <link href="/930.epub" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+              </entry>
+              <entry>
+                <title>Gutenberg style</title>
+                <id>urn:b:2</id>
+                <content type="html">&lt;p&gt;First line&lt;br/&gt;second line&lt;/p&gt;</content>
+                <link href="/2.epub" rel="http://opds-spec.org/acquisition" type="application/epub+zip"/>
+              </entry>
+            </feed>
+        """.trimIndent()
+
+        val (grimmory, html) = OpdsParser.parse(xml.toByteArray(), "https://books.example/catalog").books
+
+        assertEquals("A legend comes alive.\n\nBook two & more.", grimmory.summary)
+        assertEquals("First line\nsecond line", html.summary)
+        assertEquals(listOf("Fantasy", "Romance"), grimmory.categories)
+        assertEquals("Blue Box Press", grimmory.publisher)
+        assertEquals("en", grimmory.language)
+        assertEquals(2020, grimmory.publishedYear)
+    }
 }
