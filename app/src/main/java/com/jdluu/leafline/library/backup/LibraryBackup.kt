@@ -6,17 +6,14 @@ data class BookBackup(
     val stableId: String,
     val title: String,
     val authors: List<String>,
-    /** Read from backups made before tags became collections; never written now. */
     val tags: List<String> = emptyList(),
     val rating: Int? = null,
     val readingStatus: String? = null,
     val lastLocatorJson: String? = null,
-    /** When the saved position was last read; absent in backups from older builds. */
     val lastReadAtEpochMillis: Long? = null,
     val series: String? = null,
     val seriesIndex: Float? = null,
     val koreaderHash: String? = null,
-    /** The book's own text settings; absent when it follows the shared ones or in older backups. */
     val textSettings: BookTextSettings? = null
 )
 
@@ -25,15 +22,6 @@ data class CollectionBackup(
     val bookStableIds: List<String> = emptyList()
 )
 
-/**
- * One reading session, as it travels in a backup.
- *
- * Identity for de-duplication is the triple (bookStableId, start, end): a session's
- * start and end are recorded once, when the reader stops, so the same session imported
- * twice is byte-identical on those three fields. Its duration and progression are
- * carried but not compared, so a file written by a slightly different build cannot
- * resurrect the same hour twice.
- */
 data class ReadingSessionBackup(
     val bookStableId: String,
     val startTimeEpochMillis: Long,
@@ -44,7 +32,6 @@ data class ReadingSessionBackup(
     val startLocatorJson: String? = null,
     val endLocatorJson: String? = null
 ) {
-    /** The de-duplication key; see the class comment. */
     val identity: Triple<String, Long, Long>
         get() = Triple(bookStableId, startTimeEpochMillis, endTimeEpochMillis)
 }
@@ -64,11 +51,6 @@ data class AnnotationBackup(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-/**
- * Non-secret OPDS catalog metadata carried in a backup.
- * Credentials (`username`, `password`, `authToken`) are deliberately excluded, and so are
- * catalogs whose address holds a key. A sign-in written into the address is removed.
- */
 data class OpdsFeedBackup(
     val id: String,
     val title: String,
@@ -76,9 +58,6 @@ data class OpdsFeedBackup(
     val description: String? = null
 )
 
-/**
- * Non-secret reader typography and interaction settings carried in a version 4 backup.
- */
 data class ReaderPreferencesBackup(
     val theme: String? = null,
     val fontFamily: String? = null,
@@ -94,7 +73,6 @@ data class ReaderPreferencesBackup(
     val tapZoneRight: String? = null,
     val pageTurnAnimation: String? = null,
     val brightness: Float? = null,
-    /** Only read from older backups: a true value restores as instant page turns. */
     val reduceMotion: Boolean? = null,
     val previewFootnotes: Boolean? = null,
     val keepScreenOn: Boolean? = null,
@@ -108,10 +86,6 @@ data class ReaderPreferencesBackup(
     val ttsRate: Float? = null
 )
 
-/**
- * Non-secret app, library, catalog, and reader preferences carried in a version 4 backup.
- * Sync credentials, OAuth tokens, and passwords are never included.
- */
 data class BackupPreferences(
     val appearanceMode: String? = null,
     val libraryLayout: String? = null,
@@ -121,10 +95,6 @@ data class BackupPreferences(
     val readerPreferences: ReaderPreferencesBackup? = null
 )
 
-/**
- * The backup format this build writes and the newest it can read. Raise it with every
- * field a backup gains, so an older Leafline refuses the file instead of dropping that field.
- */
 const val BACKUP_FORMAT_VERSION = 4
 
 data class LibraryBackup(
@@ -135,22 +105,8 @@ data class LibraryBackup(
     val collections: List<CollectionBackup> = emptyList(),
     val bookmarks: List<BookmarkBackup> = emptyList(),
     val annotations: List<AnnotationBackup> = emptyList(),
-    /**
-     * Per-book Hardcover choices, keyed by stable id, valued "TRACK" or "IGNORE".
-     *
-     * Added in version 2. A version 1 file simply has no entry here, so restoring an
-     * older backup leaves these decisions alone rather than clearing them.
-     */
     val hardcoverTracking: Map<String, String> = emptyMap(),
-    /**
-     * Reading sessions, so statistics survive a move between devices. Added in version
-     * 3; a version 1 or 2 file has none and restores as before.
-     */
     val readingSessions: List<ReadingSessionBackup> = emptyList(),
-    /**
-     * Non-secret app/library/reader preferences and catalog definitions. Added in version 4;
-     * earlier files leave local preferences untouched.
-     */
     val preferences: BackupPreferences? = null
 )
 

@@ -11,17 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/**
- * Hardcover GraphQL client.
- *
- * The API is in beta and its queries can change, so every response is read
- * defensively and a payload without the expected `data` field is reported as a
- * failure rather than treated as an empty success — a silent success would mark a
- * book as synced when nothing was written.
- *
- * Requests are only ever made through [HardcoverSyncer], which returns early when
- * the integration is off.
- */
 class HardcoverClient(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val userAgent: String = "Leafline/unknown",
@@ -119,13 +108,6 @@ class HardcoverClient(
             Unit
         }
 
-    /**
-     * Posts one GraphQL operation and returns its `data` object.
-     *
-     * A non-2xx response becomes a [HardcoverException] carrying the code, so 401
-     * and 429 can be told apart from a generic failure. A 200 whose body has
-     * `errors` is a failure too: Hasura returns those for rejected mutations.
-     */
     private fun post(token: String, query: String, variables: Map<String, Any>): JsonObject {
         val payload = JsonObject().apply {
             addProperty("query", query)
@@ -174,11 +156,6 @@ class HardcoverClient(
         }
     }
 
-    /**
-     * Returns the mutation payload, rejecting it when Hasura reported a logical
-     * failure in `error` on an otherwise-200 response. Without this a refused write
-     * (for example a book already in the library) would read as success.
-     */
     private fun JsonObject.requireMutation(name: String): JsonObject {
         val payload = getAsJsonObject(name)
             ?: throw HardcoverException("Hardcover did not return $name")
@@ -232,9 +209,6 @@ class HardcoverClient(
             }
         """
 
-        // The mutation payloads are Hasura "IdType" wrappers: { error, id, <row> }.
-        // Selecting a column directly (user_book_reads / status_id / progress_pages)
-        // is rejected with "field not found in type", so the row is selected nested.
         internal const val MUTATION_INSERT_USER_BOOK = """
             mutation InsertUserBook(${'$'}bookId: Int!, ${'$'}statusId: Int!) {
               insert_user_book(object: {book_id: ${'$'}bookId, status_id: ${'$'}statusId}) {

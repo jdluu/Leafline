@@ -2,15 +2,6 @@ package com.jdluu.leafline.sync
 
 import com.jdluu.leafline.library.data.ReadingSession
 
-/**
- * How much of a book the reader has actually read, in percent, and how long it took.
- *
- * The old estimate divided all reading time by the current position, as if every book
- * were read from the start in one pass. A jump through the contents, a link, or a
- * synced position from another device then looked like reading speed: Moby Dick at
- * 28% after one minute became "~3 min left". Pace only counts progress made by
- * reading, so a jump moves the position without making the estimate absurd.
- */
 data class ReadingPace(val progressPercent: Double, val activeMillis: Long) {
 
     operator fun plus(other: ReadingPace) = ReadingPace(
@@ -18,10 +9,6 @@ data class ReadingPace(val progressPercent: Double, val activeMillis: Long) {
         activeMillis = activeMillis + other.activeMillis
     )
 
-    /**
-     * Minutes left for a reader at [currentPercent], or null while there is not yet
-     * enough reading to say anything honest. The UI words it ("~30 min left").
-     */
     fun remainingMinutes(currentPercent: Double?): Long? {
         if (currentPercent == null || currentPercent >= FULL_PERCENT || currentPercent < 0.0) return null
         if (activeMillis < MIN_ACTIVE_MILLIS || progressPercent < MIN_PROGRESS_PERCENT) return null
@@ -36,16 +23,10 @@ data class ReadingPace(val progressPercent: Double, val activeMillis: Long) {
         private const val MIN_ACTIVE_MILLIS = 60_000L
         private const val MIN_PROGRESS_PERCENT = 0.5
 
-        /**
-         * Faster than this is not reading. Three percent a minute finishes a book in
-         * about half an hour; a session that claims more contained a jump.
-         */
         internal const val MAX_PERCENT_PER_MINUTE = 3.0
 
-        /** Largest single forward step, as a fraction of the book, counted as a page turn. */
         const val MAX_PAGE_STEP = 0.03
 
-        /** Pace from finished sessions, skipping sessions whose progress came from jumps. */
         fun fromSessions(sessions: List<ReadingSession>): ReadingPace =
             sessions.fold(NONE) { pace, session -> pace + fromSession(session) }
 

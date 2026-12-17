@@ -155,8 +155,6 @@ class LibraryViewModelTest {
     @Test
     fun `the same publication imported as a second file updates the existing book`() =
         runTest(dispatcher) {
-            // Different bytes, so the hash lookup misses; the publication
-            // identifier is what proves these are one book.
             val existing = testBook(
                 stableId = "identifier:urn:isbn:9780141439471:hash:first-hash",
                 filePath = "/old/pride.epub",
@@ -187,7 +185,6 @@ class LibraryViewModelTest {
             assertEquals(existing.stableId, updated.stableId)
             assertEquals(imported.filePath, updated.filePath)
             assertEquals("second-hash", updated.fileHash)
-            // The reader keeps their place in the book they were already reading.
             assertEquals("{saved-locator}", updated.lastLocatorJson)
             assertEquals(ReadingStatus.READING, updated.readingStatus)
         }
@@ -389,7 +386,6 @@ class LibraryViewModelTest {
         assertEquals(LibrarySort.TITLE, viewModel.sort.value)
         assertTrue(viewModel.sortAscending.value)
 
-        // Tapping same sort toggles direction
         viewModel.setSort(LibrarySort.TITLE)
         assertEquals(LibrarySort.TITLE, viewModel.sort.value)
         org.junit.Assert.assertFalse(viewModel.sortAscending.value)
@@ -464,7 +460,6 @@ class LibraryViewModelTest {
                 }
             )
 
-            // Simulate repository state update when deleteBook is called
             booksFlow.value = listOf(survivor)
             viewModel.deleteBook("victim")
             advanceUntilIdle()
@@ -589,7 +584,6 @@ private fun testBook(
     rating = rating
 )
 
-/** Minimal [LibraryRepository] for ViewModel tests; only reads used here. */
 private class FakeLibraryRepository(
     private val books: Flow<List<LibraryBook>>,
     private val existingByHash: LibraryBook? = null,

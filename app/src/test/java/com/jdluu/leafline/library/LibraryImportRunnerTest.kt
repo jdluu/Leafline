@@ -52,7 +52,6 @@ class LibraryImportRunnerTest {
 
         assertEquals(listOf("x.epub"), runner.problems.value.single().failures.map { it.fileName })
         assertEquals(listOf("y"), library)
-        // A picked file is never opened either: only importAndOpen asks for that.
         assertNull(withTimeoutOrNull(1_000) { runner.toOpen.first() })
     }
 

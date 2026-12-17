@@ -11,10 +11,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Plain JVM unit tests for [ReaderTtsController], covering playback state transitions,
- * audio navigation, sleep timers, error handling, and the unavailable-engine fallback path.
- */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ReaderTtsControllerTest {
 
@@ -339,12 +335,10 @@ class ReaderTtsControllerTest {
         assertEquals(900L, harness.controller.sleepState.value.remainingSeconds)
         assertTrue(harness.controller.sleepState.value.isActive)
 
-        // Advance 10 seconds
         advanceTimeBy(10_001)
         assertEquals(890L, harness.controller.sleepState.value.remainingSeconds)
         assertEquals(ReaderTtsState.PLAYING, harness.controller.state.value)
 
-        // Advance remaining 890 seconds to trigger expiration
         advanceTimeBy(890_000)
         assertEquals(ReaderTtsState.PAUSED, harness.controller.state.value)
         assertEquals(TtsSleepOption.OFF, harness.controller.sleepState.value.option)
@@ -375,12 +369,10 @@ class ReaderTtsControllerTest {
         assertEquals("chapter1.xhtml", harness.controller.sleepState.value.targetChapterHref)
         assertTrue(harness.controller.sleepState.value.isActive)
 
-        // Utterance within the same chapter
         harness.controller.onLocatorChanged("chapter1.xhtml#p2")
         assertEquals(ReaderTtsState.PLAYING, harness.controller.state.value)
         assertTrue(harness.controller.sleepState.value.isActive)
 
-        // Utterance moves into next chapter
         harness.controller.onLocatorChanged("chapter2.xhtml#p1")
         assertEquals(ReaderTtsState.PAUSED, harness.controller.state.value)
         assertEquals(TtsSleepOption.OFF, harness.controller.sleepState.value.option)

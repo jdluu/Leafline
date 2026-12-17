@@ -3,9 +3,6 @@ package com.jdluu.leafline.library
 import android.content.Context
 import android.content.SharedPreferences
 
-/**
- * Persists the last chosen library sort order and direction in app-private preferences.
- */
 class LibrarySortStore(private val preferences: SharedPreferences) {
 
     fun load(): LibrarySort {

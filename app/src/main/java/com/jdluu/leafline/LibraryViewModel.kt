@@ -55,15 +55,9 @@ class LibraryViewModel(
     private val layoutStore: LibraryLayoutStore? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val importReconciler: LibraryImportReconciler = LibraryImportReconciler(repository) {},
-    /** Scope for imports, which must finish even if this ViewModel is cleared. */
     private val importScope: CoroutineScope? = null,
     private val onBooksDeleted: suspend (deleted: List<LibraryBook>, remaining: List<LibraryBook>) -> Unit = { _, _ -> },
-    /** Called after the reader marks a book finished in the library. */
     private val onMarkedFinished: (stableId: String) -> Unit = {},
-    /**
-     * Where search, filters, and sorting run. Folding every title for an accent-blind
-     * search on each keystroke is too much for the main thread in a large library.
-     */
     private val listDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
@@ -81,14 +75,6 @@ class LibraryViewModel(
             initialValue = emptyList()
         )
 
-    /**
-     * True once the library has emitted at least one book list.
-     *
-     * The `books` and `sortedBooks` flows start at `emptyList()`, which is
-     * indistinguishable from a genuinely empty library. The Library screen
-     * shows a loading surface while this is false and only presents the
-     * empty state after the store has actually been read.
-     */
     val isLibraryLoaded: StateFlow<Boolean> = sharedAllBooks
         .map { true }
         .stateIn(
@@ -97,7 +83,6 @@ class LibraryViewModel(
             initialValue = false
         )
 
-    /** Books in progress with a saved position, newest-read first. */
     val continueReadingBooks: StateFlow<List<LibraryBook>> = repository
         .getRecentlyReadBooks(limit = ContinueReadingShelf.MAX_BOOKS)
         .stateIn(
@@ -126,12 +111,10 @@ class LibraryViewModel(
     private val searchedBooks: Flow<List<LibraryBook>> = _query
         .debounce { query -> if (query.isBlank()) 0L else 200L }
         .flatMapLatest { query ->
-            // Matched here rather than in SQL, whose LIKE folds only ASCII case and no accents.
             if (query.isBlank()) sharedAllBooks
             else sharedAllBooks.map { books -> books.filter { LibrarySearch.matches(it, query) } }
         }
 
-    /** Collections available in the library. */
     val collections: StateFlow<List<Collection>> = repository.getAllCollections()
         .stateIn(
             scope = viewModelScope,
@@ -139,7 +122,6 @@ class LibraryViewModel(
             initialValue = emptyList()
         )
 
-    /** Map of collection ID to book count in that collection. */
     val collectionCounts: StateFlow<Map<Long, Int>> = repository.observeCollectionCounts()
         .stateIn(
             scope = viewModelScope,
@@ -147,11 +129,9 @@ class LibraryViewModel(
             initialValue = emptyMap()
         )
 
-    /** Currently selected collection filter (null = show all). */
     private val _selectedCollection = MutableStateFlow<Long?>(null)
     val selectedCollection: StateFlow<Long?> = _selectedCollection.asStateFlow()
 
-    /** Book stableIds that belong to the currently selected collection. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val collectionBookIds: StateFlow<Set<String>?> = _selectedCollection
         .flatMapLatest { collectionId ->
@@ -167,7 +147,6 @@ class LibraryViewModel(
             initialValue = null
         )
 
-    /** Currently selected reading status filter (null = show all). */
     private val _readingStatusFilter = MutableStateFlow<ReadingStatus?>(null)
     val readingStatusFilter: StateFlow<ReadingStatus?> = _readingStatusFilter.asStateFlow()
 
@@ -220,7 +199,6 @@ class LibraryViewModel(
     init {
         val loader = coverLoader
         if (loader != null) {
-            // Cover loading on IO dispatcher to prevent main thread blocking
             viewModelScope.launch(ioDispatcher) {
                 sharedAllBooks.collect { list ->
                     val pending = list.filter { it.coverPath == null && attemptedCoverIds.add(it.stableId) }
@@ -249,13 +227,6 @@ class LibraryViewModel(
 
     private val collectionIdsCache = java.util.concurrent.ConcurrentHashMap<String, Flow<Set<Long>>>()
 
-    /**
-     * Reactive set of collection IDs that [bookStableId] belongs to.
-     *
-     * Emits the known membership whenever the repository's
-     * [LibraryRepository.getCollectionsForBook] flow emits. Repeated calls for
-     * the same stable ID return the same cached flow instance.
-     */
     fun collectionIdsForBook(bookStableId: String): Flow<Set<Long>> =
         collectionIdsCache.getOrPut(bookStableId) {
             repository.getCollectionsForBook(bookStableId).map { collections ->
@@ -335,8 +306,6 @@ class LibraryViewModel(
         }
     }
 
-    // -- Reading status filter --
-
     fun setReadingStatusFilter(status: ReadingStatus?) {
         _readingStatusFilter.value = status
     }
@@ -385,8 +354,6 @@ class LibraryViewModel(
         }
     }
 
-    // -- Collection operations --
-
     fun selectCollection(id: Long?) {
         _selectedCollection.value = id
     }
@@ -410,10 +377,6 @@ class LibraryViewModel(
         }
     }
 
-    /**
-     * Adds the book to the collection named [name], making it first when none
-     * has that name. Names match ignoring case, so "sci-fi" joins "Sci-Fi".
-     */
     fun addBookToNewCollection(bookStableId: String, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
@@ -450,7 +413,6 @@ class LibraryViewModel(
         return readingSessionRepository?.getDailyAggregate(LocalDate.now()) ?: ReadingAggregate.EMPTY
     }
 
-    /** Reading grouped into the bars of [period], ending today, for the Insights history. */
     suspend fun getReadingHistory(
         period: HistoryPeriod,
         today: LocalDate = LocalDate.now(),

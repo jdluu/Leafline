@@ -44,7 +44,6 @@ class ReaderWindowControllerTest {
     @Config(sdk = [34])
     fun aDarkPageGivesDarkBars() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        // The dark page is black, so start from a light bar to see it change.
         @Suppress("DEPRECATION")
         activity.window.navigationBarColor = Color.WHITE
 
@@ -79,7 +78,6 @@ class ReaderWindowControllerTest {
         assertTrue("a page missed the insets", pageSeesInsets())
     }
 
-    /** Lays out the reader's page container with one page in it, and sends the window's insets down. */
     private fun pageSeesInsets(): Boolean {
         val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
         val container = FragmentContainerView(activity).apply { id = R.id.navigator_container }

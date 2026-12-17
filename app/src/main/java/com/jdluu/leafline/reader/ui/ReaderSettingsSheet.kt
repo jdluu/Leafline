@@ -95,15 +95,11 @@ internal fun ReaderSettingsSheet(
     onDeleteFont: (CustomFont) -> Unit = {},
     bookTextActive: Boolean = false,
     onBookTextActiveChange: ((Boolean) -> Unit)? = null,
-    // A fixed-layout book keeps the publisher's pages as drawn, so type, spacing, margins,
-    // and columns cannot change them. Only theme, brightness, and page turning still apply.
     fixedLayout: Boolean = false
 ) {
     val stringRes = LocalResources.current
     val preferences = settings.epub
     var showFontManagerDialog by rememberSaveable { mutableStateOf(false) }
-    // Typography knobs imply custom styles: touching them while publisher
-    // styles are active switches the mode so the preview matches the choice.
     val applyCustomPreference: ((EpubPreferences) -> EpubPreferences) -> Unit = { transform ->
         val base =
             if (styleModeFor(preferences.publisherStyles) == StyleMode.PUBLISHER) {
@@ -116,8 +112,6 @@ internal fun ReaderSettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.sheetBelowStatusBar(),
-        // Opens at half height so the page stays visible above the sheet and every
-        // change shows on the text as it is made; drag up for the whole sheet.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ) {
         var tab by rememberSaveable { mutableStateOf(ReaderSettingsTab.TEXT) }
@@ -133,8 +127,6 @@ internal fun ReaderSettingsSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = Spacing.xs).semantics { heading() }
             )
-            // One flat list of about 25 controls made every visit a scroll hunt. Group
-            // them by what they change: the text, the page layout, and how pages turn.
             val tabs: @Composable () -> Unit = {
                 visibleTabs.forEach { entry ->
                     Tab(
@@ -144,8 +136,6 @@ internal fun ReaderSettingsSheet(
                     )
                 }
             }
-            // Equal thirds split "Controls" mid-word at the largest text sizes; there the
-            // tabs size to their labels and the row scrolls instead.
             if (LocalDensity.current.fontScale > SCROLLING_TABS_FONT_SCALE) {
                 PrimaryScrollableTabRow(
                     selectedTabIndex = visibleTabs.indexOf(tab),
@@ -163,8 +153,6 @@ internal fun ReaderSettingsSheet(
                 )
             }
 
-            // The tabs stay put; only the selected section scrolls, and each tab opens
-            // at its top instead of where the previous tab was left.
             val sectionScroll = remember(tab) { ScrollState(0) }
             Column(
                 modifier = Modifier
@@ -180,7 +168,6 @@ internal fun ReaderSettingsSheet(
             FlowRow(
                 modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)
             ) {
-                // Auto (no stored theme) follows the app's light, dark, or e-ink mode.
                 listOf(
                     null to stringResource(R.string.reader_settings_auto),
                     ReaderTheme.LIGHT to stringResource(R.string.reader_settings_light),
@@ -884,11 +871,6 @@ internal fun ReaderSettingsSheet(
     }
 }
 
-/** The reader settings sheet's sections, by what they change. */
-/**
- * Keeps the text and layout settings for the open book alone. Theme, brightness,
- * and controls stay shared, so the row shows only on the tabs it governs.
- */
 @Composable
 private fun BookTextOnlyRow(active: Boolean, onActiveChange: (Boolean) -> Unit) {
     Row(
@@ -923,7 +905,6 @@ internal enum class ReaderSettingsTab(@StringRes val label: Int) {
     CONTROLS(R.string.reader_settings_tab_controls)
 }
 
-/** Offered actions for a configurable tap zone in the settings sheet. */
 internal val TAP_ZONE_ACTION_OPTIONS: List<Pair<TapZoneAction, Int>> = listOf(
     TapZoneAction.PREVIOUS_PAGE to R.string.tap_zone_action_previous_page,
     TapZoneAction.NEXT_PAGE to R.string.tap_zone_action_next_page,
@@ -956,5 +937,4 @@ internal fun TapZoneActionRow(
     }
 }
 
-/** Above this system font scale the settings tabs scroll instead of splitting the width. */
 private const val SCROLLING_TABS_FONT_SCALE = 1.5f

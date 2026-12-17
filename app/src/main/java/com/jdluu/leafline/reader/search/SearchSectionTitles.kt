@@ -20,7 +20,6 @@ class SearchSectionTitles(
     private val mutex = Mutex()
     private val measured = mutableMapOf<String, Map<String, Double>?>()
 
-    /** The title for a match in [href] at [progression] in that file, else [fallback]. */
     suspend fun titleFor(href: String, progression: Double?, fallback: String?): String? {
         val file = href.substringBefore('#')
         val inFile = entries.filter { (entryHref, _) -> entryHref.substringBefore('#') == file }
@@ -43,11 +42,6 @@ class SearchSectionTitles(
     }
 }
 
-/**
- * Finds where anchors start in the text a page's HTML turns into. A marker is put before
- * each anchor's tag, the HTML goes through [extractText], the same extraction search uses,
- * and each marker's place, less the markers before it, is that anchor's position.
- */
 object AnchorTextPositions {
 
     suspend fun progressions(
@@ -55,8 +49,6 @@ object AnchorTextPositions {
         fragments: List<String>,
         extractText: suspend (String) -> String?
     ): Map<String, Double>? {
-        // One pass over the chapter: a single-file book can carry hundreds of anchors, and
-        // rescanning and copying the whole text for each one took seconds.
         val wanted = fragments.distinct().withIndex().associate { (index, fragment) -> fragment to index }
         val tagStarts = sortedMapOf<Int, String>()
         val seen = mutableSetOf<String>()

@@ -37,7 +37,6 @@ interface CollectionDao {
     @Query("DELETE FROM book_collection_cross_ref WHERE collectionId = :collectionId")
     suspend fun removeAllBooksFromCollection(collectionId: Long)
 
-    /** Deletes the collection and its membership rows together, leaving no orphans. */
     @Transaction
     suspend fun deleteCollectionWithMembership(id: Long) {
         removeAllBooksFromCollection(id)
@@ -46,8 +45,6 @@ interface CollectionDao {
 
     @Query("UPDATE collections SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
-
-    // -- Book-collection association --
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addBookToCollection(crossRef: BookCollectionCrossRef)

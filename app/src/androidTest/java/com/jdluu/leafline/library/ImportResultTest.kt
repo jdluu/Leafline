@@ -26,7 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** What a reader is told after an import, with the system file picker answered for them. */
 @RunWith(AndroidJUnit4::class)
 class ImportResultTest {
 
@@ -89,7 +88,6 @@ class ImportResultTest {
         monitor = instrumentation.addMonitor(filter, result, true)
     }
 
-    /** A button with text in an empty library, an icon once there are books. */
     private fun clickImport() {
         val icon = uiDevice.wait(Until.findObject(By.desc("Import EPUB")), 3000L)
         if (icon != null) icon.click() else click(By.text("Import EPUB"))

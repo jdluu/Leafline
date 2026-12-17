@@ -67,8 +67,6 @@ class EpubXmlNestingTest {
                 """<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">""" +
                     """<rootfiles><rootfile full-path="OEBPS/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"""
             )
-            // The nav document is named with a space, escaped in the manifest, and with an
-            // extension that does not say XML, so only the manifest leads to it.
             put(
                 "OEBPS/package.opf",
                 """<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">""" +
@@ -111,7 +109,6 @@ class EpubXmlNestingTest {
     @Test
     fun importRefusesADeeplyNestedContentsPageInsteadOfOverflowing() = runTest {
         val importer = ReadiumEpubImporter(ApplicationProvider.getApplicationContext<Context>())
-        // Before the check, Readium's contents parser overflowed the stack on this book.
         assertNull(importer.importEpub(epub("import-deep.epub", nav = nav(levels)), fileHash = "deep"))
         assertNotNull(importer.importEpub(epub("import-plain.epub"), fileHash = "plain"))
     }

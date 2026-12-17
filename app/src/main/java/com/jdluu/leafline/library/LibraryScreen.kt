@@ -68,16 +68,12 @@ fun LibraryScreen(
 ) {
     val stringRes = LocalResources.current
     val books by viewModel.sortedBooks.collectAsStateWithLifecycle()
-    // Unfiltered count: filters over an empty library are noise, and the empty state
-    // already carries the import action.
     val allBooks by viewModel.books.collectAsStateWithLifecycle()
     val libraryIsEmpty = allBooks.isEmpty()
     val isLibraryLoaded by viewModel.isLibraryLoaded.collectAsStateWithLifecycle()
     val currentSort by viewModel.sort.collectAsStateWithLifecycle()
     val currentSortAscending by viewModel.sortAscending.collectAsStateWithLifecycle()
     val collectionCounts by viewModel.collectionCounts.collectAsStateWithLifecycle()
-    // Saved across rotation and theme or text-size changes, which recreate the screen:
-    // an open dialog, a half-typed name, or a selection should still be there after.
     var renameCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     var renameCollectionName by rememberSaveable { mutableStateOf("") }
     val layout by viewModel.layout.collectAsStateWithLifecycle()
@@ -94,7 +90,6 @@ fun LibraryScreen(
     var showCollectionSheet by rememberSaveable { mutableStateOf(false) }
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var newCollectionName by rememberSaveable { mutableStateOf("") }
-    // Saved by id and looked up in the whole library, which outlives a filter or search.
     var detailSheetBookId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteConfirmBookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showFolderSheet by rememberSaveable { mutableStateOf(false) }
@@ -104,8 +99,6 @@ fun LibraryScreen(
     var showBatchDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showBatchCollectionDialog by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    // Which books an open export sheet covers, saved by id so a rotation reopens it;
-    // their notes are read again from the live library.
     var exportBookTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var exportBatchIds by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     var exportBookData by remember { mutableStateOf<BookExportData?>(null) }
@@ -129,14 +122,11 @@ fun LibraryScreen(
         }
     }
 
-    // Unticking the last book leaves selection, as it does in the phone's own apps.
     fun toggleSelected(stableId: String) {
         selectedBookIds = if (stableId in selectedBookIds) selectedBookIds - stableId else selectedBookIds + stableId
         if (selectedBookIds.isEmpty()) selectionMode = false
     }
 
-    // Back closes an open search before it leaves the app; selection, registered
-    // after it, is cleared first when both are on.
     BackHandler(enabled = isSearchActive) {
         viewModel.setQuery("")
         setSearchActive(false)
@@ -255,9 +245,6 @@ fun LibraryScreen(
             if (books.isEmpty()) {
                 when {
                     !isLibraryLoaded -> LibraryLoadingState()
-                    // Each filtered-empty state clears its own filter: once the last book is
-                    // gone the filter bar hides, so without an action here the reader is left
-                    // staring at a reason with no way out of it.
                     activeFilterCount > 1 -> LeaflineEmptyState(
                         title = stringResource(R.string.library_no_books_match_these_filters),
                         body = stringResource(R.string.library_try_clearing_filters_to_see_your),
@@ -455,7 +442,6 @@ fun LibraryScreen(
     if (showFolderSheet && foldersViewModel != null) {
         val rescanState by folderRescanViewModel?.state?.collectAsStateWithLifecycle()
             ?: remember { mutableStateOf<FolderRescanUiState>(FolderRescanUiState.Idle) }
-        // A rescan is when a revoked folder is noticed; refresh so its row offers Reselect.
         LaunchedEffect(rescanState) {
             if (rescanState is FolderRescanUiState.Done) foldersViewModel.refresh()
         }
@@ -630,7 +616,6 @@ private fun ContinueReadingSection(
     }
 }
 
-/** Keeps a set of book ids across recreation; a Bundle holds a list, not a set. */
 private val StringSetSaver = listSaver<Set<String>, String>(
     save = { it.toList() },
     restore = { it.toSet() }

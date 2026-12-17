@@ -4,7 +4,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.jdluu.leafline.library.data.BookTextSettings
 
-/** One book's own text settings; a book without a row follows the shared settings. */
 @Entity(tableName = "book_text_settings")
 data class BookTextSettingsEntity(
     @PrimaryKey val bookStableId: String,

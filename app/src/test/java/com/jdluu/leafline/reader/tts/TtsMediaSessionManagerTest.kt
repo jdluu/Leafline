@@ -93,11 +93,9 @@ class TtsMediaSessionManagerTest {
         manager.callback.onMediaButtonEvent(mediaButtonIntent(KeyEvent.KEYCODE_MEDIA_STOP))
         assertEquals(1, stopCalls)
 
-        // Toggling when not playing -> onPlay called
         manager.callback.onMediaButtonEvent(mediaButtonIntent(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
         assertEquals(2, playCalls)
 
-        // When playing -> onPause called
         manager.updatePlaybackState(ReaderTtsState.PLAYING)
         manager.callback.onMediaButtonEvent(mediaButtonIntent(KeyEvent.KEYCODE_HEADSETHOOK))
         assertEquals(2, pauseCalls)
@@ -111,7 +109,6 @@ class TtsMediaSessionManagerTest {
         manager.updatePlaybackState(ReaderTtsState.PLAYING)
 
         for (keyCode in listOf(KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
-            // Passed on, the press reached the default handler, which toggled again and resumed.
             assertTrue(press(keyCode, KeyEvent.ACTION_DOWN))
             assertEquals(0, pauseCalls)
             assertTrue(press(keyCode, KeyEvent.ACTION_UP))

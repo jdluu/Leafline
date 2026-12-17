@@ -6,25 +6,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The span the Insights history looks back over. */
 enum class HistoryPeriod {
-    /** The last 7 days, one bar per day. */
     WEEK,
-    /** The last 30 days, one bar per day. */
     MONTH,
-    /** The last 12 months, one bar per month. */
     YEAR,
-    /** Every year with reading, one bar per year. */
     ALL_TIME
 }
 
-/** How long one bar of the history covers. */
 enum class HistoryStep { DAY, MONTH, YEAR }
 
-/** What the history needs to know about a book to count it as finished. */
 data class HistoryBook(val stableId: String, val finished: Boolean, val lastReadAtEpochMillis: Long?)
 
-/** One bar: the reading that started within [start] and the following step. */
 data class HistoryBucket(val start: LocalDate, val aggregate: ReadingAggregate)
 
 data class ReadingHistory(
@@ -35,15 +27,8 @@ data class ReadingHistory(
     val booksFinished: Int
 ) {
     companion object {
-        /** A finished book counts as finished when a session first reached the end. */
         const val FINISHED_PROGRESSION = 0.99
 
-        /**
-         * Groups [sessions] into the bars of [period], ending today. A session counts
-         * on the day it started, as the daily figures do. Books marked finished count
-         * once, on the first session that reached the end, or on their last read when
-         * no session did (a book marked finished by hand).
-         */
         fun build(
             period: HistoryPeriod,
             sessions: List<ReadingSession>,

@@ -21,10 +21,6 @@ class Converters {
     }
 
     companion object {
-        /**
-         * Writes plain JSON so an apostrophe is stored as `'`, not `'`,
-         * and a SQL `LIKE` over the column can match what the reader typed.
-         */
         internal val gson: Gson = GsonBuilder().disableHtmlEscaping().create()
     }
 }

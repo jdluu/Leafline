@@ -5,17 +5,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Owns the reader settings state and the submission and persistence order the
- * settings sheet and quick controls rely on. UI reads [settings] and drives
- * transitions through [submit], and [submitBrightness].
- *
- * The Readium navigator and window brightness calls stay behind injected
- * callbacks: mapping the pure [com.jdluu.leafline.reader.theme.ReaderTheme]
- * onto the Readium theme touches types whose static initializers need an
- * Android runtime, and the window lives on the activity. Keeping those at the
- * Android boundary leaves this class plain-JVM testable.
- */
 class ReaderSettingsController(
     initialSettings: ReaderSettings,
     private val submitToNavigator: (ReaderSettings) -> Unit,
@@ -24,31 +13,20 @@ class ReaderSettingsController(
     private val applyOrientation: (ReaderOrientation) -> Unit = {},
     private val applyThemeBackground: (com.jdluu.leafline.reader.theme.ReaderTheme?) -> Unit = {},
     private val save: (ReaderSettings) -> Unit,
-    /** Saves the open book's own text settings, or forgets them when null. */
     private val saveBookText: (BookTextSettings?) -> Unit = {},
     private val isCustomFont: (String) -> Boolean = { false }
 ) {
 
     private val _settings = MutableStateFlow(initialSettings)
 
-    /**
-     * The settings every book without its own shares. While the open book keeps its
-     * own text settings, they differ from [settings] in [ReaderSettings.epub] only.
-     */
     private var shared: ReaderSettings = initialSettings
 
     private val _bookTextActive = MutableStateFlow(false)
 
-    /** True while the open book keeps its own text settings. */
     val bookTextActive: StateFlow<Boolean> = _bookTextActive.asStateFlow()
 
-    /** Current reader settings, observed by the overlay UI. */
     val settings: StateFlow<ReaderSettings> = _settings.asStateFlow()
 
-    /**
-     * Applies [settings] as the current reader settings: updates state, hands
-     * them to the navigator, applies display/window policies, then persists them.
-     */
     fun submit(settings: ReaderSettings) {
         val previousTheme = _settings.value.theme
         _settings.value = settings
@@ -67,10 +45,6 @@ class ReaderSettingsController(
         save(shared)
     }
 
-    /**
-     * Applies the open book's own text settings when it has them. Called once as the
-     * book opens, before its first page; saves nothing.
-     */
     fun useBookText(text: BookTextSettings?) {
         if (text == null) return
         _bookTextActive.value = true
@@ -79,10 +53,6 @@ class ReaderSettingsController(
         submitToNavigator(updated)
     }
 
-    /**
-     * Keeps the current text settings for the open book alone, or hands the book
-     * back to the shared settings, which then apply again.
-     */
     fun setBookTextActive(active: Boolean) {
         if (active == _bookTextActive.value) return
         _bookTextActive.value = active
@@ -96,10 +66,6 @@ class ReaderSettingsController(
         }
     }
 
-    /**
-     * Applies a brightness override to the current settings and the window,
-     * then persists. A null value restores the system default.
-     */
     fun submitBrightness(value: Float?) {
         val updated = _settings.value.withBrightness(value)
         _settings.value = updated
@@ -108,10 +74,6 @@ class ReaderSettingsController(
         save(shared)
     }
 
-    /**
-     * Keeps a new read aloud speed for the next book too. The navigator has nothing to
-     * change for it, so only the state and the stored settings are updated.
-     */
     fun submitTtsRate(rate: Float) {
         val clamped = clampTtsRate(rate)
         if (clamped == _settings.value.ttsRate) return
@@ -120,7 +82,6 @@ class ReaderSettingsController(
         save(shared)
     }
 
-    /** Cycles through the available minimal HUD display modes and routes through [submit]. */
     fun cycleMinimalHudMode() {
         val current = _settings.value.minimalHudMode
         val modes = MinimalHudMode.entries

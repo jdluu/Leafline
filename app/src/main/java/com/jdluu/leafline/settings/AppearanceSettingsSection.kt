@@ -29,7 +29,6 @@ import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.ThemeMode
 import com.jdluu.leafline.theme.themeScheme
 
-/** Every scheme, in the order the app offers them: the system first, then the fixed four. */
 private val THEME_MODES = listOf(
     ThemeMode.SYSTEM,
     ThemeMode.LIGHT,
@@ -58,11 +57,6 @@ private val ThemeMode.summaryRes: Int
         ThemeMode.E_INK -> R.string.theme_mode_summary_e_ink
     }
 
-/**
- * App-wide scheme choice as a plain radio list, the way every phone's own
- * settings offer it. A small swatch at the end of each row shows the scheme's
- * page and accent, so Dark and OLED stay tellable apart without a preview card.
- */
 @Composable
 internal fun AppearanceSection(
     appearance: ThemeMode,
@@ -106,14 +100,8 @@ private fun ThemeOptionRow(mode: ThemeMode, selected: Boolean, onClick: () -> Un
     }
 }
 
-/**
- * A tiny page in the scheme's surface tone with an accent rule across it.
- * Square-cornered rather than round, so it never reads as a second radio
- * button. Decoration only, so TalkBack skips it.
- */
 @Composable
 private fun ThemeSwatch(mode: ThemeMode) {
-    // System shows the scheme in use right now; the others show their own.
     val scheme = if (mode == ThemeMode.SYSTEM) MaterialTheme.colorScheme else themeScheme(mode, darkSystem = false)
     Box(
         contentAlignment = Alignment.Center,

@@ -19,7 +19,6 @@ import org.xmlpull.v1.XmlPullParser
  */
 object PublicationChapters {
 
-    /** Where the chapter of a saved position comes in the spine of [file], or null if unknown. */
     suspend fun chapterIndexOf(file: File, locatorJson: String): Int? = withContext(Dispatchers.IO) {
         val href = runCatching { Locator.fromJSON(JSONObject(locatorJson))?.href }.getOrNull()
             ?: return@withContext null
@@ -27,7 +26,6 @@ object PublicationChapters {
         spine.indexOfFirst { it.isEquivalent(href) }.takeIf { it >= 0 }
     }
 
-    /** Every spine item of [file] in order, non-linear ones included, or null if unreadable. */
     fun spineOf(file: File): List<Url>? = try {
         ZipFile(file).use { zip ->
             val packagePath = zip.elements("META-INF/container.xml")
@@ -39,7 +37,6 @@ object PublicationChapters {
                 .toMap()
             packageElements.filter { it.name == "itemref" }.mapNotNull { itemref ->
                 val href = itemref.attributes["idref"]?.let(manifest::get) ?: return@mapNotNull null
-                // Hrefs should be encoded, but older books leave spaces in them.
                 (Url(href) ?: Url.fromDecodedPath(href))?.let(packageUrl::resolve)
             }
         }
@@ -51,7 +48,6 @@ object PublicationChapters {
 
     private class Element(val name: String, val attributes: Map<String, String>)
 
-    /** The elements of an XML entry in document order, by local name, without their text. */
     private fun ZipFile.elements(path: String): List<Element>? {
         val entry = getEntry(path) ?: return null
         val xml = getInputStream(entry).use { it.readBytes() }

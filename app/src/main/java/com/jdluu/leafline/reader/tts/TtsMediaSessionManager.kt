@@ -9,13 +9,6 @@ import android.view.KeyEvent
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.IntentCompat
 
-/**
- * Manages an Android [MediaSession] for text-to-speech reading mode.
- *
- * Exposes playback state (Playing, Paused, Stopped), transport actions (Play, Pause,
- * Skip Next, Skip Previous, Stop), and book metadata to system surfaces such as
- * the lockscreen, quick settings media player, and Bluetooth/headset media buttons.
- */
 class TtsMediaSessionManager(
     private val session: MediaSession,
     private val onPlay: () -> Unit,
@@ -76,9 +69,6 @@ class TtsMediaSessionManager(
                 else -> null
             }
             if (action != null) {
-                // Act once, on release, and keep the press too: passed on, the press reached
-                // the default handler, which toggles play/pause a moment later and undid
-                // every headset or play/pause button press.
                 if (keyEvent?.action == KeyEvent.ACTION_UP) action()
                 return true
             }
@@ -95,9 +85,6 @@ class TtsMediaSessionManager(
         session.setCallback(callback)
     }
 
-    /**
-     * Synchronizes current TTS playback state and rate with the [MediaSession].
-     */
     fun updatePlaybackState(state: ReaderTtsState, speed: Float = 1.0f) {
         val playbackStateInt = when (state) {
             ReaderTtsState.PLAYING -> PlaybackState.STATE_PLAYING
@@ -125,9 +112,6 @@ class TtsMediaSessionManager(
         session.isActive = (state == ReaderTtsState.PLAYING || state == ReaderTtsState.PAUSED)
     }
 
-    /**
-     * Updates book metadata displayed on the lockscreen and remote devices.
-     */
     fun updateMetadata(
         bookTitle: String,
         author: String? = null,
@@ -148,9 +132,6 @@ class TtsMediaSessionManager(
         session.setMetadata(metadata)
     }
 
-    /**
-     * Deactivates and releases the underlying [MediaSession].
-     */
     fun release() {
         session.isActive = false
         session.release()

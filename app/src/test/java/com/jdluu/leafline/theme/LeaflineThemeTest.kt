@@ -6,24 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Contrast invariants for the Leafline semantic color tokens.
- *
- * Every assertion reads the real [LeaflineColors] values through the shared
- * [WcagContrast] helper, so a token drift either fails here or is covered by
- * the threshold it was given. Body-text pairs must meet 4.5:1, and role pairs
- * such as outline must meet the 3:1 UI threshold.
- */
 class LeaflineThemeTest {
-
-    // --- Sanity: the ARGB extraction must round-trip a known token ---
 
     @Test
     fun `token hex extraction round-trips a known color`() {
         assertEquals("#315C52", Color(0xFF315C52).toHex())
     }
-
-    // --- Light scheme ---
 
     @Test
     fun `light primary meets body threshold on surface`() {
@@ -55,8 +43,6 @@ class LeaflineThemeTest {
         assertUi(LeaflineColors.LightOutline, LeaflineColors.LightSurface)
     }
 
-    // --- Inverse surfaces (snackbars, the reader's return capsule) ---
-
     @Test
     fun `inversePrimary meets body threshold on inverseSurface in every scheme`() {
         assertBody(LeaflineColors.LightInversePrimary, LeaflineColors.LightInverseSurface)
@@ -78,8 +64,6 @@ class LeaflineThemeTest {
             }
         }
     }
-
-    // --- Dark scheme ---
 
     @Test
     fun `dark primary meets body threshold on surface`() {
@@ -106,8 +90,6 @@ class LeaflineThemeTest {
         assertBody(LeaflineColors.DarkError, LeaflineColors.DarkSurface)
     }
 
-    // --- OLED scheme ---
-
     @Test
     fun `oled onSurface on true black meets body threshold`() {
         assertBody(LeaflineColors.OledOnSurface, LeaflineColors.OledSurface)
@@ -117,8 +99,6 @@ class LeaflineThemeTest {
     fun `oled primary on true black meets body threshold`() {
         assertBody(LeaflineColors.DarkPrimary, LeaflineColors.OledSurface)
     }
-
-    // --- E-ink scheme ---
 
     @Test
     fun `eink onSurface on white is maximum contrast`() {
@@ -144,9 +124,6 @@ class LeaflineThemeTest {
         assertBody(LeaflineColors.EinkOutline, LeaflineColors.EinkSurface)
     }
 
-    // --- Helpers ---
-
-    /** Converts a Compose color to the #RRGGBB hex used across the project. */
     private fun Color.toHex(): String {
         val argb = (value shr 32).toLong()
         val red = (argb shr 16) and 0xFF

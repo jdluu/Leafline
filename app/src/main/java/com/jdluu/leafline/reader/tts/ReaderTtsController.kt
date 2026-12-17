@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * High-level playback state for text-to-speech reading mode.
- */
 enum class ReaderTtsState {
     IDLE,
     PLAYING,
@@ -24,50 +21,20 @@ enum class ReaderTtsState {
     val isActive: Boolean get() = this == PLAYING || this == PAUSED
 }
 
-/**
- * Seam for underlying TTS engine operations, allowing [ReaderTtsController]
- * to remain decoupled from Android and Readium types.
- */
 interface TtsPlayerAdapter {
-    /**
-     * Start or resume playback.
-     * @return true if playback started or was scheduled successfully, false otherwise.
-     */
     fun play(): Boolean
 
-    /**
-     * Pause ongoing playback.
-     */
     fun pause()
 
-    /**
-     * Stop playback and release or clear active resources.
-     */
     fun stop()
 
-    /**
-     * Adjust playback rate (e.g. 0.75x to 2.0x).
-     */
     fun setRate(rate: Float) {}
 
-    /**
-     * Skip to the previous sentence or utterance.
-     */
     fun skipPrevious() {}
 
-    /**
-     * Skip to the next sentence or utterance.
-     */
     fun skipNext() {}
 }
 
-/**
- * Owns TTS playback state, audio navigation, sleep timers, and lifecycle transitions
- * (idle, playing, paused, unavailable, error).
- *
- * The Readium navigator and Android-specific implementations are kept behind
- * injected callbacks so this controller is fully testable on a plain JVM.
- */
 class ReaderTtsController(
     initialState: ReaderTtsState = ReaderTtsState.IDLE,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
@@ -78,7 +45,6 @@ class ReaderTtsController(
     private val onSkipPrevious: () -> Unit = {},
     private val onSkipNext: () -> Unit = {},
     private val onError: (String?) -> Unit = {},
-    /** What the reader sees when playback won't start; the activity passes the string resource. */
     private val startFailedMessage: String = "Read aloud couldn't start. Try again."
 ) {
     constructor(
@@ -119,17 +85,9 @@ class ReaderTtsController(
         onSetRate(clamped)
     }
 
-    /**
-     * Whether a reader being recreated should start reading aloud again: only for a
-     * configuration change, such as turning the phone, and only when it was playing. A
-     * reader restored after the process was killed stays quiet.
-     */
     fun resumesAfterRecreation(changingConfigurations: Boolean): Boolean =
         changingConfigurations && _state.value == ReaderTtsState.PLAYING
 
-    /**
-     * Requests playback to start or resume.
-     */
     fun play() {
         when (_state.value) {
             ReaderTtsState.UNAVAILABLE -> {
@@ -138,7 +96,6 @@ class ReaderTtsController(
                 onError(message)
             }
             ReaderTtsState.PLAYING -> {
-                // Already playing; no-op to preserve idempotent behavior.
             }
             ReaderTtsState.PAUSED,
             ReaderTtsState.IDLE,
@@ -161,9 +118,6 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Requests playback to pause. Only transitions if currently playing.
-     */
     fun pause() {
         if (_state.value == ReaderTtsState.PLAYING) {
             onPause()
@@ -171,9 +125,6 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Requests playback to stop, resets any active sleep timer, and returns to idle.
-     */
     fun stop() {
         if (_state.value != ReaderTtsState.UNAVAILABLE) {
             timerJob?.cancel()
@@ -184,27 +135,18 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Skips backward to the previous sentence or utterance.
-     */
     fun skipPrevious() {
         if (_state.value.isActive) {
             onSkipPrevious()
         }
     }
 
-    /**
-     * Skips forward to the next sentence or utterance.
-     */
     fun skipNext() {
         if (_state.value.isActive) {
             onSkipNext()
         }
     }
 
-    /**
-     * Configures the sleep timer with an option and optional current chapter href.
-     */
     fun setSleepTimer(
         option: TtsSleepOption,
         currentChapterHref: String? = null
@@ -244,17 +186,10 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Cancels any active sleep timer.
-     */
     fun cancelSleepTimer() {
         setSleepTimer(TtsSleepOption.OFF)
     }
 
-    /**
-     * Notifies the controller of the current locator/chapter href so the
-     * [TtsSleepOption.END_OF_CHAPTER] timer can detect chapter boundaries.
-     */
     fun onLocatorChanged(chapterHref: String?) {
         val current = _sleepState.value
         if (current.option != TtsSleepOption.END_OF_CHAPTER) return
@@ -268,9 +203,6 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Called when the underlying engine encounters an error.
-     */
     fun onEngineError(message: String? = null) {
         if (_state.value != ReaderTtsState.UNAVAILABLE) {
             timerJob?.cancel()
@@ -283,9 +215,6 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Called when playback finishes naturally (reaches end of publication).
-     */
     fun onPlaybackEnded() {
         if (_state.value != ReaderTtsState.UNAVAILABLE) {
             timerJob?.cancel()
@@ -296,18 +225,12 @@ class ReaderTtsController(
         }
     }
 
-    /**
-     * Called when playback is paused externally (e.g. audio focus loss or headset disconnect).
-     */
     fun onExternalPause() {
         if (_state.value == ReaderTtsState.PLAYING) {
             _state.value = ReaderTtsState.PAUSED
         }
     }
 
-    /**
-     * Called when playback is resumed externally.
-     */
     fun onExternalPlay() {
         if (_state.value == ReaderTtsState.PAUSED || _state.value == ReaderTtsState.IDLE) {
             _state.value = ReaderTtsState.PLAYING

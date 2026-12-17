@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
-/** A catalog download from the HTTP response to the library record and the file on disk. */
 @RunWith(RobolectricTestRunner::class)
 class OpdsDownloadManagerTest {
 

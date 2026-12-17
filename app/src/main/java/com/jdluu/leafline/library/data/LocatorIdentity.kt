@@ -2,13 +2,6 @@ package com.jdluu.leafline.library.data
 
 import com.google.gson.JsonParser
 
-/**
- * Derives a stable identity for a Readium locator JSON payload.
- *
- * A locator's `text` excerpt and `title` change with tiny scroll adjustments,
- * so they are excluded from the identity. Two locators are considered the same
- * position when they share an `href` and a `locations` object.
- */
 object LocatorIdentity {
 
     fun key(locatorJson: String): String {

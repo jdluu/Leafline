@@ -13,9 +13,6 @@ enum class LibraryLayout {
     }
 }
 
-/**
- * Persists the user's preferred library presentation (Grid or List).
- */
 class LibraryLayoutStore(private val preferences: SharedPreferences) {
 
     fun load(): LibraryLayout {

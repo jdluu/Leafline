@@ -59,8 +59,6 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SyncSection(onMessage: (String) -> Unit = {}) {
     val context = LocalContext.current
-    // Touch the container once so saved settings land in the store before the
-    // row summary reads it; otherwise a fresh process reports "Not set up".
     remember { context.appContainer.koreaderSyncConfigStore }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val stored by KoreaderSyncConfigStore.state.collectAsStateWithLifecycle()
@@ -95,13 +93,6 @@ internal fun SyncSection(onMessage: (String) -> Unit = {}) {
     }
 }
 
-/**
- * The KOReader sync form, collapsed behind its summary row until opened.
- *
- * Saving also signs in, so the reader learns at once whether the server takes these
- * details. Each result is also passed to [onMessage], since the line under the form can
- * sit below the keyboard or the fold.
- */
 @Composable
 private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) -> Unit) {
     val stringRes = LocalResources.current
@@ -110,7 +101,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
     // Hidden rather than unfocused: on Android 8, clearing focus hands it to the first
     // field, which opens the keyboard again over the result.
     val keyboard = LocalSoftwareKeyboardController.current
-    // Unsaved edits survive a rotation or theme change; the password is not put in saved state.
     var serverUrl by rememberSaveable { mutableStateOf(stored?.serverUrl.orEmpty()) }
     var syncUsername by rememberSaveable { mutableStateOf(stored?.username.orEmpty()) }
     var syncPassword by remember { mutableStateOf(stored?.password.orEmpty()) }
@@ -132,8 +122,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
         SyncWorker.updateSchedule(context)
     }
 
-    // Save writes what the reader typed, so the button stays off until the
-    // address is one this app can actually reach.
     val urlValid = isKoreaderServerUrlValid(serverUrl)
     val showUrlError = serverUrl.isNotBlank() && !urlValid
 
@@ -142,10 +130,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
         onMessage(next.message)
     }
 
-    /**
-     * Signs in with [config] and reports how it went. [afterSave] words the result as the
-     * second half of a save, which has already happened whatever the server says.
-     */
     fun checkSignIn(config: KoreaderSyncConfig, afterSave: Boolean) {
         testing = true
         status = if (afterSave) {
@@ -229,8 +213,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
                     .heightIn(min = 48.dp)
                     .toggleable(
                         value = enabled,
-                        // An invalid field must not strand a syncing config: turning
-                        // sync off stays available even while the address is broken.
                         enabled = urlValid || enabled,
                         role = Role.Switch,
                         onValueChange = { checked ->
@@ -255,8 +237,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
                 Switch(checked = enabled, onCheckedChange = null)
             }
             status?.let { SettingsStatusLine(it) }
-            // A row that wraps: at large text sizes the two buttons do not fit side by
-            // side, and squeezing them breaks "Save" in the middle of the word.
             FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -296,7 +276,6 @@ private fun KoreaderSyncForm(stored: KoreaderSyncConfig?, onMessage: (String) ->
     }
 }
 
-/** The status line for a KOReader sign-in check, on its own or straight after a save. */
 internal fun signInCheckStatus(
     res: android.content.res.Resources,
     outcome: SignInCheck,
@@ -317,7 +296,6 @@ internal fun signInCheckStatus(
     )
 }
 
-/** What the server said to a sign-in. */
 internal sealed interface SignInCheck {
     data object Accepted : SignInCheck
     data object Rejected : SignInCheck

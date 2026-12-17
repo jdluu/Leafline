@@ -169,7 +169,6 @@ class OpdsClientTest {
         }
     }
 
-    /** The shape of Calibre-Web's /opds/osd: no telling name, a web page first, relative addresses. */
     @Test
     fun searchFeed_readsTheCalibreWebSearchDescription() = runBlocking {
         server.enqueue(

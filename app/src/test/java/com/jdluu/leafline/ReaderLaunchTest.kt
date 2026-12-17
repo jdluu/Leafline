@@ -9,7 +9,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** How a request to open a book reaches the task's one reader. */
 @RunWith(RobolectricTestRunner::class)
 class ReaderLaunchTest {
 

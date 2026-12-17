@@ -93,7 +93,6 @@ fun SettingsTab(
     }
 }
 
-/** Section heading on the 8dp rhythm: more air above the heading than below it. */
 @Composable
 internal fun SettingsSectionHeading(text: String) {
     Text(
@@ -103,11 +102,6 @@ internal fun SettingsSectionHeading(text: String) {
     )
 }
 
-/**
- * One decision on the settings screen: a label, its current value, and the
- * control that changes it. The whole row is the target, so the reader aims at
- * a name instead of a chip buried in a wall of controls.
- */
 @Composable
 internal fun SettingsRow(
     title: String,
@@ -145,7 +139,6 @@ internal fun SettingsRow(
     }
 }
 
-/** Notes export and library backup: everything that takes the reader's data off the device. */
 @Composable
 private fun YourDataSection(
     notesExporter: NotesExporter?,
@@ -185,7 +178,6 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
     val stringRes = LocalResources.current
     var batchData by remember { mutableStateOf<List<BookExportData>?>(null) }
     var isLoading by remember { mutableStateOf(false) }
-    // Saved, so a rotation reopens the sheet and the notes are read again, instead of closing it.
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
 
@@ -198,7 +190,6 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            // The reason is a database detail no reader can act on; retrying is the fix.
             loadFailed = true
             showExportSheet = false
         } finally {

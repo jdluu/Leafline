@@ -135,10 +135,6 @@ class FolderRescanCoordinatorTest {
 
     @Test
     fun `same content in two folders shares one occupied path and one persisted record`() = runBlocking {
-        // Existing record already owns book.epub with hash X. Both folders
-        // contain the identical EPUB (hash X). Resolving within one top-level
-        // rescan must keep both occurrences pinned to the same path so the
-        // record is not retargeted and the old file is not orphaned.
         val existing = book("b1", filePath = "/files/book.epub", fileHash = "X")
         val added = mutableListOf<LibraryBook>()
         val updated = mutableListOf<LibraryBook>()
@@ -168,7 +164,6 @@ class FolderRescanCoordinatorTest {
         }
         assertEquals(emptyList<LibraryBook>(), added)
         assertEquals(emptyList<LibraryBook>(), updated)
-        // The single shared occupied path is still the original one.
         assertEquals("/files/book.epub", occupied.keys.single())
     }
 
@@ -190,8 +185,6 @@ class FolderRescanCoordinatorTest {
         coordinator.rescanOne("content://a")
         coordinator.rescanOne("content://b")
 
-        // Two sequential top-level operations must not share runner state: each
-        // gets its own occupied map instance seeded fresh from the library.
         assertEquals(2, seen.size)
         assertTrue("occupied maps must be distinct instances", seen[0] !== seen[1])
     }

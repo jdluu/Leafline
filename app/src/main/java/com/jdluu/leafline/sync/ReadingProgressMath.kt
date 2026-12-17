@@ -2,13 +2,6 @@ package com.jdluu.leafline.sync
 
 import com.google.gson.JsonParser
 
-/**
- * Derives a 0-100 percentage from a Readium locator JSON payload.
- *
- * Prefers `locations.totalProgression` (0-1 across the whole publication) and
- * falls back to `locations.progression` (progress inside the current
- * resource). Returns null when neither is present or the payload is invalid.
- */
 object ReadingProgressMath {
 
     const val FULL_PERCENT = 100.0
@@ -33,10 +26,6 @@ object ReadingProgressMath {
         return runCatching { value.asJsonPrimitive.asDouble }.getOrNull()
     }
 
-    /**
-     * The whole percentage read for a locator JSON payload, or null when the
-     * locator is missing or invalid. The UI words it ("42% read").
-     */
     fun roundedPercent(locatorJson: String?): Int? =
         percentageFromLocator(locatorJson)?.let { Math.round(it).toInt() }
 }

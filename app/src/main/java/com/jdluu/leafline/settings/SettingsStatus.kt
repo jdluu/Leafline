@@ -19,16 +19,10 @@ import androidx.compose.ui.semantics.semantics
 import com.jdluu.leafline.theme.IconSize
 import com.jdluu.leafline.theme.Spacing
 
-/** Whether a settings action worked, failed, or only reports where things stand. */
 internal enum class StatusKind { SUCCESS, FAILURE, INFO }
 
-/** The outcome of a save, connection test, or toggle in a settings section. */
 internal data class SettingsStatus(val message: String, val kind: StatusKind)
 
-/**
- * One status line under a settings form. A result is paired with an icon so it never
- * relies on colour alone, and it is announced to screen readers when it changes.
- */
 @Composable
 internal fun SettingsStatusLine(status: SettingsStatus, modifier: Modifier = Modifier) {
     Row(

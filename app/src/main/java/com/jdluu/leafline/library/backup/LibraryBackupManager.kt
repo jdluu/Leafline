@@ -54,28 +54,19 @@ class LibraryBackupManager(
     private val bookmarkDao: BookmarkDao,
     private val annotationDao: AnnotationDao,
     private val readingSessionDao: ReadingSessionDao,
-    /** Runs the library part of a restore so that it lands completely or not at all. */
     private val inTransaction: suspend (block: suspend () -> Unit) -> Unit,
-    /** Recorded in the file so a shared backup can be traced to the build that wrote it. */
     private val appVersion: String = "1.0",
-    /**
-     * Where the reader's per-book Hardcover choices live. Optional so the manager can
-     * still be built without one; null simply means none are exported or restored.
-     */
     private val hardcoverTracking: HardcoverTrackingStore? = null,
     private val appearanceStore: AppearanceStore? = null,
     private val libraryLayoutStore: LibraryLayoutStore? = null,
     private val librarySortStore: LibrarySortStore? = null,
     private val readerPreferencesStore: ReaderPreferencesStore? = null,
     private val opdsFeedStore: OpdsFeedStore? = null,
-    /** Books' own text settings; null means none are exported or restored. */
     private val bookTextSettingsDao: BookTextSettingsDao? = null
 ) {
 
     suspend fun createBackup(): LibraryBackup = withContext(Dispatchers.IO) {
         val allBooks = bookDao.getAllBooksList()
-        // Only decisions the reader actually made; an unanswered book is absent rather
-        // than exported as a default, so a restore cannot invent a choice.
         val trackingChoices = hardcoverTracking
             ?.let { store ->
                 allBooks.mapNotNull { entity ->
@@ -203,8 +194,6 @@ class LibraryBackupManager(
             )
         }
 
-        // Only carry non-secret catalog metadata; credentials are never backed up, and a
-        // catalog whose address holds a key is left out.
         val opdsFeeds = opdsFeedStore?.loadFeeds()?.mapNotNull { source ->
             val url = OpdsFeedAddress.withoutSecrets(source.url) ?: return@mapNotNull null
             OpdsFeedBackup(
@@ -238,10 +227,6 @@ class LibraryBackupManager(
         }
     }
 
-    /**
-     * Closing the sheet or rotating must not stop a restore between its steps, so it is
-     * not cancellable once it starts. Settings are only written after the library commits.
-     */
     suspend fun restoreBackup(
         backup: LibraryBackup
     ): BackupRestoreSummary = withContext(NonCancellable + Dispatchers.IO) {
@@ -249,7 +234,6 @@ class LibraryBackupManager(
         var restored = BackupRestoreSummary()
         inTransaction { restored = restoreLibrary(backup, backupToCurrentIdMap) }
 
-        // A backup must not override a choice the reader made on this device.
         var hardcoverChoicesRestored = 0
         if (hardcoverTracking != null) {
             backup.hardcoverTracking.forEach { (backupId, name) ->
@@ -270,7 +254,6 @@ class LibraryBackupManager(
         )
     }
 
-    /** Fills [backupToCurrentIdMap] with the local id of every book the backup matched. */
     private suspend fun restoreLibrary(
         backup: LibraryBackup,
         backupToCurrentIdMap: MutableMap<String, String>
@@ -292,19 +275,14 @@ class LibraryBackupManager(
                 booksMatched++
                 backupToCurrentIdMap[backupBook.stableId] = localBook.stableId
 
-                // Restore rating if not set locally
                 if (localBook.rating == null && backupBook.rating != null) {
                     bookDao.setRating(localBook.stableId, backupBook.rating)
                 }
 
-                // Restore reading status if not set locally
                 if ((localBook.readingStatus.isBlank() || localBook.readingStatus == "unread") && !backupBook.readingStatus.isNullOrBlank()) {
                     bookDao.setReadingStatus(localBook.stableId, backupBook.readingStatus)
                 }
 
-                // Restore the last position if none is saved locally, with the time it was
-                // read. Stamping it with the restore time would rank the book as just read
-                // and make the next sync push it as this device's newest progress.
                 if (localBook.lastLocatorJson == null && backupBook.lastLocatorJson != null) {
                     bookDao.updateLastLocator(
                         localBook.stableId,
@@ -313,7 +291,6 @@ class LibraryBackupManager(
                     )
                 }
 
-                // Restore series metadata when missing locally
                 val restoredSeries = if (localBook.series.isNullOrBlank() && !backupBook.series.isNullOrBlank()) {
                     backupBook.series
                 } else {
@@ -328,7 +305,6 @@ class LibraryBackupManager(
                     bookDao.setSeries(localBook.stableId, restoredSeries, restoredSeriesIndex)
                 }
 
-                // Restore the book's own text settings unless it already has some here.
                 if (bookTextSettingsDao != null && backupBook.textSettings != null &&
                     bookTextSettingsDao.get(localBook.stableId) == null
                 ) {
@@ -337,8 +313,6 @@ class LibraryBackupManager(
             }
         }
 
-        // Restore collections, with any tags from an older backup folded in as
-        // collections. Names match ignoring case, as the tag migration did.
         val localCollections = collectionDao.getAllCollectionsList()
             .associateByTo(mutableMapOf()) { LegacyTagCollections.key(it.name) }
         for (colBackup in LegacyTagCollections.merge(backup.collections, backup.books)) {
@@ -363,7 +337,6 @@ class LibraryBackupManager(
             }
         }
 
-        // Restore Bookmarks
         for (bmBackup in backup.bookmarks) {
             val currentBookId = backupToCurrentIdMap[bmBackup.bookStableId]
             if (currentBookId != null) {
@@ -383,7 +356,6 @@ class LibraryBackupManager(
             }
         }
 
-        // Restore Annotations
         for (annBackup in backup.annotations) {
             val currentBookId = backupToCurrentIdMap[annBackup.bookStableId]
             if (currentBookId != null) {
@@ -404,13 +376,8 @@ class LibraryBackupManager(
             }
         }
 
-        // Books matched by title and author have a different id here than in the file,
-        // so per-book records follow the book through this map.
         fun currentId(backupId: String) = backupToCurrentIdMap[backupId] ?: backupId
 
-        // Sessions are restored last, because a session without its book is an orphan.
-        // Identity is (book, start, end): importing the same file twice must not double
-        // count the reader's hours.
         var readingSessionsRestored = 0
         var readingSessionsSkipped = 0
         if (backup.readingSessions.isNotEmpty()) {
@@ -487,7 +454,6 @@ class LibraryBackupManager(
         }
 
         if (opdsFeedStore != null && prefs.opdsFeeds.isNotEmpty()) {
-            // A backup holds the address without its sign-in, so match on that form too.
             val existingUrls = opdsFeedStore.loadFeeds()
                 .flatMap { listOfNotNull(it.url.trim(), OpdsFeedAddress.withoutSecrets(it.url)) }
                 .toMutableSet()
@@ -580,10 +546,6 @@ class LibraryBackupManager(
     }
 }
 
-/**
- * The page turn a backup restores. Backups from versions with the old "Reduce motion"
- * switch keep its effect, which was only ever to make page turns instant.
- */
 internal fun restoredPageTurnAnimation(
     backup: ReaderPreferencesBackup,
     fallback: PageTurnAnimation

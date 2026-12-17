@@ -12,20 +12,10 @@ import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
-/**
- * Loads the cover path for a book, extracting and caching it on first use.
- */
 fun interface CoverLoader {
     suspend fun loadCoverPath(book: LibraryBook): String?
 }
 
-/**
- * Opens an imported EPUB with Readium and extracts its cover into the
- * [CoverCache].
- *
- * Caches Readium parser dependencies to avoid heavy re-instantiations
- * across repeated cover extractions.
- */
 class EpubCoverLoader(
     private val context: Context,
     private val cache: CoverCache = CoverCache(CoverCache.coversDirectory(context.filesDir))
@@ -70,7 +60,6 @@ class EpubCoverLoader(
 
     private suspend fun openPublication(file: File): Publication? {
         val asset = assetRetriever.retrieve(file).getOrElse { return null }
-        // A refused asset stays ours to close; only an opened publication takes it over.
         return publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
             asset.close()
             null

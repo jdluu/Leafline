@@ -3,11 +3,6 @@ package com.jdluu.leafline.reader
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Scroll mode disables page-turn tap actions: taps mapped to previous/next
- * page fall through unconsumed so the navigator webview keeps default
- * handling while vertical gestures own the navigation.
- */
 class ScrollModeTapZonesTest {
 
     @Test

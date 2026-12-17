@@ -13,7 +13,6 @@ interface BookDataSource {
     suspend fun getBookByFileHash(fileHash: String): LibraryBook?
     suspend fun getBookByFilePath(filePath: String): LibraryBook?
 
-    /** The newest book stored for the publication [publicationId], in any file. */
     suspend fun getBookByPublication(publicationId: String): LibraryBook? =
         getAllBooks().first().firstOrNull { BookIdentity.publicationOf(it.stableId) == publicationId }
     suspend fun saveLastLocator(stableId: String, locatorJson: String?, readAtEpochMillis: Long?)

@@ -29,7 +29,6 @@ class OpdsFeedStoreTest {
         assertNotNull(custom.id)
         assertFalse(custom.isBuiltIn)
 
-        // Verify loaded in new store instance
         val store2 = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val loaded = store2.loadFeeds()
         val found = loaded.firstOrNull { it.id == custom.id }
@@ -37,7 +36,6 @@ class OpdsFeedStoreTest {
         assertEquals("My Home Calibre", found!!.title)
         assertEquals("http://192.168.1.50:8080/opds", found.url)
 
-        // Remove custom feed
         store2.removeCustomFeed(custom.id)
         val afterRemove = store2.loadFeeds()
         assertFalse("Custom feed should be removed", afterRemove.any { it.id == custom.id })
@@ -91,8 +89,6 @@ class OpdsFeedStoreTest {
         val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val saved = store.addCustomFeed("Calibre", "https://calibre.test/opds")
 
-        // The ids older versions shipped are ordinary unknown ids now: nothing to remove,
-        // and nothing resurrected in their place.
         assertFalse(store.removeCustomFeed("standard_ebooks"))
         assertEquals(listOf(saved.id), store.loadFeeds().map { it.id })
     }

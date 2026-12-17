@@ -15,7 +15,6 @@ import java.util.zip.ZipFile
  */
 internal object EpubXmlNesting {
 
-    /** Enough of each document to hold any real one; nesting has to appear early to matter. */
     private const val MAX_SCAN_BYTES = 4 * 1024 * 1024
 
     fun tooDeep(epub: File): Boolean = runCatching {
@@ -50,7 +49,6 @@ internal object EpubXmlNesting {
         }
     }
 
-    /** Zip paths of the package's EPUB 3 navigation document and any NCX it lists. */
     private fun navigationDocuments(opfPath: String, opf: ByteArray): List<String> {
         if (XmlEntityGuard.declaresEntities(opf)) return emptyList()
         val found = mutableListOf<String>()

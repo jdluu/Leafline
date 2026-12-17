@@ -64,7 +64,6 @@ import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 
-/** "Blue Box Press · 2020 · English": what the catalog says about the edition. */
 internal fun bookFacts(book: OpdsBook, locale: java.util.Locale = java.util.Locale.getDefault()): String = listOfNotNull(
     book.publisher,
     book.publishedYear?.toString(),
@@ -74,10 +73,8 @@ internal fun bookFacts(book: OpdsBook, locale: java.util.Locale = java.util.Loca
     }
 ).joinToString(" · ")
 
-/** Catalogs such as Grimmory tag a book with a dozen or more genres; a few say enough. */
 internal const val PREVIEW_GENRE_LIMIT = 6
 
-/** The genres the preview names, and how many it leaves out. */
 internal fun previewGenres(categories: List<String>): Pair<List<String>, Int> =
     categories.take(PREVIEW_GENRE_LIMIT) to (categories.size - PREVIEW_GENRE_LIMIT).coerceAtLeast(0)
 
@@ -146,8 +143,6 @@ internal fun OpdsBookDetailDialog(
                     }
                 }
 
-                // Subjects are information, not actions, so they read as text that wraps
-                // instead of chips that look tappable and clip a long subject.
                 if (book.categories.isNotEmpty()) {
                     val (shown, hidden) = previewGenres(book.categories)
                     val genres = shown.joinToString(" · ")
@@ -196,8 +191,6 @@ internal fun OpdsBookDetailDialog(
                     }
                     is DownloadStatus.Error -> {
                         Text(
-                            // Each reason is already a whole sentence; a "Download error:" prefix
-                            // only repeated what the red text says.
                             text = downloadStatus.message ?: stringResource(
                                 when (downloadStatus.reason) {
                                     DownloadFailure.NO_LINK -> R.string.opds_download_no_link
@@ -260,7 +253,6 @@ internal fun AddOpdsFeedDialog(
     initialUrl: String = "",
     initialUsername: String = "",
     initialAuthType: OpdsAuthType = OpdsAuthType.NONE,
-    // Editing a saved catalog: a blank password or token keeps the one already saved.
     editing: Boolean = false,
     onAdd: (String, String, String?, String?, String?) -> Unit
 ) {
@@ -275,8 +267,6 @@ internal fun AddOpdsFeedDialog(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
-    // A saved password is sent too when the field is left blank, so this follows the
-    // sign-in type rather than what has been typed.
     val cleartextWarning = if (authType != OpdsAuthType.NONE && sendsCredentialsInTheClear(url)) {
         stringResource(R.string.unencrypted_address_warning)
     } else null
@@ -324,8 +314,6 @@ internal fun AddOpdsFeedDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                // Three equal segments cut "Token" short at the largest text sizes, so
-                // there the same choice is a list of radio buttons with room for each label.
                 if (LocalDensity.current.fontScale > STACKED_AUTH_CHOICE_FONT_SCALE) {
                     Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
                         OpdsAuthType.entries.forEach { type ->
@@ -358,8 +346,6 @@ internal fun AddOpdsFeedDialog(
                                 index = index,
                                 count = OpdsAuthType.entries.size
                             ),
-                            // No leading icon: the default check glyph reserves width and
-                            // forces these three labels to wrap.
                             icon = {},
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
@@ -369,7 +355,7 @@ internal fun AddOpdsFeedDialog(
                 }
 
                 when (authType) {
-                    OpdsAuthType.NONE -> { /* Open catalog: nothing more to ask for. */ }
+                    OpdsAuthType.NONE -> { }
                     OpdsAuthType.BASIC -> {
                         LeaflineTextField(
                             value = username,
@@ -506,5 +492,4 @@ internal fun OpdsDeleteCatalogDialog(
     )
 }
 
-/** Above this system font scale the sign-in choice stacks instead of sitting in one row. */
 private const val STACKED_AUTH_CHOICE_FONT_SCALE = 1.5f

@@ -15,16 +15,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 
-/**
- * Downloads and caches remote book covers from OPDS feeds. The files on disk are kept
- * under [MAX_CACHE_BYTES], dropping the covers looked at least recently first.
- */
 object OpdsCoverLoader {
 
     internal const val CACHE_PREFIX = "opds_cover_"
     internal const val MAX_CACHE_BYTES = 40L * 1024 * 1024
 
-    /** Far above any real cover; a larger file linked as one is skipped. */
     internal const val MAX_COVER_BYTES = 16L * 1024 * 1024
 
     private val defaultHttpClient by lazy {
@@ -71,8 +66,6 @@ object OpdsCoverLoader {
             httpClient.newCall(builder.build()).executeCancellable { response ->
                 if (!response.isSuccessful) return@executeCancellable null
                 val body = response.body ?: return@executeCancellable null
-                // A catalog can link any file as a cover. Stream it to disk and give up
-                // past the cap, so a huge or endless one never fills memory or storage.
                 if (body.contentLength() > MAX_COVER_BYTES) return@executeCancellable null
 
                 cacheDir.mkdirs()
@@ -99,10 +92,6 @@ object OpdsCoverLoader {
         }
     }
 
-    /**
-     * Copies [input] to [output] and returns true, or stops and returns false once more
-     * than [maxBytes] have arrived.
-     */
     internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
         val buffer = ByteArray(8 * 1024)
         var total = 0L
@@ -115,7 +104,6 @@ object OpdsCoverLoader {
         }
     }
 
-    /** Deletes the least recently used covers until the rest fit in [maxBytes]. [keep] stays. */
     internal fun trimCache(cacheDir: File, keep: File? = null, maxBytes: Long = MAX_CACHE_BYTES) {
         val covers = cacheDir.listFiles { file -> file.isFile && file.name.startsWith(CACHE_PREFIX) }
             ?.map { Triple(it, it.lastModified(), it.length()) }
@@ -156,9 +144,6 @@ object OpdsCoverLoader {
     }
 }
 
-/**
- * Composable helper to asynchronously load a remote OPDS cover image.
- */
 @Composable
 fun rememberOpdsCoverBitmap(url: String?, authHeader: String? = null): Bitmap? {
     if (url == null) return null

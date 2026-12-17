@@ -41,7 +41,6 @@ class RoomBookDataSource(
     override suspend fun getBookByPublication(publicationId: String): LibraryBook? {
         val prefix = BookIdentity.publicationPrefix(publicationId)
         val pattern = BookSearchPattern.escapeLike(prefix) + "%"
-        // LIKE ignores ASCII case, so the exact identifier is checked here.
         return database.bookDao().getBooksWithStableIdLike(pattern)
             .firstOrNull { BookIdentity.publicationOf(it.stableId) == publicationId }
             ?.let { BookEntity.toLibraryBook(it) }

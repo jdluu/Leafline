@@ -38,7 +38,7 @@ class ReadingHistoryTest {
                 session("a", today, 20),
                 session("b", today, 10),
                 session("a", today.minusDays(6), 5),
-                session("a", today.minusDays(7), 99) // a day too old
+                session("a", today.minusDays(7), 99)
             )
         )
 
@@ -70,7 +70,7 @@ class ReadingHistoryTest {
                 session("a", LocalDate.of(2026, 1, 3), 10),
                 session("a", LocalDate.of(2026, 1, 28), 20),
                 session("a", LocalDate.of(2025, 12, 31), 40),
-                session("a", LocalDate.of(2025, 11, 30), 99) // before the twelve months
+                session("a", LocalDate.of(2025, 11, 30), 99)
             )
         )
 
@@ -111,8 +111,8 @@ class ReadingHistoryTest {
         val sessions = listOf(
             session("done", LocalDate.of(2025, 6, 1), 30, endProgression = 0.5),
             session("done", LocalDate.of(2025, 6, 9), 30, endProgression = 1.0),
-            session("done", today, 5, endProgression = 1.0), // a reread does not move it
-            session("open", today, 5, endProgression = 1.0) // reached the end, not marked finished
+            session("done", today, 5, endProgression = 1.0),
+            session("open", today, 5, endProgression = 1.0)
         )
         val books = listOf(
             HistoryBook("done", finished = true, lastReadAtEpochMillis = at(today)),

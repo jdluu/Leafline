@@ -7,12 +7,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
-/**
- * Throttles flow emissions to at most one item per [period].
- *
- * The first item is emitted immediately. Any items received during the [period]
- * are buffered, and the latest one is emitted when the period elapses.
- */
 fun <T> Flow<T>.throttleLatest(period: Duration): Flow<T> = channelFlow {
     var lastValue: T? = null
     var hasValue = false

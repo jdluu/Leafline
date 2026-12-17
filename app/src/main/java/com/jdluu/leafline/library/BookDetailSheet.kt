@@ -112,13 +112,9 @@ internal fun BookDetailSheet(
     var optimisticSeries by remember(book.stableId, book.series) { mutableStateOf(book.series) }
     var optimisticSeriesIndex by remember(book.stableId, book.seriesIndex) { mutableStateOf(book.seriesIndex) }
     var optimisticPublisher by remember(book.stableId, book.publisher) { mutableStateOf(book.publisher) }
-    // Books imported before descriptions were cleaned still hold their HTML.
     var optimisticDescription by remember(book.stableId, book.description) { mutableStateOf(PlainDescription.of(book.description)) }
     var showEditMetadataDialog by rememberSaveable(book.stableId) { mutableStateOf(false) }
 
-    // Hardcover tracking for this one book. Read straight from the container rather
-    // than threading two more parameters through this sheet: it is a single switch, and
-    // the surrounding callbacks chain is already long.
     val trackingContext = LocalContext.current
     val container = remember(trackingContext) {
         (trackingContext.applicationContext as LeaflineApplication).appContainer
@@ -127,7 +123,6 @@ internal fun BookDetailSheet(
     // Keystore on the main thread during composition.
     val hardcoverConfig by com.jdluu.leafline.hardcover.HardcoverConfigStore.state.collectAsState()
     val hardcoverEnabled = hardcoverConfig?.enabled == true
-    // With Hardcover off the switch is not shown, so its tracking store is never touched.
     val tracker = if (hardcoverEnabled) container.hardcoverTracking else null
     val tracksThisBook = remember(book.stableId, tracker) {
         tracker?.decide(book.stableId, BookIdentity.publicationOf(book.stableId)) ==
@@ -184,7 +179,6 @@ internal fun BookDetailSheet(
                 }
             }
 
-            // Cover + title
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
@@ -359,7 +353,6 @@ internal fun BookDetailSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(Spacing.sm))
 
-            // Metadata section
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -419,9 +412,6 @@ internal fun BookDetailSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(Spacing.sm))
 
-            // Actions section
-
-            // Reading status buttons
             Text(stringResource(R.string.book_detail_status), style = MaterialTheme.typography.titleSmall)
             FlowRow(
                 modifier = Modifier
@@ -446,7 +436,6 @@ internal fun BookDetailSheet(
 
             Spacer(Modifier.height(Spacing.sm))
 
-            // Rating
             Text(stringResource(R.string.book_detail_rating), style = MaterialTheme.typography.titleSmall)
             Row(
                 modifier = Modifier.padding(top = Spacing.xs),
@@ -490,7 +479,6 @@ internal fun BookDetailSheet(
 
             Spacer(Modifier.height(Spacing.sm))
 
-            // Collections: the book's groupings, plus a field to start a new one.
             Text(stringResource(R.string.book_detail_collections), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(Spacing.xs))
             if (collections.isNotEmpty()) {
@@ -567,7 +555,6 @@ internal fun BookDetailSheet(
 
             Spacer(Modifier.height(Spacing.md))
 
-            // Delete button
             TextButton(
                 onClick = onDelete,
                 modifier = Modifier.fillMaxWidth()
@@ -620,7 +607,6 @@ private fun EditBookMetadataDialog(
     onDismiss: () -> Unit,
     onSave: (title: String, authors: List<String>, series: String?, seriesIndex: Float?, publisher: String?, description: String?, readingStatus: ReadingStatus) -> Unit
 ) {
-    // Saveable so a rotation or theme change keeps the reader's edits.
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var authors by rememberSaveable { mutableStateOf(initialAuthors.joinToString(", ")) }
     var series by rememberSaveable { mutableStateOf(initialSeries.orEmpty()) }
@@ -643,11 +629,6 @@ private fun EditBookMetadataDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                // Status belongs here: it was only settable in bulk, so a book
-                // marked Finished while a few percent in could not be corrected
-                // from the one screen that shows its details. The chips wrap
-                // because three of them overflow a narrow dialog at large text
-                // sizes and the last status would otherwise be unreachable.
                 Text(
                     stringResource(R.string.book_detail_status),
                     style = MaterialTheme.typography.bodyMedium,
@@ -676,8 +657,6 @@ private fun EditBookMetadataDialog(
                     onValueChange = { authors = it },
                     label = stringResource(R.string.book_detail_authors_comma_separated)
                 )
-                // Side by side the volume field is a third of the dialog; at large
-                // text sizes its label broke a letter or two per line, so stack them.
                 if (LocalDensity.current.fontScale > STACKED_SERIES_FONT_SCALE) {
                     LeaflineTextField(
                         value = series,
@@ -773,8 +752,6 @@ private fun MetadataRow(label: String, value: String) {
             label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            // A share of the row, not a fixed 80dp: at large system text a fixed
-            // column wrapped labels such as "Average session" onto two lines.
             modifier = Modifier.weight(0.4f).padding(end = Spacing.xs)
         )
         Text(
@@ -785,14 +762,12 @@ private fun MetadataRow(label: String, value: String) {
     }
 }
 
-/** "English" for "en", in the reader's own language; the raw code when unknown. */
 internal fun displayLanguage(code: String): String {
     val name = java.util.Locale.forLanguageTag(code.trim()).getDisplayLanguage(java.util.Locale.getDefault())
     return name.takeIf { it.isNotBlank() && !it.equals(code.trim(), ignoreCase = true) } ?: code
 }
 
 private fun formatEpochMillis(millis: Long): String {
-    // The reader's own locale and date order, not a fixed US pattern.
     return DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
 }
 

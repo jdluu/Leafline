@@ -69,17 +69,13 @@ fun BackupRestoreSheet(
     val stringRes = LocalResources.current
     val context = LocalContext.current
     val contentResolver = context.applicationContext.contentResolver
-    // A toast, since a message behind this sheet would not be seen.
     fun noFilesApp() {
         android.widget.Toast.makeText(context, stringRes.getString(R.string.no_files_app), android.widget.Toast.LENGTH_LONG).show()
     }
 
-    // The runner outlives this sheet, so a rotation mid-export neither cancels the
-    // write nor loses the result.
     val state by runner.state.collectAsState()
     val isProcessing = state == BackupRestoreState.Working
     val restoreSummary = (state as? BackupRestoreState.Restored)?.summary
-    // A failure must not look like the success it replaced, so the card changes with it.
     val statusFailed = state is BackupRestoreState.ExportFailed || state is BackupRestoreState.RestoreFailed
     val statusMessage = when (val current = state) {
         BackupRestoreState.Idle, BackupRestoreState.Working -> null
@@ -96,7 +92,6 @@ fun BackupRestoreSheet(
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
-        // "w" alone keeps the end of a longer file that is being replaced.
         if (uri != null) runner.exportTo { contentResolver.openOutputStream(uri, "wt") }
     }
 
@@ -119,7 +114,6 @@ fun BackupRestoreSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // Without this the last card sits under the gesture bar on gesture-nav devices.
                 .navigationBarsPadding()
                 .padding(horizontal = Padding.screen, vertical = Spacing.sm)
                 .verticalScroll(rememberScrollState())
@@ -195,8 +189,6 @@ fun BackupRestoreSheet(
                                             add(pluralStringResource(R.plurals.backup_summary_collections_restored, summary.collectionsRestored, summary.collectionsRestored))
                                             add(pluralStringResource(R.plurals.backup_summary_bookmarks, summary.bookmarksRestored, summary.bookmarksRestored))
                                             add(pluralStringResource(R.plurals.backup_summary_highlights, summary.annotationsRestored, summary.annotationsRestored))
-                                            // Only mention sessions/preferences when the file
-                                            // actually carried them, so older backups stay quiet.
                                             if (summary.readingSessionsRestored > 0) {
                                                 add(pluralStringResource(R.plurals.backup_summary_sessions_restored, summary.readingSessionsRestored, summary.readingSessionsRestored))
                                             }
@@ -221,7 +213,6 @@ fun BackupRestoreSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(Spacing.md))
 
-            // Export Section
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -261,7 +252,6 @@ fun BackupRestoreSheet(
 
             Spacer(Modifier.height(Spacing.md))
 
-            // Restore Section
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -318,6 +308,4 @@ fun BackupRestoreSheet(
     }
 }
 
-// Backups are JSON, but some storage providers label a .json file as plain text or
-// as unknown binary, so those stay pickable. Books, images, and the rest stay hidden.
 private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")

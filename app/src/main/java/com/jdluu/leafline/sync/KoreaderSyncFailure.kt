@@ -2,10 +2,6 @@ package com.jdluu.leafline.sync
 
 import com.jdluu.leafline.knownNetworkFailure
 
-/**
- * What a reader is told when talking to the sync server failed: what happened and what to
- * do about it, never the client's own wording such as "Auth failed with HTTP 500".
- */
 internal fun koreaderSyncFailure(error: Throwable): String {
     knownNetworkFailure(error)?.let { return it }
     val syncError = generateSequence(error) { cause -> cause.cause?.takeIf { it !== cause } }

@@ -14,9 +14,6 @@ import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Enqueues an OkHttp [Call] and cancels it if the suspending coroutine is cancelled.
- */
 internal suspend fun Call.awaitResponse(): Response = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
@@ -36,9 +33,6 @@ internal suspend fun Call.awaitResponse(): Response = suspendCancellableCoroutin
     })
 }
 
-/**
- * Executes an OkHttp [Call] cancellably across both response wait and body streaming.
- */
 internal suspend fun <T> Call.executeCancellable(block: suspend (Response) -> T): T = coroutineScope {
     var completed = false
     val cancellationWatcher = launch(start = CoroutineStart.UNDISPATCHED) {

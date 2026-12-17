@@ -20,11 +20,6 @@ import java.util.regex.Pattern
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * The chapter buttons and the progress slider in a book like those from Project Gutenberg:
- * a cover that is not in the contents, then one file that holds every chapter. The second
- * chapter is a single paragraph, so it starts on the same page as the third.
- */
 @RunWith(AndroidJUnit4::class)
 class ReaderChapterControlsTest {
 
@@ -66,7 +61,6 @@ class ReaderChapterControlsTest {
 
         val halfway = ReaderTestHelper.waitUntil(8000L) {
             showControls()
-            // The label is redrawn as the page moves, so the object found can go stale.
             val text = runCatching { uiDevice.findObject(By.text(PERCENT_READ))?.text }.getOrNull()
                 ?: return@waitUntil false
             PERCENT_READ.matcher(text).let { it.matches() && it.group(1)!!.toInt() in 35..65 }
@@ -118,7 +112,6 @@ class ReaderChapterControlsTest {
         assertTrue(uiDevice.wait(Until.gone(By.desc(button)), 5000L))
     }
 
-    /** The reader's own chapter name, which comes from where the page is. */
     private fun assertShown(chapter: String) {
         val label = By.descStartsWith("Reading status: $chapter")
         val found = uiDevice.wait(Until.hasObject(label), 8000L)

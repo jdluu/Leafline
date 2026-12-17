@@ -6,12 +6,6 @@ import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.file.FileResource
 import org.readium.r2.shared.util.resource.Resource
 
-/**
- * A book's resources, plus the imported fonts in [fontsDir] at
- * [CustomFontInjector.FONT_PATH], so a page can load a font by URL. Only a plain font file
- * name is looked up, so no path can reach outside [fontsDir]. The directory is read on each
- * request, so a font imported while the book is open loads too.
- */
 internal class CustomFontContainer(
     private val inner: Container<Resource>,
     private val fontsDir: File

@@ -3,7 +3,6 @@ package com.jdluu.leafline.library
 import android.content.Context
 import android.content.SharedPreferences
 
-/** Persists user-selected Storage Access Framework library folders. */
 class LibraryFolderStore(private val preferences: SharedPreferences) {
     fun load(): List<String> = preferences.getStringSet(KEY, emptySet())
         ?.toList()

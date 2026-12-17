@@ -88,7 +88,6 @@ class TtsNotificationManagerTest {
         assertEquals("Dune", extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Frank Herbert", extras.getString(Notification.EXTRA_TEXT))
 
-        // Paused notifications are not ongoing so they can be swiped away
         assertFalse(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
 
         val actions = notification.actions

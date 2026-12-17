@@ -32,13 +32,6 @@ import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 
-/**
- * Reusable filter and search header for the library view.
- * Encapsulates search bar, collection filters, and reading status chips.
- * The progress filter lives in the sort and filter menu instead: it filtered the same
- * reading state as the status chips, so showing both rows asked the reader to tell
- * "Unread" from "Not started".
- */
 @Composable
 fun LibraryFilterBar(
     searchActive: Boolean,
@@ -94,8 +87,6 @@ fun LibraryFilterBar(
                     FilterChip(
                         selected = isSelected,
                         onClick = {
-                            // Tapping the active collection clears the filter so the
-                            // trailing close glyph is not a dead control.
                             onSelectCollection(if (isSelected) null else collection.id)
                         },
                         label = {

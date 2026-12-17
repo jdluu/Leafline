@@ -8,7 +8,6 @@ import java.lang.reflect.Proxy
 
 class ReadingSessionRecorderPaceTest {
 
-    /** Pace never touches storage; any repository call fails the test. */
     private val unusedRepository = Proxy.newProxyInstance(
         ReadingSessionRepository::class.java.classLoader,
         arrayOf(ReadingSessionRepository::class.java)
@@ -26,9 +25,9 @@ class ReadingSessionRecorderPaceTest {
         recorder.startSession("book", initialProgression = 0.10)
         recorder.updateLocation(null, 0.11)
         recorder.updateLocation(null, 0.12)
-        recorder.updateLocation(null, 0.50) // jump through the contents
+        recorder.updateLocation(null, 0.50)
         recorder.updateLocation(null, 0.51)
-        recorder.updateLocation(null, 0.40) // jump back
+        recorder.updateLocation(null, 0.40)
         now = 10 * 60_000L
 
         val pace = recorder.currentPace()

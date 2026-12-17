@@ -15,17 +15,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Lifecycle-aware recorder for active reading sessions in Leafline.
- *
- * Tracks active reading duration (excluding background or paused time) with an
- * injected clock, and persists durable session history in Room via
- * [ReadingSessionRepository].
- *
- * Independent of Activity UI: consumes lifecycle events via [DefaultLifecycleObserver]
- * or direct method calls, and handles process recreation via [saveState] / [restoreState]
- * to prevent double-counting.
- */
 class ReadingSessionRecorder(
     private val repository: ReadingSessionRepository,
     private val scope: CoroutineScope,
@@ -67,7 +56,6 @@ class ReadingSessionRecorder(
     var isTracking: Boolean = false
         private set
 
-    /** Forward progress this session made by turning pages, as a fraction of the book. */
     private var pagedProgress: Double = 0.0
 
     val isPaused: Boolean
@@ -76,7 +64,6 @@ class ReadingSessionRecorder(
     val isActive: Boolean
         get() = synchronized(stateLock) { isTracking && lastResumeTime != null }
 
-    /** This session's reading pace, counting page turns but not jumps. */
     fun currentPace(): ReadingPace {
         val millis = currentActiveDurationMillis()
         val progress = synchronized(stateLock) { pagedProgress }
@@ -96,12 +83,6 @@ class ReadingSessionRecorder(
         pause()
     }
 
-    /**
-     * Starts recording a session for [bookId].
-     *
-     * If already tracking the same book, this call is a no-op to prevent duplicate
-     * sessions. If tracking a different book, the previous session is finalized first.
-     */
     fun startSession(
         bookId: String,
         initialLocatorJson: String? = null,
@@ -130,14 +111,6 @@ class ReadingSessionRecorder(
         }
     }
 
-    /**
-     * Pauses the active reading timer (e.g. when app is backgrounded or screen turns off).
-     * Time spent while paused is excluded from [accumulatedActiveDuration].
-     * Flushes the current session state to disk so data is preserved if the process is killed.
-     *
-     * [atMillis] backdates the pause, for a reader found idle: the time since the last
-     * touch was not reading. It never moves the pause before the timer last resumed.
-     */
     fun pause(atMillis: Long? = null) {
         var sessionToFlush: ReadingSession? = null
         synchronized(stateLock) {
@@ -152,9 +125,6 @@ class ReadingSessionRecorder(
         sessionToFlush?.let { persistAsync(it) }
     }
 
-    /**
-     * Resumes the active reading timer when the reader returns to foreground.
-     */
     fun resume() {
         synchronized(stateLock) {
             if (!isTracking) return
@@ -163,9 +133,6 @@ class ReadingSessionRecorder(
         }
     }
 
-    /**
-     * Updates reading locator and progression as the user turns pages.
-     */
     fun updateLocation(locatorJson: String?, progression: Double?) {
         synchronized(stateLock) {
             if (!isTracking) return
@@ -188,9 +155,6 @@ class ReadingSessionRecorder(
         }
     }
 
-    /**
-     * Stops and finalizes the active session. Flushes the completed session to the repository.
-     */
     fun stopSession(): ReadingSession? {
         val (session, shouldPersist) = synchronized(stateLock) {
             if (!isTracking) return null
@@ -273,16 +237,11 @@ class ReadingSessionRecorder(
                         }
                     }
                 } catch (_: Exception) {
-                    // Ignore storage failures during teardown
                 }
             }
         }
     }
 
-    /**
-     * Saves session tracking state into [outState] during Activity recreation
-     * to avoid double-counting sessions across configuration changes or process death.
-     */
     fun saveState(outState: Bundle) {
         synchronized(stateLock) {
             if (!isTracking) return
@@ -300,10 +259,6 @@ class ReadingSessionRecorder(
         }
     }
 
-    /**
-     * Restores session state from [savedState]. Returns true if an active session
-     * was restored, false otherwise.
-     */
     fun restoreState(savedState: Bundle?): Boolean {
         if (savedState == null) return false
         synchronized(stateLock) {

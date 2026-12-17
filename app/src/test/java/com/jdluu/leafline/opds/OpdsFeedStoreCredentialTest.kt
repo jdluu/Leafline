@@ -10,10 +10,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * A catalog password or token must never reach disk in a readable form: a Calibre
- * or Kavita credential in plaintext JSON is recoverable from the app's prefs file.
- */
 @RunWith(RobolectricTestRunner::class)
 class OpdsFeedStoreCredentialTest {
 
@@ -96,7 +92,6 @@ class OpdsFeedStoreCredentialTest {
             authToken = "tok_123"
         )
 
-        // The dialog sends nulls when the auth section is left untouched.
         val second = store.addCustomFeed("Standard Ebooks (Patrons)", url)
 
         assertEquals("a re-add must keep the existing row's id", first.id, second.id)
@@ -166,9 +161,6 @@ class OpdsFeedStoreCredentialTest {
     fun `a catalog id this build no longer ships has nothing to clear`() {
         val store = OpdsFeedStore.fromContext(context, TestSecretCipher())
 
-        // Older versions offered this catalog by id without ever writing it to disk, so a
-        // saved selection can still name it. Nothing is stored under that id, nothing is
-        // cleared, and nothing is resurrected.
         assertFalse(store.clearCredentials("standard_ebooks"))
         assertEquals("", rawPrefs())
         assertTrue(store.loadFeeds().isEmpty())
@@ -199,7 +191,6 @@ class OpdsFeedStoreCredentialTest {
 
     @Test
     fun `a legacy plaintext password still loads and is re-encrypted on save`() {
-        // Simulate a pre-fix install holding plaintext JSON.
         context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit()
             .putString(
                 jsonKey,
@@ -245,7 +236,6 @@ class OpdsFeedStoreCredentialTest {
         assertEquals("legacy-password", loaded.password)
         assertEquals("legacy-token", loaded.authToken)
 
-        // Adding another catalog saves the whole list again.
         migratedStore.addCustomFeed("Kavita", "https://kavita.test/opds")
         val primaryOnly = OpdsFeedStore(prefs, cipher = newCipher).loadFeeds().single { it.id == feed.id }
         assertEquals("legacy-password", primaryOnly.password)

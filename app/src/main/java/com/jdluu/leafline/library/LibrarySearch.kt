@@ -3,11 +3,6 @@ package com.jdluu.leafline.library
 import java.text.Normalizer
 import java.util.Locale
 
-/**
- * Whether a book matches what the reader typed in the library search. Case and accents are
- * ignored in every script, so "bronte" finds "Brontë" and "émile" finds "ÉMILE"; the query
- * otherwise matches literally, anywhere in the title, an author, or the series.
- */
 internal object LibrarySearch {
 
     private val COMBINING_MARKS = Regex("\\p{Mn}+")

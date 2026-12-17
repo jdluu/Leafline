@@ -92,10 +92,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 
-/**
- * Keeps a tap on a bar from reaching the dismiss layer under it. Not a clickable: that
- * gave screen readers a button that does nothing and folded the bar's text into it.
- */
 private fun Modifier.blockTouchesBehind(): Modifier =
     pointerInput(Unit) { detectTapGestures {} }
 
@@ -107,7 +103,6 @@ internal fun ReaderOverlay(
     onDismissToolbar: () -> Unit = {},
     tocLinks: List<Pair<Link, Int>>,
     currentSettings: ReaderSettings,
-    /** The page theme on screen, with Auto already resolved against the app's mode. */
     pageTheme: com.jdluu.leafline.reader.theme.ReaderTheme = currentSettings.theme ?: com.jdluu.leafline.reader.theme.ReaderTheme.LIGHT,
     drawerState: DrawerState,
     settingsSheetVisible: Boolean,
@@ -119,7 +114,6 @@ internal fun ReaderOverlay(
     searchState: BookSearchState,
     pageAnnouncement: String?,
     snackbarHostState: SnackbarHostState,
-    /** Where floating controls sit, so their taps are not passed through to the page. */
     floatingControlRegions: FloatingControlRegions? = null,
     syncConflict: SyncConflictState?,
     onJumpToRemote: () -> Unit,
@@ -199,17 +193,12 @@ internal fun ReaderOverlay(
     }
 
     val reduceMotion = rememberReduceMotion()
-    // The bars stay composed while hidden. Holding their position still until they show again
-    // keeps page turns from recomposing controls nobody can see.
     val barLocatorJson = remember(toolbarVisible, if (toolbarVisible) currentLocatorJson else null) {
         currentLocatorJson
     }
     var sleepTimerSheetVisible by rememberSaveable { mutableStateOf(false) }
     var selectedNavigationTab by rememberSaveable { mutableStateOf(ReaderNavigationTab.CONTENTS) }
     val scope = rememberCoroutineScope()
-    // Registered last so it wins: with the toolbar showing behind the drawer, Back
-    // used to hide that toolbar first, leaving the drawer open, and a second Back
-    // closed the book.
     BackHandler(enabled = drawerState.isOpen) {
         scope.launch { drawerState.close() }
     }
@@ -261,7 +250,6 @@ internal fun ReaderOverlay(
                     fadeOut(animationSpec = tween(durationMillis = 150))
                 )
             ) {
-                // Tapping outside the toolbar dismisses it
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -291,7 +279,6 @@ internal fun ReaderOverlay(
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        // Opaque: page text showing through the controls made both unreadable.
                         color = MaterialTheme.colorScheme.surfaceContainer
                     ) {
                         ReaderTopBar(
@@ -538,13 +525,8 @@ internal fun JumpNoticeBanner(
     }
 }
 
-/** How long the loading screen stays still before its spinner fades in. */
 private const val LOADING_PROGRESS_DELAY_MILLIS = 400L
 
-/**
- * Displayed while an EPUB archive is opened asynchronously in the background.
- * Provides a clean back button to allow exiting if the file is large.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderLoadingScreen(
@@ -586,9 +568,6 @@ internal fun ReaderLoadingScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
         ) {
-            // Most books open in a fraction of a second; a spinner that flashes for that long,
-            // and stalls while the reader is built, reads as a stutter. It fades in only once
-            // the wait is long enough to need it. The label still reaches a screen reader at once.
             var showProgress by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 delay(LOADING_PROGRESS_DELAY_MILLIS)
@@ -620,10 +599,6 @@ internal fun ReaderLoadingScreen(
     }
 }
 
-/**
- * Shown over the reader while its first page is still being laid out. It takes no touches,
- * so the reader's controls and contents stay usable behind it.
- */
 @Composable
 internal fun ReaderPageLoadingIndicator(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.reader_overlay_opening_book)

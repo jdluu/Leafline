@@ -27,7 +27,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Backup and restore as a reader does them, with the system file picker answered for them. */
 @RunWith(AndroidJUnit4::class)
 class BackupSheetTest {
 
@@ -51,7 +50,6 @@ class BackupSheetTest {
     @Test
     fun aBackupSavedOverALongerFileRestoresADeletedCollection() {
         runBlocking { repository.createCollection(SHELF) }
-        // Older and longer than the new backup, so leftovers would break the file.
         backup.writeText("x".repeat(200_000))
         answerPicker(Intent.ACTION_CREATE_DOCUMENT)
         answerPicker(Intent.ACTION_OPEN_DOCUMENT)

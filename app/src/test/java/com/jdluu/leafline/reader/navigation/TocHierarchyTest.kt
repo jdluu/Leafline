@@ -33,25 +33,21 @@ class TocHierarchyTest {
         val standAlone = link("outro.xhtml", "Outro")
 
         val allLinks = listOf(
-            rootPart to 0,       // 0
-            child1 to 1,         // 1
-            child2 to 2,         // 2
-            standAlone to 0      // 3
+            rootPart to 0,
+            child1 to 1,
+            child2 to 2,
+            standAlone to 0
         )
 
-        // Root level item has no ancestors
         assertEquals(emptySet<String>(), findAncestorKeysForIndex(allLinks, 0))
 
-        // Level 1 item has Part 1 as ancestor
         assertEquals(setOf("part1.xhtml::Part 1"), findAncestorKeysForIndex(allLinks, 1))
 
-        // Level 2 item has Part 1 and Chapter 2 as ancestors
         assertEquals(
             setOf("part1.xhtml::Part 1", "ch2.xhtml::Chapter 2"),
             findAncestorKeysForIndex(allLinks, 2)
         )
 
-        // Invalid index
         assertEquals(emptySet<String>(), findAncestorKeysForIndex(allLinks, -1))
         assertEquals(emptySet<String>(), findAncestorKeysForIndex(allLinks, 99))
     }
@@ -70,10 +66,8 @@ class TocHierarchyTest {
             ch2 to 0
         )
 
-        // When nothing is collapsed, all links visible
         assertEquals(allLinks, filterVisibleTocLinks(allLinks, emptySet()))
 
-        // When Chapter 1 is collapsed, Section 1.1 and 1.2 are hidden, but Chapter 2 remains visible
         val collapsed = setOf(tocLinkKey(ch1))
         val visible = filterVisibleTocLinks(allLinks, collapsed)
         assertEquals(
@@ -99,14 +93,12 @@ class TocHierarchyTest {
             nextRoot to 0
         )
 
-        // Collapsing root hides mid and deep
         val collapsedRoot = setOf(tocLinkKey(root))
         assertEquals(
             listOf(root to 0, nextRoot to 0),
             filterVisibleTocLinks(allLinks, collapsedRoot)
         )
 
-        // Collapsing mid hides deep only
         val collapsedMid = setOf(tocLinkKey(midChild))
         assertEquals(
             listOf(root to 0, midChild to 1, nextRoot to 0),
@@ -121,7 +113,6 @@ class TocHierarchyTest {
         )
 
         assertEquals(3, keys.toSet().size)
-        // The first occurrence keeps the plain key the drawer uses for the current chapter.
         assertEquals(tocLinkKey(link("c1.xhtml", "Chapter 1")), keys[0])
     }
 }

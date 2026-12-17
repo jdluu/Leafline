@@ -12,11 +12,6 @@ import org.junit.Test
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.shared.ExperimentalReadiumApi
 
-/**
- * Plain JVM coverage of [ReaderSettingsController]: it owns the settings
- * state flow and fixes the submission and persistence order, while the
- * navigator, window, and storage calls are injected callbacks recorded here.
- */
 @OptIn(ExperimentalReadiumApi::class)
 class ReaderSettingsControllerTest {
 

@@ -3,14 +3,6 @@ package com.jdluu.leafline.hardcover
 import android.content.Context
 import android.content.SharedPreferences
 
-/**
- * Remembers the reader's answers per book.
- *
- * Per-book answers live here rather than in the library database on purpose: a Room
- * column would mean a schema migration for what is a small map of exceptions.
- *
- * Keys are book stable ids, which is the same identity the rest of the app uses.
- */
 class HardcoverTrackingStorage internal constructor(
     private val prefs: SharedPreferences
 ) : HardcoverTrackingStore {
@@ -19,11 +11,6 @@ class HardcoverTrackingStorage internal constructor(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     )
 
-    /**
-     * True when an earlier version stored the "Off" tracking mode, which meant
-     * "stay connected, send nothing". The caller turns the integration's switch off
-     * instead, then calls [clearLegacyMode], so removing the mode never starts sending.
-     */
     fun legacyModeWasOff(): Boolean = prefs.getString(KEY_LEGACY_MODE, null) == LEGACY_MODE_OFF
 
     fun clearLegacyMode() {
@@ -47,7 +34,6 @@ class HardcoverTrackingStorage internal constructor(
     }
 }
 
-/** Seam, kept Android-free at the call sites that only need the rules. */
 interface HardcoverTrackingStore {
     fun preferenceFor(stableId: String): HardcoverBookPreference?
     fun setPreference(stableId: String, preference: HardcoverBookPreference)

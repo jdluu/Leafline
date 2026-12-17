@@ -6,41 +6,28 @@ import java.util.Base64
 import kotlin.random.Random
 import kotlin.random.asKotlinRandom
 
-/**
- * OAuth tokens for Hardcover, and the arithmetic around their lifetime.
- *
- * [expiresAtEpochMillis] is stored as an absolute time so a phone that was asleep
- * for a day refreshes instead of discovering the problem mid-push.
- */
 data class HardcoverTokens(
     val accessToken: String,
     val refreshToken: String? = null,
     val expiresAtEpochMillis: Long? = null
 )
 
-/** Refreshing this long before expiry beats a push failing on a token that just ran out. */
 const val TOKEN_EXPIRY_SKEW_MILLIS = 60_000L
 
-/** True when a token expiring at [expiresAtEpochMillis] is spent or about to be. A token with no expiry never is. */
 fun isAccessTokenExpired(expiresAtEpochMillis: Long?, nowEpochMillis: Long): Boolean {
     val expiry = expiresAtEpochMillis ?: return false
     return nowEpochMillis + TOKEN_EXPIRY_SKEW_MILLIS >= expiry
 }
 
-/** The ways connecting to Hardcover can fail that Leafline itself can name. */
 enum class SignInProblem { NOT_STARTED_HERE, REFUSED, MISMATCH, NOT_CONFIGURED, TOKEN_REJECTED, PROFILE_UNREADABLE }
 
-/** Why an OAuth step failed, so the UI can say something true. */
 class HardcoverOAuthException(
     message: String,
-    /** OAuth error code, e.g. `invalid_grant`, when the server supplied one. */
     val errorCode: String? = null,
     val statusCode: Int? = null,
-    /** Which step of signing in went wrong, so the screen can say it in the reader's language. */
     val problem: SignInProblem? = null
 ) : Exception(message) {
 
-    /** The refresh token is dead: the reader has to connect again. */
     val requiresReauthorization: Boolean
         get() = errorCode == "invalid_grant" || errorCode == "invalid_client"
 }
@@ -61,14 +48,8 @@ object HardcoverOAuth {
     const val TOKEN_ENDPOINT = "https://api.hardcover.app/oauth2/token"
     const val REVOCATION_ENDPOINT = "https://api.hardcover.app/oauth2/revoke"
 
-    /**
-     * Reverse-DNS custom scheme registered on the developer app. PKCE is what makes
-     * this safe: another app on the device can claim the scheme and read the code,
-     * but without the verifier the code cannot be redeemed.
-     */
     const val REDIRECT_URI = "com.jdluu.leafline:/oauth2/callback"
 
-    /** `offline_access` is what earns a refresh token; without it, tokens die hourly. */
     val SCOPES = listOf(
         "read:me",
         "read:catalog:data",
@@ -80,25 +61,17 @@ object HardcoverOAuth {
     /** RFC 7636 allows 43..128 characters; 32 random bytes encode to 43. */
     private const val VERIFIER_BYTES = 32
 
-    /**
-     * A fresh code verifier: base64url of 32 random bytes, unpadded.
-     *
-     * [random] is injectable so tests are deterministic; production callers use the
-     * platform's [SecureRandom].
-     */
     fun createCodeVerifier(random: Random = SecureRandom().asKotlinRandom()): String {
         val bytes = ByteArray(VERIFIER_BYTES)
         random.nextBytes(bytes)
         return bytes.toBase64Url()
     }
 
-    /** `BASE64URL(SHA256(ASCII(verifier)))`, the only method Hardcover accepts. */
     fun codeChallenge(verifier: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
         return digest.digest(verifier.toByteArray(Charsets.US_ASCII)).toBase64Url()
     }
 
-    /** Random, unguessable state: the caller must reject a redirect that echoes another. */
     fun createState(random: Random = SecureRandom().asKotlinRandom()): String {
         val bytes = ByteArray(VERIFIER_BYTES)
         random.nextBytes(bytes)
@@ -126,19 +99,11 @@ object HardcoverOAuth {
         }
     }
 
-    /** What the browser sent back to [redirectUri]. */
     sealed interface Redirect {
         data class Authorized(val code: String, val state: String?) : Redirect
         data class Denied(val error: String, val description: String?) : Redirect
     }
 
-    /**
-     * Reads the redirect without a URL parser: the registered URI is not a
-     * hierarchical `scheme://host` URL, and `java.net.URI` is unreliable on it.
-     *
-     * A redirect carrying neither `code` nor `error` is [Redirect.Denied] rather than
-     * an exception, because the browser can hand us anything a user typed.
-     */
     fun parseRedirect(uri: String): Redirect {
         val query = uri.substringAfter('?', missingDelimiterValue = "")
         val params = query.split('&')
@@ -160,12 +125,6 @@ object HardcoverOAuth {
         return Redirect.Authorized(code, params["state"]?.takeIf { it.isNotBlank() })
     }
 
-    /**
-     * Parses a token or refresh response.
-     *
-     * [nowEpochMillis] is passed in rather than read from the clock, so the expiry is
-     * a pure function of the response that tests can pin down.
-     */
     fun parseTokens(body: String, nowEpochMillis: Long): HardcoverTokens {
         val json = com.google.gson.JsonParser.parseString(body).asJsonObject
         json.get("error")?.takeIf { !it.isJsonNull }?.let { error ->

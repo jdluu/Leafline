@@ -311,7 +311,6 @@ class ProgressSyncerTest {
         repository.addBook(libraryBook(koreaderHash = fileHash))
         api.remoteForHash[fileHash] = remoteProgress(
             percentage = 80.0,
-            // seconds scale, newer than local last read
             timestamp = 1_724_400_000L
         )
 
@@ -326,7 +325,6 @@ class ProgressSyncerTest {
         repository.addBook(libraryBook(koreaderHash = fileHash))
         api.remoteForHash[fileHash] = remoteProgress(
             percentage = 80.0,
-            // milliseconds scale but older than local last read
             timestamp = 1_724_300_000_000L
         )
 

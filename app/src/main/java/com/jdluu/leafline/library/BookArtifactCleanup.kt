@@ -5,10 +5,6 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Deletes local EPUB and cached cover artifacts for removed books when those files
- * live under [filesDir] and are no longer referenced by any remaining library entry.
- */
 object BookArtifactCleanup {
 
     suspend fun cleanUp(

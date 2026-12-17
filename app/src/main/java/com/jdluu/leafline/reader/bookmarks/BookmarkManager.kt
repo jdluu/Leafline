@@ -9,18 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Manages bookmark CRUD operations for the reader.
- *
- * Does not own Android lifecycle — callers pass a [CoroutineScope] and
- * the navigator/state lambdas so this class stays testable.
- */
 class BookmarkManager(
     private val scope: CoroutineScope,
     private val repository: BookmarkRepository,
     private val navigatorLocator: () -> String?,
     private val navigatorProvider: () -> org.readium.r2.navigator.epub.EpubNavigatorFragment?,
-    /** The bookmark's place in this copy of the book, or null when it has none. */
     private val placeInBook: suspend (Locator) -> Locator? = { it },
     private val onBookmarkToggled: (messageRes: Int) -> Unit = {},
     private val onSheetClosed: () -> Unit = {},

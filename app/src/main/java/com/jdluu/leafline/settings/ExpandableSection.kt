@@ -18,11 +18,6 @@ import com.jdluu.leafline.theme.leaflineEnterTransition
 import com.jdluu.leafline.theme.leaflineExitTransition
 import com.jdluu.leafline.theme.rememberReduceMotion
 
-/**
- * A settings section whose form opens under its summary row. Opening it scrolls the whole
- * section into view once the form has finished growing; near the bottom of the screen the
- * form would otherwise open out of sight. A section restored open after rotation stays put.
- */
 @Composable
 internal fun ExpandableSettingsSection(
     expanded: Boolean,

@@ -3,7 +3,6 @@ package com.jdluu.leafline.library
 import android.content.res.Resources
 import com.jdluu.leafline.R
 
-/** One line for an import's result, such as "2 books imported, 1 book already in your library". */
 internal fun Resources.importSummary(counts: ImportCounts): String = listOfNotNull(
     getQuantityString(R.plurals.import_books_imported, counts.added, counts.added).takeIf { counts.added > 0 },
     getQuantityString(R.plurals.import_books_already_there, counts.alreadyThere, counts.alreadyThere)
@@ -25,7 +24,6 @@ internal fun Resources.importStage(stage: ImportStage): String = getString(
     }
 )
 
-/** Why one file was not added, with the cause when it is one the reader can act on. */
 internal fun Resources.stageFailure(failure: SafStageResult.Failed): String = when (failure.reason) {
     StageFailure.COPY_FAILED -> failure.detail?.let { getString(R.string.import_copy_failed, it) }
         ?: getString(R.string.import_copy_failed_plain)

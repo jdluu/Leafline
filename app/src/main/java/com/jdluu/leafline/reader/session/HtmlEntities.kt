@@ -1,12 +1,5 @@
 package com.jdluu.leafline.reader.session
 
-/**
- * The HTML 4 named character references, the set the XHTML 1.x DTDs defined, minus the
- * four XML predefines (`amp`, `lt`, `gt`, `quot`; `apos` was never in HTML 4).
- *
- * Generated from the HTML 4.01 entity list; kept as one string and parsed on first use
- * so it costs a few kilobytes rather than a method with 248 map entries.
- */
 internal object HtmlEntities {
 
     private val codepoints: Map<String, Int> by lazy {
@@ -16,7 +9,6 @@ internal object HtmlEntities {
         }
     }
 
-    /** The code point for [name], or null when it is not an HTML 4 entity. */
     fun codepoint(name: String): Int? = codepoints[name]
 
     private const val TABLE =

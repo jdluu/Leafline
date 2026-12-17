@@ -10,14 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * Runs saved-folder rescans off the main thread and exposes the latest
- * [RescanSummary] as a [FolderRescanUiState].
- *
- * The [runner] is injected so the ViewModel can be driven by a fake in
- * plain-JVM unit tests; the production wiring passes a [FolderRescanRunner]
- * backed by the device shell.
- */
 class FolderRescanViewModel(
     private val runner: FolderRescanRunner,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -26,7 +18,6 @@ class FolderRescanViewModel(
     private val _state = MutableStateFlow<FolderRescanUiState>(FolderRescanUiState.Idle)
     val state: StateFlow<FolderRescanUiState> = _state.asStateFlow()
 
-    /** Re-scans every [folderUri]. */
     fun rescanAll(folderUris: List<String>) {
         viewModelScope.launch(ioDispatcher) {
             _state.value = FolderRescanUiState.Running
@@ -38,7 +29,6 @@ class FolderRescanViewModel(
         }
     }
 
-    /** Re-scans a single [folderUri] and reports it as a one-folder summary. */
     fun rescanOne(folderUri: String) {
         viewModelScope.launch(ioDispatcher) {
             _state.value = FolderRescanUiState.Running

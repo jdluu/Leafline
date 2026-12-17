@@ -3,7 +3,6 @@ package com.jdluu.leafline.library
 import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 
-/** The name of each sort order, as shown in the sort sheet. */
 @get:StringRes
 val LibrarySort.labelRes: Int
     get() = when (this) {

@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
-/** Scans a folder tree served by a stand-in for the system's document provider. */
 @RunWith(RobolectricTestRunner::class)
 class LocalEpubFolderScanTest {
 
@@ -72,7 +71,6 @@ class LocalEpubFolderScanTest {
         LocalEpubDocumentScanner.scanTree(resolver, DocumentsContract.buildTreeDocumentUri(AUTHORITY, "root"))
             .map(DocumentsContract::getDocumentId)
 
-    /** Folders are listed with a trailing slash. Document ids are paths. */
     class FakeDocuments : ContentProvider() {
         var children: Map<String, List<String>> = emptyMap()
         var unreadable: Set<String> = emptySet()

@@ -11,7 +11,6 @@ import kotlinx.coroutines.CancellationException
 
 sealed interface SafStageResult {
     data class Imported(val book: LibraryBook) : SafStageResult
-    /** Why [fileName] was not added; [detail] is the system's own message, when there is one. */
     data class Failed(
         val fileName: String,
         val reason: StageFailure,
@@ -19,17 +18,10 @@ sealed interface SafStageResult {
     ) : SafStageResult
 }
 
-/** Why a picked file could not join the library. The library screen puts it into words. */
 enum class StageFailure { COPY_FAILED, CANNOT_OPEN, EMPTY, NOT_EPUB, DRM_PROTECTED, SAVE_FAILED, IMPORT_FAILED }
 
-/**
- * Stages a SAF-selected EPUB stream into a temporary file, hashes and parses it,
- * deduplicates against already-installed files holding the same bytes, and moves
- * new content to a collision-free path under [filesDir].
- */
 object SafEpubStager {
 
-    /** Names a picker copy until it is installed; [StagingFileSweep] removes abandoned ones. */
     const val STAGING_PREFIX = "saf-import-"
     const val STAGING_SUFFIX = ".epub"
 
@@ -71,7 +63,6 @@ object SafEpubStager {
                     return SafStageResult.Failed(displayName, StageFailure.NOT_EPUB)
                 }
 
-            // Same bytes already on disk in the library: reuse that path and drop the stage.
             val existingDuplicatePath = occupied.entries
                 .firstOrNull { (path, hash) -> hash == fileHash && File(path).isFile }
                 ?.key

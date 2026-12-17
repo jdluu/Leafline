@@ -9,7 +9,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** In-memory persistence so the provider's refresh logic can be tested without Android. */
 private class MemoryStore(var config: HardcoverConfig? = null) : HardcoverConfigPersistence {
     var pending: HardcoverPendingAuth? = null
     val saved = mutableListOf<HardcoverConfig>()
@@ -25,7 +24,6 @@ private class MemoryStore(var config: HardcoverConfig? = null) : HardcoverConfig
     override fun clearPendingAuth() { pending = null }
 }
 
-/** Records refresh calls; returns whatever the test queued. */
 private class RecordingOAuthClient(
     private val result: () -> HardcoverTokens
 ) : HardcoverOAuthClient(clientId = "cid") {
@@ -39,10 +37,6 @@ private class RecordingOAuthClient(
     }
 }
 
-/**
- * An expired access token must be refreshed before use, not retried until it fails.
- * A dead refresh token must empty the credentials so nothing keeps retrying it.
- */
 class HardcoverTokenProviderTest {
 
     private val now = 1_000_000L
@@ -150,7 +144,6 @@ class HardcoverTokenProviderTest {
                 HardcoverTokens("stale", "rt-old", expiresAtEpochMillis = now - 1_000L)
             ).copy(enabled = true)
         )
-        // A server that rotates refresh tokens: the old one works exactly once.
         val client = object : HardcoverOAuthClient(clientId = "cid") {
             val used = mutableSetOf<String>()
             override suspend fun refresh(refreshToken: String): HardcoverTokens {

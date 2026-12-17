@@ -18,7 +18,6 @@ enum class ReaderTheme {
     EINK
 }
 
-/** Maps this theme onto the matching Readium preference value. */
 fun ReaderTheme.toReadiumTheme(): Theme {
     return when (this) {
         ReaderTheme.LIGHT, ReaderTheme.EINK -> Theme.LIGHT
@@ -27,7 +26,6 @@ fun ReaderTheme.toReadiumTheme(): Theme {
     }
 }
 
-/** Maps a Readium preference value back onto the pure Kotlin theme. */
 fun Theme.toReaderTheme(): ReaderTheme {
     return when (this) {
         Theme.LIGHT -> ReaderTheme.LIGHT
