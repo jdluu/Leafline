@@ -129,14 +129,15 @@ class ReaderSyncManager(
             if (outcome is PushOutcome.Pushed) {
                 watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
             }
-            if (outcome is PushOutcome.Failure) {
-                // The book is closing, and a toast stops at two lines, so it says only what
-                // happened; the reader's own sync message carries the reason.
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.sync_progress_not_synced),
-                    Toast.LENGTH_SHORT
-                ).show()
+            // The book is closing, and a toast stops at two lines, so it says only what
+            // happened; the reader's own sync message carries the reason.
+            val closingNote = when (outcome) {
+                is PushOutcome.Failure -> R.string.sync_progress_not_synced
+                PushOutcome.NotOnServer -> R.string.sync_progress_book_not_on_server
+                else -> null
+            }
+            if (closingNote != null) {
+                Toast.makeText(context, context.getString(closingNote), Toast.LENGTH_SHORT).show()
             }
 
             // Hardcover is a separate destination with its own opt-in; a failure

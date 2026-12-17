@@ -12,6 +12,8 @@ internal fun koreaderSyncFailure(error: Throwable): String {
         .filterIsInstance<KoreaderSyncException>()
         .firstOrNull()
     return when {
+        syncError is KoreaderUnknownBookException ->
+            "The sync server doesn't have this book, so its place stays on this phone."
         syncError is KoreaderInvalidAddressException ->
             "Enter the server's full address, starting with http:// or https://."
         syncError?.statusCode == 401 || syncError?.statusCode == 403 ->

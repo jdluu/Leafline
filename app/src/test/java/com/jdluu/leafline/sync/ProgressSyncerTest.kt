@@ -284,6 +284,16 @@ class ProgressSyncerTest {
     }
 
     @Test
+    fun `a book the server does not hold is not a failure`() = runTest {
+        repository.addBook(libraryBook(koreaderHash = fileHash))
+        api.failWith = KoreaderUnknownBookException()
+
+        val outcome = syncer().push(bookRef(), """{"locations":{"totalProgression":0.3}}""")
+
+        assertEquals(PushOutcome.NotOnServer, outcome)
+    }
+
+    @Test
     fun `a sync server that cannot be found is reported in plain words`() = runTest {
         repository.addBook(libraryBook(koreaderHash = fileHash))
         api.failWith = java.net.UnknownHostException("Unable to resolve host \"sync.example\": No address associated with hostname")
