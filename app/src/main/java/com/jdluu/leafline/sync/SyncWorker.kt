@@ -20,22 +20,12 @@ import com.jdluu.leafline.library.data.LibraryRepository
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
-/**
- * Background worker that pushes reading positions to whichever destinations the
- * reader has turned on.
- *
- * KOReader and Hardcover are independent: each is skipped when it is disabled, and
- * the worker does nothing at all when neither is enabled, so an unconfigured
- * install makes no network call.
- */
 class SyncWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        // WorkManager can start this process cold, before any screen has loaded the
-        // saved sync settings, so restore them here rather than relying on the UI.
         applicationContext.appContainer.restoreSyncConfig()
         val watermarks = SyncPushWatermarks.fromContext(applicationContext)
         val koreader = KoreaderSyncConfigStore.config?.takeIf { it.enabled }
@@ -97,8 +87,6 @@ class SyncWorker(
 
         for (book in books) {
             val readAt = book.lastReadAtEpochMillis ?: continue
-            // When the page was read, not when this job ran: a stale push must not look
-            // newer than another device's progress.
             when (val outcome = syncer.push(BookRef(book), book.lastLocatorJson, readAt)) {
                 PushOutcome.Pushed -> {
                     watermarks.markPushed(SyncDestination.KOREADER, book.stableId, readAt)
@@ -108,16 +96,12 @@ class SyncWorker(
                     Log.w(TAG, "Failed to push progress for ${book.title}: ${outcome.message}")
                     failed++
                 }
-                PushOutcome.Disabled, PushOutcome.Skipped -> Unit
+                PushOutcome.Disabled, PushOutcome.Skipped, PushOutcome.NotOnServer -> Unit
             }
         }
         return pushed to failed
     }
 
-    /**
-     * Pushes reading state for every book read or finished since its last push. Books without an ISBN
-     * cost no request: the syncer rejects them before touching the network.
-     */
     private suspend fun pushHardcover(
         allBooks: List<com.jdluu.leafline.library.LibraryBook>,
         watermarks: SyncPushWatermarks
@@ -130,11 +114,8 @@ class SyncWorker(
         for (book in allBooks) {
             val changedAt = watermarks.changedAt(SyncDestination.HARDCOVER, book) ?: continue
             val percentage = book.lastLocatorJson?.let(ReadingProgressMath::percentageFromLocator)
-            // A finished book needs no position: its status is the whole message.
             if (percentage == null && book.readingStatus != ReadingStatus.FINISHED) continue
 
-            // The reader may have declined this book, or asked to be prompted about
-            // it and not answered yet; in both cases nothing is sent.
             val decision = tracking.decide(book.stableId, BookIdentity.publicationOf(book.stableId))
             if (decision != HardcoverTrackingDecision.Track) continue
 
@@ -152,15 +133,10 @@ class SyncWorker(
                     pushed++
                 }
                 HardcoverPushOutcome.Unauthorized -> {
-                    // Stop, and do not count this as a retryable failure: a rejected
-                    // token stays rejected until the reader replaces it, so asking
-                    // WorkManager to retry would loop forever. The settings row is
-                    // where they can fix it.
                     Log.w(TAG, "Hardcover rejected the token - replace it in Settings")
                     break
                 }
                 HardcoverPushOutcome.RateLimited -> {
-                    // The next scheduled run is an hour away; no backoff storm.
                     Log.d(TAG, "Hardcover rate limited; resuming next run")
                     break
                 }
@@ -181,10 +157,6 @@ class SyncWorker(
         private const val TAG = "SyncWorker"
         private const val WORK_NAME = "bg_progress_sync"
 
-        /**
-         * Schedules or cancels the job to match the settings in
-         * [KoreaderSyncConfigStore] and [HardcoverConfigStore].
-         */
         fun updateSchedule(context: Context) {
             if (isBackgroundSyncNeeded(KoreaderSyncConfigStore.config, HardcoverConfigStore.config)) {
                 schedule(context)
@@ -193,7 +165,6 @@ class SyncWorker(
             }
         }
 
-        /** Schedule the periodic sync job (once per hour, network required). */
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -201,7 +172,7 @@ class SyncWorker(
 
             val request = PeriodicWorkRequestBuilder<SyncWorker>(
                 1, TimeUnit.HOURS,
-                15, TimeUnit.MINUTES // 15-min flex interval
+                15, TimeUnit.MINUTES
             )
                 .setConstraints(constraints)
                 .setBackoffCriteria(
@@ -218,7 +189,6 @@ class SyncWorker(
             Log.d(TAG, "Background sync scheduled (hourly)")
         }
 
-        /** Cancel the periodic sync. */
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
             Log.d(TAG, "Background sync cancelled")

@@ -30,13 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/**
- * Branded empty surface: the leaf mark on the soft container tone, a short
- * heading, a one-line explanation, and one optional primary action.
- *
- * Shared by the library and by catalog browsing, which both start empty on a
- * fresh install and both need to say so rather than render nothing.
- */
 @Composable
 fun LeaflineEmptyState(
     title: String,

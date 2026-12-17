@@ -12,18 +12,10 @@ import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Owns highlight/annotation behavior in the reader: saving highlights with
- * a tint, rendering annotation decorations, and navigating to annotations.
- *
- * The activity supplies navigator access, repository, scope, and UI-effect
- * lambdas so this class holds no Activity reference.
- */
 class AnnotationManager(
     private val scope: LifecycleCoroutineScope,
     private val repository: AnnotationRepository,
     private val navigatorProvider: () -> EpubNavigatorFragment?,
-    /** The highlight's place in this copy of the book, or null when it has none. */
     private val placeInBook: suspend (Locator) -> Locator?,
     private val bookStableIdProvider: () -> String?,
     private val annotationsProvider: () -> List<Annotation>,
@@ -46,7 +38,6 @@ class AnnotationManager(
                     onSnackbar(R.string.selection_no_text)
                     return@launch
                 }
-                // Capture the locator, clear selection, then show the tint picker
                 onPendingHighlightChanged(selection.locator.toJSON().toString())
                 navigatorProvider()?.clearSelection()
                 onShowHighlightTintSheet()
@@ -108,7 +99,6 @@ class AnnotationManager(
         }
     }
 
-    /** Restores a previously deleted annotation with its original id and fields. */
     fun restore(annotation: Annotation) {
         scope.launch {
             try {

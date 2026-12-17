@@ -19,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Leaving the reader sends the position, although the activity is gone before the reply. */
 @RunWith(AndroidJUnit4::class)
 class SyncOnExitTest {
 

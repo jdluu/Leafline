@@ -46,7 +46,6 @@ internal object NavigatorTocTitles {
         true
     }.getOrDefault(false)
 
-    /** True while Readium still keeps the map where [prime] writes it. */
     fun canPrime(): Boolean = runCatching {
         EpubNavigatorFragment::class.java.getDeclaredField(FIELD).type == Lazy::class.java
     }.getOrDefault(false)

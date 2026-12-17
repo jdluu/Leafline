@@ -19,15 +19,6 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.services.search.SearchIterator
 import org.readium.r2.shared.publication.services.search.search
 
-/**
- * Runs searches over the currently open publication with the Readium search
- * service.
- *
- * Searches execute on [backgroundDispatcher] and stream result pages into a
- * single [BookSearchState]. Starting a new search cancels and closes the
- * previous one, so the UI can debounce input freely. Emissions from a stale
- * run never overwrite the state of a newer run.
- */
 @OptIn(ExperimentalReadiumApi::class)
 class BookSearcher(
     private val scope: CoroutineScope,
@@ -35,13 +26,10 @@ class BookSearcher(
     private val searchFactory: suspend (query: String, options: SearchOptions) -> SearchIterator?,
     private val mapLocator: (id: Int, locator: Locator) -> BookSearchResult? =
         ::defaultMapLocator,
-    /** The chapter a match is listed under; Readium's own title by default. */
     private val sectionTitle: suspend (Locator) -> String? = { it.title },
-    /** Matches listed before the search stops; a longer list is no use to a reader. */
     private val maxResults: Int = MAX_RESULTS,
 ) {
 
-    /** Backwards-compatible constructor accepting a simple query-only factory. */
     constructor(
         scope: CoroutineScope,
         searchFactory: suspend (query: String) -> SearchIterator?
@@ -54,7 +42,6 @@ class BookSearcher(
 
     private var job: Job? = null
 
-    /** Guards cancelling a run against that same run publishing. */
     private val publishLock = Any()
 
     @Volatile
@@ -65,13 +52,8 @@ class BookSearcher(
     private val _state = MutableStateFlow(BookSearchState())
     val state: StateFlow<BookSearchState> = _state.asStateFlow()
 
-    /** Locator backing a result id, for navigation and highlighting. */
     fun locatorFor(resultId: Int): Locator? = locatorsById[resultId]
 
-    /**
-     * Starts a new search for [rawQuery] with [options], replacing any running search.
-     * Blank queries reset the search instead.
-     */
     fun start(rawQuery: String, options: SearchOptions = SearchOptions()) {
         scope.launch {
             mutex.withLock {
@@ -91,7 +73,6 @@ class BookSearcher(
         }
     }
 
-    /** Cancels any running search and clears results. */
     fun reset() {
         scope.launch {
             mutex.withLock {
@@ -155,8 +136,6 @@ class BookSearcher(
                 return
             }
 
-            // The matches found before a chapter that can't be read are still real, and the
-            // reader can still open them, so they stay listed beside the message.
             if (page.failureOrNull() != null) {
                 publishFailed(query, options, PARTLY_SEARCHED_MESSAGE, results, runLocators)
                 return
@@ -182,7 +161,6 @@ class BookSearcher(
                 }
                 val mapped = mapLocator(nextId, titled)
                 if (mapped != null) {
-                    // One match past the limit is what tells the reader the list was cut short.
                     if (results.size >= maxResults) {
                         reachedLimit = true
                         break
@@ -214,11 +192,6 @@ class BookSearcher(
         )
     }
 
-    /**
-     * Publishes [update], and [locators] with it when given. Throws if this run has been
-     * replaced: the engine may not notice a cancellation, and a late page must not
-     * overwrite the newer search.
-     */
     private suspend fun publish(update: BookSearchState, locators: Map<Int, Locator>? = null) {
         val run = coroutineContext
         synchronized(publishLock) {
@@ -257,7 +230,6 @@ class BookSearcher(
     }
 
     companion object {
-        /** Most matches one search lists. */
         const val MAX_RESULTS = 500
 
         const val UNSEARCHABLE_MESSAGE = "This book can't be searched."

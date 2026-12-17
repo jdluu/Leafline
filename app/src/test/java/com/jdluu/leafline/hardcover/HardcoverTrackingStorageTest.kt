@@ -11,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Per-book answers must survive a restart, since they are the reader's decisions. */
 @RunWith(RobolectricTestRunner::class)
 class HardcoverTrackingStorageTest {
 

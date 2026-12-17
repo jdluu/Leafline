@@ -18,10 +18,6 @@ private class FakeCipher : SecretCipher {
         if (stored.startsWith("enc:v1:")) stored.removePrefix("enc:v1:").reversed() else null
 }
 
-/**
- * A Hardcover token can delete an account's data, so it must never sit in the
- * preference file in a readable form.
- */
 @RunWith(RobolectricTestRunner::class)
 class HardcoverConfigStorageTest {
 

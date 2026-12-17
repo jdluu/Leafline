@@ -39,7 +39,7 @@ class NotesExportFormatterTest {
                 }
             }
         """.trimIndent(),
-        colorHex = "#55FDD835", // Yellow tint
+        colorHex = "#55FDD835",
         note = "The famous litany against fear.",
         createdAt = 1700001000000L
     )
@@ -56,7 +56,7 @@ class NotesExportFormatterTest {
                 }
             }
         """.trimIndent(),
-        colorHex = "#55E91E63", // Pink tint
+        colorHex = "#55E91E63",
         note = "",
         createdAt = 1700002000000L
     )
@@ -227,16 +227,14 @@ class NotesExportFormatterTest {
         val csv = NotesExportFormatter.formatSingleBookReadwiseCsv(bookExportData)
         val lines = csv.trim().lines()
         assertEquals("Highlight,Book Title,Book Author,URL,Note,Location,Date", lines[0])
-        assertEquals(3, lines.size) // header + 2 highlights
+        assertEquals(3, lines.size)
 
-        // First row
         assertTrue(lines[1].contains("I must not fear. Fear is the mind-killer."))
         assertTrue(lines[1].contains("Dune"))
         assertTrue(lines[1].contains("Frank Herbert"))
         assertTrue(lines[1].contains("The famous litany against fear."))
         assertTrue(lines[1].contains("Chapter One"))
 
-        // Second row
         assertTrue(lines[2].contains("The mystery of life isn't a problem to solve"))
         assertTrue(lines[2].contains("Chapter Three"))
     }
@@ -250,7 +248,7 @@ class NotesExportFormatterTest {
         val csv = NotesExportFormatter.formatBatchReadwiseCsv(listOf(bookExportData, book2Data))
         val lines = csv.trim().lines()
         assertEquals("Highlight,Book Title,Book Author,URL,Note,Location,Date", lines[0])
-        assertEquals(4, lines.size) // header + 3 highlights
+        assertEquals(4, lines.size)
         assertTrue(csv.contains("Dune"))
         assertTrue(csv.contains("Foundation"))
         assertTrue(csv.contains("Violence is the last refuge"))

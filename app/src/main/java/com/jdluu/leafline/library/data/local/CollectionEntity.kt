@@ -4,9 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * A user-defined collection (tag/grouping) for organizing books.
- */
 @Entity(
     tableName = "collections",
     indices = [Index(value = ["name"])]

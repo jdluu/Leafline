@@ -164,7 +164,6 @@ class ReadingSessionDaoTest {
         sessionDao.insert(sampleEntity(bookId = "book-1", startTime = 100L, activeDuration = 1000L))
         sessionDao.insert(sampleEntity(bookId = "book-1", startTime = 200L, activeDuration = 2000L))
         sessionDao.insert(sampleEntity(bookId = "book-2", startTime = 300L, activeDuration = 3000L))
-        // Outside range:
         sessionDao.insert(sampleEntity(bookId = "book-3", startTime = 500L, activeDuration = 5000L))
 
         val aggregate = sessionDao.queryAggregate(100L, 400L)

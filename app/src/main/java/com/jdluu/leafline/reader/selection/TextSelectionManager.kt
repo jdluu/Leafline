@@ -15,17 +15,6 @@ import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Manages text-selection actions in the reader WebView/Navigator.
- *
- * Provides a clean ActionMode context menu containing:
- * - Highlight (saves selection as an annotation)
- * - Copy (copies selection to system clipboard)
- * - Define (looks up word definition via offline dictionaries like ColorDict/GoldenDict/QuickDic,
- *   Android 10+ ACTION_DEFINE, or process text apps)
- * - Share (shares selected text via standard Android share sheet)
- * - Dynamic system ACTION_PROCESS_TEXT actions (Translate, Wikipedia, etc. placed in overflow)
- */
 class TextSelectionManager(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -49,7 +38,6 @@ class TextSelectionManager(
         const val MENU_ITEM_PROCESS_TEXT_BASE = 100
     }
 
-    /** Cached process text activities for the current action mode session */
     private var cachedProcessTextActivities: List<ResolveInfo> = emptyList()
 
     fun selectionActionMode(): ActionMode.Callback {
@@ -177,7 +165,6 @@ class TextSelectionManager(
                     onSnackbar(context.getString(R.string.selection_dictionary_failed))
                 }
             } else {
-                // Check if any PROCESS_TEXT activities exist as general fallback
                 val allProcessText = DictionaryLookupHelper.findProcessTextActivities(pm, context.packageName)
                 if (allProcessText.isNotEmpty()) {
                     val chooserIntent = Intent.createChooser(
@@ -192,7 +179,6 @@ class TextSelectionManager(
                     }
                 }
 
-                // Privacy-first fallback: informative snackbar with optional user-directed search
                 if (onSnackbarWithAction != null) {
                     onSnackbarWithAction.invoke(
                         context.getString(R.string.selection_no_dictionary),

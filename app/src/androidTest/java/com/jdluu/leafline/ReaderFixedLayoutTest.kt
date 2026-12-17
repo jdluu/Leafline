@@ -16,11 +16,6 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.regex.Pattern
 
-/**
- * A fixed-layout book keeps its publisher's pages, so the settings sheet must not offer
- * type, spacing, or layout controls that cannot change them. The fixture is a four-page
- * `rendition:layout pre-paginated` EPUB.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class ReaderFixedLayoutTest {

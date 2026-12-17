@@ -2,9 +2,6 @@ package com.jdluu.leafline.library
 
 import com.jdluu.leafline.sync.ReadingProgressMath
 
-/**
- * Sort orders available in the library screen.
- */
 enum class LibrarySort(val defaultAscending: Boolean = false) {
     RECENT(defaultAscending = false),
     RECENTLY_READ(defaultAscending = false),

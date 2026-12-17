@@ -8,7 +8,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Which intents from other apps hand Leafline a book to import and open. */
 @RunWith(RobolectricTestRunner::class)
 class IncomingEpubTest {
 

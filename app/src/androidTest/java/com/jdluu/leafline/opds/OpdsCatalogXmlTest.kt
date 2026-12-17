@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Android ships its own XML parser, so the JVM tests alone cannot vouch for catalog parsing. */
 @RunWith(AndroidJUnit4::class)
 class OpdsCatalogXmlTest {
 

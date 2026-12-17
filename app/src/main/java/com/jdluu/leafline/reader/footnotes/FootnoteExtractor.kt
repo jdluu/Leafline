@@ -2,13 +2,6 @@ package com.jdluu.leafline.reader.footnotes
 
 import java.util.regex.Pattern
 
-/**
- * Extracts and formats footnote/endnote content from EPUB HTML documents.
- *
- * Handles both modern EPUB 3 semantic markups (`<aside epub:type="footnote">`,
- * `role="doc-footnote"`) and traditional EPUB 2 anchor patterns (`<p id="fn1">`,
- * `<a id="fn1"></a><p>...</p>`, `<li id="note-1">`).
- */
 object FootnoteExtractor {
 
     private val BLOCK_OPEN_PATTERN = Pattern.compile(
@@ -16,8 +9,6 @@ object FootnoteExtractor {
         Pattern.CASE_INSENSITIVE
     )
 
-    // Lazy matches are bounded: unbounded, every unclosed tag rescans the rest of the
-    // chapter, and a chapter of unclosed paragraphs took minutes to search.
     private val HEADING_PATTERN = Pattern.compile(
         """<h[1-6]\b[^>]*>(.{0,1000}?)</h[1-6]>""",
         Pattern.DOTALL or Pattern.CASE_INSENSITIVE
@@ -31,26 +22,16 @@ object FootnoteExtractor {
     private val NUMBER_PATTERN = Pattern.compile("""(\d+)""")
 
     private val BACKLINK_PATTERNS = listOf(
-        // Symbols: ↩, ↵, ^, [back], return to text
         Pattern.compile(
             """<a\b[^>]*>(?:\s*(?:↩|↵|&#8617;|&#x21a9;|\^|\[back\]|return to text|back)\s*)</a>""",
             Pattern.CASE_INSENSITIVE
         ),
-        // Anchors targeting backlink references e.g. href="#fnref1" or href="#ref1"
         Pattern.compile(
             """<a\b[^>]*href=["\x27]#[^"\x27]*(?:ref|back)[^"\x27]*["\x27][^>]*>.{0,500}?</a>""",
             Pattern.CASE_INSENSITIVE or Pattern.DOTALL
         )
     )
 
-    /**
-     * Extracts footnote content matching [fragment] from [html].
-     *
-     * @param html The raw XHTML / HTML content of the target chapter/notes resource.
-     * @param fragment The anchor identifier without '#' (e.g. "fn1" or "note-12").
-     * @param targetLocatorJson Optional serialized locator for jumping to the target.
-     * @return [FootnoteContent] if located and non-empty, or null if not found.
-     */
     fun extractFootnote(
         html: String,
         fragment: String,
@@ -73,7 +54,6 @@ object FootnoteExtractor {
     }
 
     private fun findElementInnerHtml(html: String, targetId: String): String? {
-        // Try exact match first, then case-insensitive
         val exactPattern = Pattern.compile(
             """<([a-zA-Z0-9]+)\b([^>]*\b(?:id|name)=["\x27]${Pattern.quote(targetId)}["\x27][^>]*)>""",
             Pattern.DOTALL
@@ -92,7 +72,6 @@ object FootnoteExtractor {
         val attrs = matcher.group(2) ?: ""
         val startTagEnd = matcher.end()
 
-        // Check if self-closing
         val isSelfClosing = attrs.trim().endsWith("/")
         var innerHtml: String? = null
 
@@ -100,7 +79,6 @@ object FootnoteExtractor {
             innerHtml = extractBalancedInnerHtml(html, tagName, startTagEnd)
         }
 
-        // If inner is empty or this is an empty <a> anchor tag, look for following block
         if ((innerHtml == null || innerHtml.isBlank()) && (tagName == "a" || isSelfClosing)) {
             innerHtml = adjacentBlockInnerHtml(html, startTagEnd)
         }
@@ -108,10 +86,6 @@ object FootnoteExtractor {
         return innerHtml
     }
 
-    /**
-     * The inside of the first block that opens within 200 characters of [from] and closes,
-     * up to its first closing tag. Each opening is searched for its close once.
-     */
     private fun adjacentBlockInnerHtml(html: String, from: Int): String? {
         val opening = BLOCK_OPEN_PATTERN.matcher(html)
         var searchFrom = from
@@ -163,7 +137,6 @@ object FootnoteExtractor {
             if (supText.isNotBlank()) return "Note $supText"
         }
 
-        // Check for number in fragment (e.g. fn1 -> Note 1, note-12 -> Note 12)
         val numMatcher = NUMBER_PATTERN.matcher(fragment)
         if (numMatcher.find()) {
             return "Note ${numMatcher.group(1)}"
@@ -175,22 +148,17 @@ object FootnoteExtractor {
     private fun cleanFootnoteText(innerHtml: String): String {
         var cleaned = innerHtml
 
-        // Remove backlink anchors
         for (pattern in BACKLINK_PATTERNS) {
             cleaned = pattern.matcher(cleaned).replaceAll("")
         }
 
-        // Replace line breaks and block openings/closings with newlines
         cleaned = cleaned.replace(Regex("""<(?:br|p|div|li|aside|section)[^>]*>""", RegexOption.IGNORE_CASE), "\n")
         cleaned = cleaned.replace(Regex("""</(?:p|div|li|aside|section)>""", RegexOption.IGNORE_CASE), "\n")
 
-        // Strip remaining HTML tags
         cleaned = stripTags(cleaned)
 
-        // Decode HTML entities
         cleaned = decodeHtmlEntities(cleaned)
 
-        // Normalize lines and whitespace
         val lines = cleaned.split("\n")
             .map { it.replace(Regex("""\s+"""), " ").trim() }
             .filter { it.isNotEmpty() }
@@ -218,7 +186,6 @@ object FootnoteExtractor {
             .replace("&ndash;", "–")
             .replace("&hellip;", "…")
 
-        // Numeric decimal entities &#123;
         s = Regex("""&#(\d+);""").replace(s) { match ->
             val code = match.groupValues[1].toIntOrNull()
             if (code != null && code in 1..0xFFFF) {
@@ -228,7 +195,6 @@ object FootnoteExtractor {
             }
         }
 
-        // Numeric hex entities &#x1a;
         s = Regex("""&#x([0-9a-fA-F]+);""").replace(s) { match ->
             val code = match.groupValues[1].toIntOrNull(16)
             if (code != null && code in 1..0xFFFF) {

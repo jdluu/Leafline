@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Records every call so the test can assert what was *not* sent. */
 private class FakeHardcoverApi(
     private val edition: HardcoverEdition? = HardcoverEdition(bookId = 19, pages = 284),
     private val existing: HardcoverRead? = null,
@@ -131,8 +130,8 @@ class HardcoverSyncerTest {
 
         assertEquals(HardcoverPushOutcome.Pushed, outcome)
         assertTrue("insertUserBook" in api.calls)
-        assertEquals(2, api.lastStatusId) // Currently Reading
-        assertEquals(142, api.lastProgressPages) // 0.5 * 284
+        assertEquals(2, api.lastStatusId)
+        assertEquals(142, api.lastProgressPages)
     }
 
     @Test
@@ -150,15 +149,10 @@ class HardcoverSyncerTest {
         assertEquals(HardcoverPushOutcome.Pushed, outcome)
         assertTrue("book was re-added: ${api.calls}", "insertUserBook" !in api.calls)
         assertTrue("status was not synced: ${api.calls}", "updateStatus" in api.calls)
-        assertEquals(2, api.lastStatusId) // Currently Reading
+        assertEquals(2, api.lastStatusId)
         assertEquals(100, api.lastProgressPages)
     }
 
-    /**
-     * Setting status to Read makes Hardcover finish the read itself. Sending progress
-     * afterwards would overwrite its full-page completion with a partial page, so the
-     * finished case must send no progress at all.
-     */
     @Test
     fun `a finished book is marked Read and its progress is left alone`() = runBlocking {
         val api = FakeHardcoverApi(
@@ -172,7 +166,7 @@ class HardcoverSyncerTest {
         val outcome = syncer(api).push("urn:isbn:9780141439471", ReadingStatus.FINISHED, 0.5)
 
         assertEquals(HardcoverPushOutcome.FinishedRemote, outcome)
-        assertEquals(3, api.lastStatusId) // Read
+        assertEquals(3, api.lastStatusId)
         assertTrue(
             "progress must not be written for a finished book: ${api.calls}",
             "updateProgress" !in api.calls

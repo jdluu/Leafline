@@ -73,7 +73,6 @@ class LibrarySortTest {
 
         val sorted = LibrarySort.RECENTLY_READ.sorted(books)
 
-        // 2 has lastRead 900. 4 and 1 tie at 500, but 4 has addedAt 400 > 100. 3 is null.
         assertEquals(listOf("2", "4", "1", "3"), sorted.map { it.stableId })
     }
 

@@ -11,14 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
-/**
- * Slides [content] in from the top or bottom edge, like AnimatedVisibility, but keeps it
- * composed while hidden. Building the reader's bars on the frame they appeared made that
- * frame late; kept composed, showing them only places them.
- *
- * While hidden the content is not placed, so it draws nothing and takes no touches, and its
- * semantics are cleared so accessibility services do not find it.
- */
 @Composable
 internal fun KeptComposedSlide(
     visible: Boolean,
@@ -47,7 +39,6 @@ internal fun KeptComposedSlide(
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
-                    // Read here, not in composition, so the animation only re-places the layer.
                     if (visible || progress.value > 0f) {
                         placeable.placeWithLayer(0, 0) {
                             val p = progress.value

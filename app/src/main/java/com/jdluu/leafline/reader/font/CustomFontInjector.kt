@@ -7,20 +7,10 @@ import org.json.JSONObject
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.util.Url
 
-/**
- * Points the page at the imported fonts that [CustomFontContainer] serves, so the WebView
- * fetches a font file only when the page uses it. The reader declares them to Readium when
- * a book opens; [inject] adds a font imported while the book is open.
- *
- * The rules used to carry every font inline as base64, built into one script: two large
- * fonts, such as a CJK family and an emoji font, ran the app out of memory.
- */
 object CustomFontInjector {
 
-    /** Where [CustomFontContainer] serves the fonts, relative to the book's root. */
     internal const val FONT_PATH = "leafline-fonts/"
 
-    /** Where Readium's navigator serves the open book. */
     private const val PACKAGE_URL = "https://readium_package/"
 
     /** The font's address in the book, absolute so Readium leaves it as it is. */

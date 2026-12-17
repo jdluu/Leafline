@@ -45,7 +45,6 @@ class KoreaderSyncClientTest {
         assertTrue(result)
         val request = server.takeRequest()
         assertEquals("/api/koreader/users/auth", request.path)
-        // KOReader sync protocol: X-Auth-User + X-Auth-Key (md5 of the key phrase)
         val expectedMd5 = java.security.MessageDigest.getInstance("MD5")
             .digest("pass".toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -159,6 +158,34 @@ class KoreaderSyncClientTest {
         }
 
         assertEquals(403, thrown?.statusCode)
+    }
+
+    @Test
+    fun `putProgress for a book the server does not hold says so`() {
+        server.enqueue(
+            MockResponse().setResponseCode(404)
+                .setBody("""{"message":"Book not found for hash hash-1","status":404}""")
+        )
+
+        val thrown = runCatching {
+            runBlocking {
+                client.putProgress(
+                    baseUrl(),
+                    "user",
+                    "pass",
+                    KoreaderPushProgress(
+                        document = "hash-1",
+                        percentage = 10.0,
+                        progress = "p1",
+                        device = "Leafline",
+                        deviceId = "uuid",
+                        timestamp = 1L
+                    )
+                )
+            }
+        }.exceptionOrNull()
+
+        assertTrue(thrown is KoreaderUnknownBookException)
     }
 
     @Test

@@ -98,8 +98,6 @@ internal fun BookSearchSheet(
         modifier = Modifier.sheetBelowStatusBar(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
-        // Saved so text typed but not yet searched survives a rotation or theme change.
-        // The cursor starts after the text, so typing refines the last search.
         var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
             mutableStateOf(state.query.orEmpty().let { TextFieldValue(it, TextRange(it.length)) })
         }
@@ -166,8 +164,6 @@ internal fun BookSearchSheet(
             )
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-            // Search options filter chips
-            // Wraps rather than scrolls: at large text sizes the last chip ran off the edge.
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -217,7 +213,6 @@ internal fun BookSearchSheet(
                 }
             }
 
-            // Debounced auto search
             LaunchedEffect(query, options) {
                 val normalized = BookSearchQuery.normalize(query)
                 when {
@@ -335,8 +330,6 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
                     .heightIn(min = 2.dp)
                     .semantics { contentDescription = stringRes.getString(R.string.book_search_searching) }
             )
-            // Results stream in page by page on a long book, so say how many have
-            // turned up. Not a live region: it changes too often to announce.
             if (state.results.isNotEmpty()) {
                 Text(
                     text = pluralStringResource(R.plurals.book_search_match_count_so_far, state.results.size, state.results.size),
@@ -346,7 +339,6 @@ internal fun SearchStatusText(state: BookSearchState, modifier: Modifier = Modif
                 )
             }
         }
-        // With no results the empty state below says so, and announces it, on its own.
         is BookSearchStatus.Completed -> if (status.resultCount > 0) Text(
             text = pluralStringResource(
                 if (status.reachedLimit) R.plurals.book_search_match_limit else R.plurals.book_search_match_count,

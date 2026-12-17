@@ -1,15 +1,19 @@
 package com.jdluu.leafline.opds
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.jdluu.leafline.DrmProtectedEpubException
 import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.FileHashUtil
 import com.jdluu.leafline.library.BookMetadataMapper
 import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.LibraryImportReconciler
+import com.jdluu.leafline.library.cover.CoverCache
+import com.jdluu.leafline.library.cover.PublicationCoverWriter
 import com.jdluu.leafline.opds.model.DownloadFailure
 import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsBook
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,15 +23,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Manages downloading EPUBs from OPDS catalogs, parsing metadata, and inserting into the library.
- */
 class OpdsDownloadManager(
     private val context: Context,
     private val opdsClient: OpdsClient,
     private val importer: EpubImporter,
     private val importReconciler: LibraryImportReconciler,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val catalogCover: suspend (url: String, authHeader: String?) -> Bitmap? = { url, auth ->
+        OpdsCoverLoader.loadCover(url, context.cacheDir, auth)
+    },
+    private val coverCache: Lazy<CoverCache> = lazy { CoverCache(CoverCache.coversDirectory(context.filesDir)) }
 ) {
 
     private val _downloadStatuses = MutableStateFlow<Map<String, DownloadStatus>>(emptyMap())
@@ -36,6 +41,7 @@ class OpdsDownloadManager(
     fun downloadAndImport(
         book: OpdsBook,
         authHeader: String? = null,
+        coverAuthHeader: String? = null,
         onSuccess: (LibraryBook) -> Unit = {},
         onError: (DownloadStatus.Error) -> Unit = {}
     ) {
@@ -68,12 +74,10 @@ class OpdsDownloadManager(
                     val importResult = withContext(Dispatchers.IO) {
                         try {
                             val hash = FileHashUtil.computeSha256(file)
-                            // The catalog names the book even when the file does not.
                             val libraryBook = importer.importEpub(file, hash)
                                 ?.let { BookMetadataMapper.withFileNameTitle(it, book.title) }
+                                ?.let { withCatalogCover(it, book, coverAuthHeader) }
                             if (libraryBook != null) {
-                                // Same path as a picker import: a re-download keeps the
-                                // book's position, status, rating, and tags.
                                 importReconciler.addOrReconcile(libraryBook)
                             } else {
                                 file.delete()
@@ -107,5 +111,18 @@ class OpdsDownloadManager(
                 }
             )
         }
+    }
+
+    private suspend fun withCatalogCover(imported: LibraryBook, book: OpdsBook, coverAuthHeader: String?): LibraryBook {
+        if (imported.coverPath != null) return imported
+        val url = book.coverUrl?.takeIf { it.isNotBlank() } ?: return imported
+        val path = try {
+            catalogCover(url, coverAuthHeader)?.let { PublicationCoverWriter.storeBitmap(it, imported.stableId, coverCache.value) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        return if (path != null) imported.copy(coverPath = path) else imported
     }
 }

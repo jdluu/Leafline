@@ -110,7 +110,6 @@ internal fun LibrarySelectionTopBar(
                         expanded = showSelectionOverflow,
                         onDismissRequest = { showSelectionOverflow = false }
                     ) {
-                        // Long-press selects, so details live here for the one book picked.
                         if (selectedCount == 1) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.book_list_row_book_details)) },
@@ -184,8 +183,6 @@ internal fun LibraryMainTopBar(
             }
         },
         actions = {
-            // An empty library has nothing to search, sort, or lay out; the empty
-            // state's import button is the only thing worth doing there.
             if (!libraryIsEmpty) {
                 IconButton(onClick = onToggleSearch) {
                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.library_top_search_library))

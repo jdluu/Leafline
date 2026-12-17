@@ -47,15 +47,8 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.RecentSearches
 import com.jdluu.leafline.theme.Spacing
 
-/** The second action a catalog error offers beside Retry, or the only one for a sign-in. */
 internal enum class OpdsErrorAction { EDIT_SIGN_IN, LEAVE_SEARCH, EDIT_ADDRESS, ADD_CATALOG }
 
-/**
- * A refused sign-in is fixed in the saved catalog, so its edit form is the one action. A failed
- * search leaves the catalog working, so the way out is back to browsing it. A missing address
- * at the catalog's root means the saved address is wrong, but a missing shelf deeper in a
- * working catalog is not something editing it would fix.
- */
 internal fun opdsErrorAction(
     statusCode: String?,
     searching: Boolean,
@@ -91,13 +84,8 @@ fun OpdsScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var showAddFeedDialog by rememberSaveable { mutableStateOf(false) }
-    // Non-null when the dialog should open pre-filled, which is how the 401 screen turns
-    // "this catalog needs an account" into something the reader can finish.
-    // Only the title and address are kept, so a stored password never enters saved state.
     var addFeedSeedTitle by rememberSaveable { mutableStateOf("") }
     var addFeedSeedUrl by rememberSaveable { mutableStateOf("") }
-    // Entities are saved by id and found again in the live feed, so a rotation or theme change
-    // keeps the dialog open and a feed that moved on closes it.
     var selectedBookId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedBookForDetails = (uiState as? OpdsUiState.Success)?.feed?.let { feed ->
         (feed.books.asSequence() + feed.groups.asSequence().flatMap { it.books })
@@ -106,22 +94,16 @@ fun OpdsScreen(
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
-    // Non-null while the confirmation for removing a catalog's stored account is open.
     var removeCredentialsForId by rememberSaveable { mutableStateOf<String?>(null) }
-    // The catalog being edited, saved by id: its account never enters saved state.
     var editFeedId by rememberSaveable { mutableStateOf<String?>(null) }
     val editFeed = feedSources.firstOrNull { it.id == editFeedId }
     val removeCredentialsFor = feedSources.firstOrNull { it.id == removeCredentialsForId }
-    // Non-null while the confirmation for deleting a catalog is open: Delete sits beside
-    // Edit, and a catalog can hold a saved account that is gone with it.
     var deleteFeedId by rememberSaveable { mutableStateOf<String?>(null) }
     val deleteFeed = feedSources.firstOrNull { it.id == deleteFeedId }
 
-    // Intercept hardware back button to navigate backwards in catalog hierarchy
     BackHandler(enabled = breadcrumbs.size > 1) {
         viewModel.navigateBack()
     }
-    // An open search closes before Back walks up the catalog or leaves the app.
     BackHandler(enabled = isSearchActive) {
         viewModel.clearSearch()
         setSearchActive(false)
@@ -228,7 +210,6 @@ fun OpdsScreen(
                             selectedSource = selectedSource,
                             atRoot = breadcrumbs.size <= 1,
                             onEditCatalog = { source -> editFeedId = source.id },
-                            // Retrying a failed search searches again rather than reloading the shelf.
                             onRetry = {
                                 if (state.searching) viewModel.search(searchQuery) else viewModel.refresh()
                             },
@@ -276,6 +257,7 @@ fun OpdsScreen(
             book = book,
             downloadStatus = status,
             isInLibrary = isInLibrary,
+            coverAuthHeader = viewModel.authHeaderFor(book.coverUrl),
             onDismiss = { selectedBookId = null },
             onDownloadClick = {
                 viewModel.downloadBook(
@@ -331,8 +313,6 @@ fun OpdsScreen(
         )
     }
 
-    // Removing a stored account is its own action: blank fields preserve credentials now,
-    // so this is the only path and the reader gets told what happens next.
     removeCredentialsFor?.let { source ->
         OpdsRemoveCredentialsDialog(
             source = source,
@@ -386,8 +366,6 @@ private fun OpdsErrorContent(
                 color = MaterialTheme.colorScheme.error
             )
             Text(
-                // The sign-in sentence the client builds already names the recovery,
-                // and the button below it carries it out.
                 text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
@@ -395,8 +373,6 @@ private fun OpdsErrorContent(
             )
             val action = opdsErrorAction(statusCode, searching, atRoot, hasCatalog = selectedSource != null)
             if (action == OpdsErrorAction.EDIT_SIGN_IN) {
-                // The sign-in belongs to the saved catalog, so the one action opens that
-                // catalog's edit form, where the reader adds or corrects the account.
                 Button(onClick = { selectedSource?.let(onEditCatalog) }) {
                     Icon(imageVector = Icons.Default.Edit, contentDescription = null)
                     Spacer(modifier = Modifier.width(Spacing.xs))

@@ -9,7 +9,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The words a reader sees after an import, built from its counts. */
 @RunWith(RobolectricTestRunner::class)
 class ImportTextTest {
 

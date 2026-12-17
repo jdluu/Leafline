@@ -27,11 +27,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Times importing 100 books into a library that already holds [EXISTING] books, and
- * logs where the time goes. The timings are printed, not asserted, because they depend
- * on the phone; the count of books added is asserted.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 @RequiresPhysicalDevice

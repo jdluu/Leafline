@@ -1,11 +1,5 @@
 package com.jdluu.leafline
 
-/**
- * The sentence a reader sees for a common network failure, or null when [error] is
- * not one. These arrive as Java exceptions whose own text ("Unable to resolve host
- * ...: No address associated with hostname") is meant for a log. Catalogs and
- * progress sync both reach servers the reader set up, so they share these words.
- */
 internal fun knownNetworkFailure(error: Throwable): String? {
     var cause: Throwable? = error
     while (cause != null) {

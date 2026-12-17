@@ -7,12 +7,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.sp
 
-/**
- * Leafline typography scale.
- *
- * Uses the default system sans-serif font family across all styles.
- * All sizes are in sp so they respect the system font scale setting.
- */
 val LeaflineTypography = Typography(
     displayLarge = TextStyle(
         fontWeight = FontWeight.Normal,
@@ -99,8 +93,4 @@ val LeaflineTypography = Typography(
         letterSpacing = 0.5.sp
     )
 )
-/**
- * Book titles sit in narrow cards and covers, where a long word at a large font scale would
- * otherwise break mid-word without a hyphen.
- */
 fun TextStyle.withTitleHyphens(): TextStyle = copy(hyphens = Hyphens.Auto)

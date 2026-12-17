@@ -14,7 +14,6 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class XmlEntityGuardTest {
 
-    /** Ten levels of ten-fold entities: 714 bytes that expand to about 3 GB of text. */
     private val billionLaughs: String = buildString {
         append("<?xml version=\"1.0\"?>\n<!DOCTYPE feed [\n")
         append("<!ENTITY a0 \"lollollollollollollollollollol\">\n")
@@ -54,7 +53,6 @@ class XmlEntityGuardTest {
 
     @Test(timeout = 10_000)
     fun aSearchDescriptionWithAnEntityBombOffersNoTemplate() {
-        // The template comes before the bomb, so only the guard keeps it from being read.
         val description = billionLaughs
             .replace(
                 "<feed xmlns=\"http://www.w3.org/2005/Atom\">",

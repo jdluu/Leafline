@@ -17,7 +17,6 @@ class InterruptsReadAloudTest {
             AudioAttributes.USAGE_ASSISTANT to AudioAttributes.CONTENT_TYPE_SPEECH,
             AudioAttributes.USAGE_MEDIA to AudioAttributes.CONTENT_TYPE_MUSIC,
             AudioAttributes.USAGE_MEDIA to AudioAttributes.CONTENT_TYPE_MOVIE,
-            // A player that sets no attributes, such as a plain MediaPlayer preview.
             AudioAttributes.USAGE_UNKNOWN to AudioAttributes.CONTENT_TYPE_UNKNOWN
         ).forEach { (usage, content) ->
             assertTrue("usage $usage content $content", interruptsReadAloud(usage, content))
@@ -27,7 +26,6 @@ class InterruptsReadAloudTest {
     @Test
     fun readAloudItselfNotificationsAndAccessibilityDoNot() {
         listOf(
-            // The speech engine reading the book.
             AudioAttributes.USAGE_MEDIA to AudioAttributes.CONTENT_TYPE_SPEECH,
             AudioAttributes.USAGE_NOTIFICATION to AudioAttributes.CONTENT_TYPE_SONIFICATION,
             AudioAttributes.USAGE_NOTIFICATION_EVENT to AudioAttributes.CONTENT_TYPE_SONIFICATION,

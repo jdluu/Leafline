@@ -32,14 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Owns the reader-side KOReader progress sync flow: creating the syncer,
- * pulling remote progress on book open, presenting conflict sheets, and
- * pushing progress when the reader closes.
- *
- * The activity supplies lambdas for navigator access and UI effects so this
- * class stays free of Activity references where possible.
- */
 class ReaderSyncManager(
     private val context: Context,
     private val scope: LifecycleCoroutineScope,
@@ -74,8 +66,6 @@ class ReaderSyncManager(
     }
 
     suspend fun pullRemoteProgress() {
-        // Opening a book from a notification or a restored task can precede the
-        // application's own restore, so make sure the saved settings are loaded.
         withContext(Dispatchers.IO) { context.appContainer.restoreSyncConfig() }
         val book = currentBookProvider() ?: return
         when (val outcome = progressSyncer.pull(BookRef(book))) {
@@ -90,7 +80,6 @@ class ReaderSyncManager(
         val localProgress = currentLocatorProvider()?.let { locator ->
             ReadingProgressMath.percentageFromLocator(locator.toJSON().toString())
         }
-        // The exact position belongs to the other device's layout, so jump by percentage.
         val progression = RemoteProgressTarget.progressionFromPercentage(outcome.remotePercentage)
         onConflictState(
             SyncConflictState(
@@ -129,22 +118,16 @@ class ReaderSyncManager(
             if (outcome is PushOutcome.Pushed) {
                 watermarks.markPushed(SyncDestination.KOREADER, book.stableId, System.currentTimeMillis())
             }
-            if (outcome is PushOutcome.Failure) {
-                // The book is closing, and a toast stops at two lines, so it says only what
-                // happened; the reader's own sync message carries the reason.
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.sync_progress_not_synced),
-                    Toast.LENGTH_SHORT
-                ).show()
+            val closingNote = when (outcome) {
+                is PushOutcome.Failure -> R.string.sync_progress_not_synced
+                PushOutcome.NotOnServer -> R.string.sync_progress_book_not_on_server
+                else -> null
+            }
+            if (closingNote != null) {
+                Toast.makeText(context, context.getString(closingNote), Toast.LENGTH_SHORT).show()
             }
 
-            // Hardcover is a separate destination with its own opt-in; a failure
-            // there must not change what the KOReader path just reported. With it off,
-            // closing a book does no Hardcover work at all: the in-memory switch is read
-            // before any of its storage is built or read.
             if (HardcoverConfigStore.config?.enabled != true) return@launch
-            // Teardown push: the reader is closing, so this must not be cancelled with it.
             withContext(NonCancellable + Dispatchers.IO) { runCatching {
                 val tracking = context.appContainer.hardcoverTracking
                 val decision = tracking.decide(
@@ -166,12 +149,10 @@ class ReaderSyncManager(
         }
     }
 
-    /** The next unread book in [book]'s series, if the library has one. */
     suspend fun nextInSeries(book: LibraryBook): LibraryBook? = runCatchingUnlessCancelled {
         book.nextInSeries(libraryRepository.getAllBooks().first())
     }.getOrNull()
 
-    /** Marks [book] finished and, when given, opens [next] in place of this reader. */
     fun markFinished(book: LibraryBook, next: LibraryBook? = null) {
         scope.launch {
             withContext(NonCancellable) {

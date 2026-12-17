@@ -52,7 +52,6 @@ class PublicationChaptersTest {
 
     @Test(timeout = 10_000)
     fun `a package file that declares entities is not expanded until memory runs out`() {
-        // Nine levels of ten-fold entities: about 3 GB of text once expanded.
         val entities = buildString {
             append("<!ENTITY a0 \"lollollollollollollollollollol\">")
             for (i in 1..9) append("<!ENTITY a$i \"" + "&a${i - 1};".repeat(10) + "\">")

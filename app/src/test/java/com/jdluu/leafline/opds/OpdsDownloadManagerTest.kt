@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
-/** A catalog download from the HTTP response to the library record and the file on disk. */
 @RunWith(RobolectricTestRunner::class)
 class OpdsDownloadManagerTest {
 
@@ -156,7 +155,8 @@ class OpdsDownloadManagerTest {
                 filePath = file.absolutePath,
                 fileHash = hash
             )
-        }
+        },
+        catalogCover: suspend (String, String?) -> android.graphics.Bitmap? = { _, _ -> null }
     ) = OpdsDownloadManager(
         context = context,
         opdsClient = OpdsClient(),
@@ -164,18 +164,77 @@ class OpdsDownloadManagerTest {
             override suspend fun importEpub(file: File, fileHash: String) = importer.import(file, fileHash)
         },
         importReconciler = LibraryImportReconciler(repository) { File(it).delete() },
-        scope = CoroutineScope(job + Dispatchers.IO)
+        scope = CoroutineScope(job + Dispatchers.IO),
+        catalogCover = catalogCover,
+        coverCache = lazy { com.jdluu.leafline.library.cover.CoverCache(coversDir) }
     )
 
-    private suspend fun download(manager: OpdsDownloadManager): DownloadStatus? {
+    private val coversDir by lazy { File(context.cacheDir, "test-covers").apply { deleteRecursively(); mkdirs() } }
+
+    private suspend fun download(
+        manager: OpdsDownloadManager,
+        coverUrl: String? = null,
+        coverAuthHeader: String? = null
+    ): DownloadStatus? {
         val book = OpdsBook(
             id = "persuasion",
             title = "Persuasion",
-            downloadUrl = server.url("/persuasion.epub").toString()
+            downloadUrl = server.url("/persuasion.epub").toString(),
+            coverUrl = coverUrl
         )
-        manager.downloadAndImport(book)
+        manager.downloadAndImport(book, coverAuthHeader = coverAuthHeader)
         job.children.forEach { it.join() }
         return manager.downloadStatuses.value[book.id]
+    }
+
+    @Test
+    fun `a book whose file has no cover takes the catalog's`() = runBlocking {
+        server.enqueue(MockResponse().setBody("epub bytes"))
+        val asked = mutableListOf<Pair<String, String?>>()
+        val manager = manager(catalogCover = { url, auth ->
+            asked += url to auth
+            android.graphics.Bitmap.createBitmap(40, 60, android.graphics.Bitmap.Config.ARGB_8888)
+        })
+
+        download(manager, coverUrl = "https://books.example/cover?2026-12-13T04:50:12Z", coverAuthHeader = "Basic abc")
+
+        val book = repository.getAllBooks().first().single()
+        assertEquals(listOf("https://books.example/cover?2026-12-13T04:50:12Z" to "Basic abc"), asked)
+        assertTrue("The cover must be stored", File(checkNotNull(book.coverPath)).length() > 0)
+    }
+
+    @Test
+    fun `a file's own cover wins over the catalog's`() = runBlocking {
+        server.enqueue(MockResponse().setBody("epub bytes"))
+        var asked = false
+        val manager = manager(
+            importer = Importer { file, hash ->
+                LibraryBook(
+                    stableId = BookIdentity.from("urn:persuasion", hash),
+                    title = "Persuasion",
+                    filePath = file.absolutePath,
+                    fileHash = hash,
+                    coverPath = "/covers/own.cover"
+                )
+            },
+            catalogCover = { _, _ -> asked = true; null }
+        )
+
+        download(manager, coverUrl = "https://books.example/cover.jpg")
+
+        assertEquals("/covers/own.cover", repository.getAllBooks().first().single().coverPath)
+        assertEquals(false, asked)
+    }
+
+    @Test
+    fun `a catalog cover that fails to load leaves the book without one`() = runBlocking {
+        server.enqueue(MockResponse().setBody("epub bytes"))
+        val manager = manager(catalogCover = { _, _ -> throw java.io.IOException("offline") })
+
+        val status = download(manager, coverUrl = "https://books.example/cover.jpg")
+
+        assertTrue("Expected success, was $status", status is DownloadStatus.Success)
+        assertEquals(null, repository.getAllBooks().first().single().coverPath)
     }
 
     private fun downloadedFiles(): List<File> =

@@ -4,13 +4,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Configuration for the KOReader-compatible progress sync endpoint.
- *
- * Credentials live only in
- * this model and the associated in-memory store. They are never written to
- * git, logs, or durable storage.
- */
 data class KoreaderSyncConfig(
     val serverUrl: String,
     val username: String,
@@ -18,7 +11,6 @@ data class KoreaderSyncConfig(
     val enabled: Boolean
 )
 
-/** Session-scoped holder for [KoreaderSyncConfig]. */
 object KoreaderSyncConfigStore {
     private val _state = MutableStateFlow<KoreaderSyncConfig?>(null)
     val state: StateFlow<KoreaderSyncConfig?> = _state.asStateFlow()
@@ -30,7 +22,6 @@ object KoreaderSyncConfigStore {
         }
 }
 
-/** Progress returned by GET /syncs/progress/{bookHash}. [percentage] is 0 to 100 here, 0 to 1 on the wire. */
 data class KoreaderRemoteProgress(
     val document: String?,
     val percentage: Double?,

@@ -2,10 +2,6 @@ package com.jdluu.leafline.reader.footnotes
 
 import java.util.regex.Pattern
 
-/**
- * Determines whether an internal link or target fragment refers to a footnote
- * or endnote rather than normal chapter / body progression.
- */
 object FootnoteDetector {
 
     private val FOOTNOTE_FRAGMENT_PATTERNS = listOf(
@@ -19,9 +15,6 @@ object FootnoteDetector {
         Pattern.compile("""^ref[-_0-9].*""", Pattern.CASE_INSENSITIVE)
     )
 
-    /**
-     * Checks if [fragment] resembles a footnote / endnote ID.
-     */
     fun isLikelyFootnoteTarget(fragment: String?): Boolean {
         if (fragment.isNullOrBlank()) return false
         val clean = fragment.removePrefix("#").trim()
@@ -29,9 +22,6 @@ object FootnoteDetector {
         return FOOTNOTE_FRAGMENT_PATTERNS.any { it.matcher(clean).matches() }
     }
 
-    /**
-     * Checks if [fragment] is a backlink returning to the body text.
-     */
     fun isBacklinkTarget(fragment: String?): Boolean {
         if (fragment.isNullOrBlank()) return false
         val clean = fragment.removePrefix("#").trim().lowercase()
@@ -41,13 +31,6 @@ object FootnoteDetector {
             clean.endsWith("-back")
     }
 
-    /**
-     * Checks if a link reference is likely pointing to a footnote or endnote.
-     *
-     * @param urlPath The resource path (e.g. "chapter1.xhtml" or "notes.xhtml").
-     * @param fragment The anchor within the resource (e.g. "fn1" or null).
-     * @param rels Relation attributes on the link.
-     */
     fun isLikelyFootnoteLink(
         urlPath: String?,
         fragment: String?,
@@ -59,7 +42,6 @@ object FootnoteDetector {
         if (isBacklinkTarget(fragment)) return false
         if (isLikelyFootnoteTarget(fragment)) return true
 
-        // If target resource file itself is named notes/footnotes/endnotes and has an anchor:
         val lowerPath = urlPath?.lowercase().orEmpty()
         if (lowerPath.contains("footnote") || lowerPath.contains("endnote") || lowerPath.contains("notes.")) {
             return true

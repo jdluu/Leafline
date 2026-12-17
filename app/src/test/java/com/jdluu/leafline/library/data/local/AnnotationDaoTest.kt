@@ -180,7 +180,6 @@ class AnnotationDaoTest {
     fun autoincrement_keeps_increasing_after_explicit_id_insert() = runTest {
         val created = annotationDao.insert(entity())
         annotationDao.deleteById(created)
-        // Restore the deleted id explicitly, then insert fresh rows normally.
         annotationDao.insert(AnnotationEntity(id = created, bookId = "book-1",
             locatorJson = """{"href": "/OEBPS/chapter01.xhtml"}""",
             colorHex = "#55E65100", note = null, createdAt = 1000L))

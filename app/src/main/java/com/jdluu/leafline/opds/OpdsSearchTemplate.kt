@@ -7,23 +7,15 @@ import java.net.URLEncoder
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.xmlpull.v1.XmlPullParser
 
-/**
- * Search addresses as catalogs publish them: OpenSearch templates (`?q={searchTerms}`) in
- * OPDS 1, URI templates (`{?query,title}`) in OPDS 2, or an OpenSearch description file
- * that names the template.
- */
 internal object OpdsSearchTemplate {
 
-    /** Names catalogs use for the words being searched, best first. */
     private val TERM_NAMES = listOf("searchTerms", "query", "q", "search", "term", "terms", "keyword", "title")
     private val QUERY_EXPRESSION = Regex("""\{([?&])([^}]*)\}""")
     private val SIMPLE_EXPRESSION = Regex("""\{([^}]*)\}""")
 
     fun isTemplate(url: String): Boolean = '{' in url
 
-    /** Fills [template] with [query]. Parameters Leafline has no value for are left out. */
     fun expand(template: String, query: String): String {
-        // A plus sign means a space only after the question mark, so always use %20.
         val encoded = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
         var placed = false
         val withQuery = QUERY_EXPRESSION.replace(template) { match ->
@@ -57,10 +49,6 @@ internal object OpdsSearchTemplate {
         return resolved.toString() + template.substring(start)
     }
 
-    /**
-     * The template in an OpenSearch description, preferring catalog results over a web page.
-     * Null when [xml] is not a description.
-     */
     fun fromDescription(xml: ByteArray, descriptionUrl: String): String? {
         val templates = elements(xml, "Url").mapNotNull { attributes ->
             attributes["template"]?.let { attributes["type"].orEmpty() to it }
@@ -78,7 +66,6 @@ internal object OpdsSearchTemplate {
             .firstNotNullOfOrNull { it["href"] }
             ?.let { resolve(it, feedUrl) }
 
-    /** Attributes of every [name] element, up to the first place [xml] stops being well formed. */
     private fun elements(xml: ByteArray, name: String): List<Map<String, String>> {
         val found = mutableListOf<Map<String, String>>()
         if (XmlEntityGuard.declaresEntities(xml)) return found

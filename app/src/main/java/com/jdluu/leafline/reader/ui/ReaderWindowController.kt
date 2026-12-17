@@ -16,17 +16,8 @@ import com.jdluu.leafline.theme.readAnimatorDurationScale
 import com.jdluu.leafline.theme.resolveReduceMotion
 import kotlin.math.roundToInt
 
-/**
- * The reader's window: brightness, keeping the screen on, full screen and the system bars,
- * orientation, and the page colour around the page.
- */
 class ReaderWindowController(private val activity: Activity) {
 
-    /**
-     * Applies a brightness override to this activity's activity.window.
-     * A null value restores the system default; the system-wide brightness
-     * setting is never modified.
-     */
     fun applyBrightnessToWindow(brightness: Float?) {
         val attributes = activity.window.attributes
         attributes.screenBrightness =
@@ -84,7 +75,6 @@ class ReaderWindowController(private val activity: Activity) {
     private var themeBgAnimator: android.animation.ValueAnimator? = null
     private var currentThemeBgColor: Int? = null
 
-    /** The page theme for a chosen [theme], resolving Auto (null) against the app's mode. */
     fun pageThemeFor(theme: ReaderTheme?): ReaderTheme {
         val systemDark = (activity.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -93,11 +83,8 @@ class ReaderWindowController(private val activity: Activity) {
     }
 
     fun applyThemeBackground(theme: ReaderTheme?, animate: Boolean = true) {
-        // The page's own field, so the area around the page matches the page.
         val pageTheme = pageThemeFor(theme)
         val targetColor = pageTheme.backgroundColor()
-        // System bar icons sit on the page, so they take the page's contrast: dark
-        // icons on a dark page were invisible.
         androidx.core.view.WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
             isAppearanceLightStatusBars = pageTheme != ReaderTheme.DARK
             isAppearanceLightNavigationBars = pageTheme != ReaderTheme.DARK
@@ -144,10 +131,6 @@ class ReaderWindowController(private val activity: Activity) {
         }
     }
 
-    /**
-     * Reserves space for the minimal reading footer so page text never renders underneath it.
-     * The height is [READER_FOOTER_INSET_DP]: the footer's 48dp touch target plus its margin.
-     */
     fun applyReadingFooterInset(showFooter: Boolean) {
         val container = activity.findViewById<View>(R.id.navigator_container) ?: return
         val bottom = if (showFooter) {
@@ -173,7 +156,6 @@ class ReaderWindowController(private val activity: Activity) {
         }
     }
 
-    /** Stops a page colour change still in progress. */
     fun release() {
         themeBgAnimator?.cancel()
         themeBgAnimator = null

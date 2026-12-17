@@ -7,22 +7,6 @@ import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.ColumnCount
 import org.readium.r2.shared.ExperimentalReadiumApi
 
-/**
- * SharedPreferences-backed persistence for [ReaderSettings].
- *
- * Font family choices are stored as strings using the stable name of Readium's
- * [org.readium.r2.navigator.preferences.FontFamily] instances; unrecognized
- * values fall back to null (original publisher font) via
- * [fontFamilyFromStoredName].
- * Line height and page margins are stored as double bits; page margins are
- * clamped and snapped to [PAGE_MARGINS_STEP] on load and save.
- * Storing publisher styles as true drops the custom font, line height, and
- * margins on load via [withStyleMode] so an active publisher-mode choice
- * cannot reintroduce stale overrides after a restart.
- * Per-zone tap actions are stored under separate keys for left, center, right.
- * The superseded single-key tap zone preset ([KEY_TAP_ZONES]) migrates on
- * load until the first save replaces it with per-zone keys.
- */
 @OptIn(ExperimentalReadiumApi::class)
 class ReaderPreferencesStore(
     private val preferences: SharedPreferences,
@@ -36,8 +20,6 @@ class ReaderPreferencesStore(
             epub = loadEpubPreferences(),
             theme = restoreTheme(),
             tapZoneConfig = loadTapZoneConfig(),
-            // Versions up to 0.9 had a separate "Reduce motion" switch that only stopped page
-            // turns animating; a reader who turned it on keeps instant turns.
             pageTurnAnimation = if (preferences.getBoolean(KEY_REDUCE_MOTION, false)) {
                 PageTurnAnimation.NONE
             } else {
@@ -111,8 +93,6 @@ class ReaderPreferencesStore(
                 }
             }
         )
-        // A stored publisher-mode selection drops stale custom typography so a
-        // restart cannot reintroduce overrides the user switched away from.
         return if (restored.publisherStyles == true) {
             restored.withStyleMode(StyleMode.PUBLISHER)
         } else {
@@ -131,12 +111,6 @@ class ReaderPreferencesStore(
         return preferences.getBoolean(key, false)
     }
 
-    /**
-     * Restores the per-zone tap actions. Unknown stored names fall back to
-     * default. Until per-zone keys exist, the superseded
-     * [KEY_TAP_ZONES] preset migrates: a stored REVERSED preset becomes the
-     * swapped side zones, anything else keeps the conventional defaults.
-     */
     private fun loadTapZoneConfig(): TapZoneConfig {
         val hasPerZoneKeys = preferences.contains(KEY_TAP_ZONE_LEFT) ||
             preferences.contains(KEY_TAP_ZONE_CENTER) ||
@@ -156,16 +130,11 @@ class ReaderPreferencesStore(
         )
     }
 
-    /** Returns null when unset and clamps stale out-of-range values. */
     private fun restoreBrightness(): Float? {
         if (!preferences.contains(KEY_BRIGHTNESS)) return null
         return clampBrightness(preferences.getFloat(KEY_BRIGHTNESS, BRIGHTNESS_MAX))
     }
 
-    /**
-     * Restores the selected reading theme. Unknown stored names fall back to
-     * unset so a stale or corrupt value cannot force an invalid theme.
-     */
     private fun restoreTheme(): ReaderTheme? {
         return preferences.getString(KEY_THEME, null)?.let(::themeFromName)
     }
@@ -234,7 +203,6 @@ class ReaderPreferencesStore(
         private const val KEY_TAP_ZONE_CENTER = "reader_tap_zone_center"
         private const val KEY_TAP_ZONE_RIGHT = "reader_tap_zone_right"
 
-        /** Superseded single-key tap zone preset, migrated on load. */
         private const val KEY_TAP_ZONES = "reader_tap_zones"
         private const val LEGACY_TAP_ZONES_REVERSED = "REVERSED"
         private const val KEY_PAGE_TURN_ANIMATION = "reader_page_turn_animation"

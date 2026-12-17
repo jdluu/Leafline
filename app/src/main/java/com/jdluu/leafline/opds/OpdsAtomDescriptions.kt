@@ -20,6 +20,7 @@ internal class OpdsAtomDescriptions private constructor(
     private val byKey: Map<String, String>,
     private val coversByKey: Map<String, String> = emptyMap(),
     private val seriesByKey: Map<String, Pair<String, Double?>> = emptyMap(),
+    private val categoriesByKey: Map<String, List<String>> = emptyMap(),
     /**
      * The feed's `opensearch:totalResults`. Readium looks for `TotalResults`, which no
      * catalog writes, so it never has the count.
@@ -38,11 +39,13 @@ internal class OpdsAtomDescriptions private constructor(
     fun findSeries(identifier: String?, downloadUrl: String?, feedUrl: String): Pair<String, Double?>? =
         identifier?.let { seriesByKey[idKey(it)] } ?: downloadUrl?.let { seriesByKey[hrefKey(it, feedUrl)] }
 
-    /** The entry's cover address, resolved against the feed, full image before thumbnail. */
+    /** The entry's categories, label or else term. Readium drops a category with no label. */
+    fun findCategories(identifier: String?, downloadUrl: String?, feedUrl: String): List<String> =
+        identifier?.let { categoriesByKey[idKey(it)] } ?: downloadUrl?.let { categoriesByKey[hrefKey(it, feedUrl)] } ?: emptyList()
+
     fun findCover(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
         identifier?.let { coversByKey[idKey(it)] } ?: downloadUrl?.let { coversByKey[hrefKey(it, feedUrl)] }
 
-    /** The description of the shelf that opens [href], such as its author on Gutenberg. */
     fun findShelf(href: String, feedUrl: String): String? = byKey[shelfKey(href, feedUrl)]
 
     companion object {
@@ -66,11 +69,11 @@ internal class OpdsAtomDescriptions private constructor(
 
         private fun shelfKey(href: String, feedUrl: String) = "shelf:${resolve(href, feedUrl)}"
 
-        /** Reads [xml] up to the first place it stops being well formed. */
         fun fromAtomFeed(xml: ByteArray, feedUrl: String): OpdsAtomDescriptions {
             val byKey = mutableMapOf<String, String>()
             val coversByKey = mutableMapOf<String, String>()
             val seriesByKey = mutableMapOf<String, Pair<String, Double?>>()
+            val categoriesByKey = mutableMapOf<String, List<String>>()
             var totalResults: Int? = null
             runCatching {
                 val parser = Xml.newPullParser()
@@ -79,13 +82,13 @@ internal class OpdsAtomDescriptions private constructor(
                 while (parser.next() != XmlPullParser.END_DOCUMENT) {
                     if (parser.eventType != XmlPullParser.START_TAG) continue
                     if (isAtom(parser, "entry")) {
-                        readEntry(parser, feedUrl, byKey, coversByKey, seriesByKey)
+                        readEntry(parser, feedUrl, byKey, coversByKey, seriesByKey, categoriesByKey)
                     } else if (parser.depth == 2 && parser.name == "totalResults" && parser.namespace == OPENSEARCH) {
                         totalResults = parser.nextText().trim().toIntOrNull()
                     }
                 }
             }
-            return OpdsAtomDescriptions(byKey, coversByKey, seriesByKey, totalResults)
+            return OpdsAtomDescriptions(byKey, coversByKey, seriesByKey, categoriesByKey, totalResults)
         }
 
         private fun isAtom(parser: XmlPullParser, name: String) =
@@ -96,7 +99,8 @@ internal class OpdsAtomDescriptions private constructor(
             feedUrl: String,
             byKey: MutableMap<String, String>,
             coversByKey: MutableMap<String, String>,
-            seriesByKey: MutableMap<String, Pair<String, Double?>>
+            seriesByKey: MutableMap<String, Pair<String, Double?>>,
+            categoriesByKey: MutableMap<String, List<String>>
         ) {
             val entryDepth = parser.depth
             var id: String? = null
@@ -108,6 +112,7 @@ internal class OpdsAtomDescriptions private constructor(
             var thumbnail: String? = null
             val collections = mutableListOf<Pair<String?, String>>()
             val positions = mutableMapOf<String, Double>()
+            val categories = mutableListOf<String>()
             while (parser.next() != XmlPullParser.END_DOCUMENT) {
                 if (parser.eventType == XmlPullParser.END_TAG && parser.depth == entryDepth) break
                 if (parser.eventType != XmlPullParser.START_TAG || parser.depth != entryDepth + 1) continue
@@ -124,11 +129,15 @@ internal class OpdsAtomDescriptions private constructor(
                             if (rel == REL_THUMBNAIL && thumbnail == null) thumbnail = href
                         }
                     }
+                    isAtom(parser, "category") -> {
+                        val name = parser.getAttributeValue(null, "label")?.trim()?.ifEmpty { null }
+                            ?: parser.getAttributeValue(null, "term")?.trim()?.ifEmpty { null }
+                        if (name != null) categories += name
+                    }
                     parser.name == "meta" -> {
                         val property = parser.getAttributeValue(null, "property")
                         val metaId = parser.getAttributeValue(null, "id")
                         val refines = parser.getAttributeValue(null, "refines")?.removePrefix("#")
-                        // Not nextText: markup inside would throw and end the whole read.
                         val text = readText(parser)
                         when {
                             text.isEmpty() -> Unit
@@ -140,6 +149,10 @@ internal class OpdsAtomDescriptions private constructor(
                     isAtom(parser, "summary") -> summary = readText(parser)
                     isAtom(parser, "content") -> content = readText(parser)
                 }
+            }
+            categories.distinctBy { it.lowercase() }.takeIf { it.isNotEmpty() }?.let { names ->
+                id?.takeIf { it.isNotBlank() }?.let { categoriesByKey[idKey(it)] = names }
+                hrefs.forEach { categoriesByKey[hrefKey(it, feedUrl)] = names }
             }
             collections.firstOrNull()?.let { (metaId, name) ->
                 val series = name to metaId?.let { positions[it] }
@@ -156,7 +169,6 @@ internal class OpdsAtomDescriptions private constructor(
             shelfHrefs.forEach { byKey[shelfKey(it, feedUrl)] = description }
         }
 
-        /** The text inside the current element, one paragraph per block element. */
         private fun readText(parser: XmlPullParser): String {
             val depth = parser.depth
             val text = StringBuilder()

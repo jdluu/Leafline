@@ -1,14 +1,5 @@
 package com.jdluu.leafline.hardcover
 
-/**
- * Extracts an ISBN-13 from an EPUB publication identifier so a local book can be
- * matched to a Hardcover edition.
- *
- * Only identifiers that are *entirely* an ISBN are accepted. A URL such as
- * "http://www.gutenberg.org/1952" contains digits, and matching on digits alone
- * would attribute the wrong book to a real ISBN, so the shape and the checksum are
- * both validated before anything leaves the device.
- */
 object HardcoverIsbn {
 
     private val ISBN13 = Regex("^[0-9]{13}$")
@@ -27,11 +18,6 @@ object HardcoverIsbn {
         }
     }
 
-    /**
-     * Removes a leading scheme or label ("urn:isbn:", "ISBN:", "ISBN ") without
-     * caring about case or whether the colon is present, because real EPUB
-     * metadata uses all of those forms.
-     */
     private fun stripScheme(raw: String): String {
         val lower = raw.lowercase()
         val cut = when {
@@ -67,7 +53,6 @@ object HardcoverIsbn {
         return sum % 10 == 0
     }
 
-    /** Check digit for the first twelve digits of an ISBN-13. */
     private fun checkDigit13(twelveDigits: String): String {
         var sum = 0
         for (index in 0 until 12) {

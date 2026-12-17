@@ -54,7 +54,6 @@ class BookIdentityTest {
 
     @Test
     fun `an identifier containing the hash marker is read whole`() {
-        // A pathological identifier must not be truncated at an inner ":hash:".
         assertEquals(
             "weird:hash:value",
             BookIdentity.publicationOf(BookIdentity.from(identifier = "weird:hash:value", fileHash = "deadbeef"))

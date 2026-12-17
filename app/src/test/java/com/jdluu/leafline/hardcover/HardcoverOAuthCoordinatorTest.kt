@@ -50,10 +50,6 @@ private class StubApi(private val userId: Int = 4242, private val fail: Boolean 
     override suspend fun updateProgress(token: String, userBookReadId: Int, pages: Int) = Unit
 }
 
-/**
- * The coordinator is the security-sensitive half: it decides whether a redirect
- * belongs to a sign-in this app started, and it never enables sending on its own.
- */
 class HardcoverOAuthCoordinatorTest {
 
     private fun coordinator(

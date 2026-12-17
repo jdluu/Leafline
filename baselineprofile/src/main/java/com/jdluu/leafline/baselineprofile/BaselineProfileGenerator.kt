@@ -13,14 +13,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Records the code Leafline runs when it starts and when someone reads, so release builds
- * compile it ahead of time. Run on a connected phone with
- * `./gradlew :app:generateBaselineProfile`; the result is written into `app/src/main`.
- *
- * The book comes from this module's assets and goes in through the system file picker,
- * the same way a reader adds one.
- */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
 
@@ -41,7 +33,6 @@ class BaselineProfileGenerator {
         waitForLibrary(device)
         if (!device.hasObject(By.textContains(BOOK_TITLE))) importProfileBook(device)
 
-        // Open the book, turn pages both ways, look at the contents and the settings, and go back.
         device.wait(Until.findObject(By.textContains(BOOK_TITLE)), TIMEOUT)?.click()
         device.wait(Until.hasObject(By.clazz("android.webkit.WebView")), TIMEOUT)
         device.waitForIdle()
@@ -52,7 +43,6 @@ class BaselineProfileGenerator {
         device.waitForIdle()
         device.pressBack()
         device.waitForIdle()
-        // The settings sheet, opened from the controls, which closing the contents may leave up.
         if (!device.hasObject(By.desc(READER_SETTINGS))) device.click(device.displayWidth / 2, device.displayHeight / 2)
         device.wait(Until.findObject(By.desc(READER_SETTINGS)), TIMEOUT)?.click()
         device.waitForIdle()
@@ -61,7 +51,6 @@ class BaselineProfileGenerator {
         device.pressBack()
         waitForLibrary(device)
 
-        // The other tabs and back.
         for (tab in listOf("Explore", "Settings", "Library")) {
             device.wait(Until.findObject(By.text(tab)), TIMEOUT)?.click()
             device.waitForIdle()
@@ -70,7 +59,6 @@ class BaselineProfileGenerator {
         device.waitForIdle()
     }
 
-    /** The library is up: its import button shows as an icon, or as a labelled button when empty. */
     private fun waitForLibrary(device: UiDevice) {
         device.wait(Until.hasObject(By.desc(IMPORT)), TIMEOUT) || device.wait(Until.hasObject(By.text(IMPORT)), TIMEOUT)
     }
@@ -83,7 +71,6 @@ class BaselineProfileGenerator {
         device.waitForIdle()
     }
 
-    /** Puts the sample book in Downloads and adds it through the picker. */
     private fun importProfileBook(device: UiDevice) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val (output, input) = instrumentation.uiAutomation.executeShellCommandRw("tee $DOWNLOAD_PATH")
@@ -91,19 +78,16 @@ class BaselineProfileGenerator {
             instrumentation.context.assets.open(ASSET).use { it.copyTo(sink) }
         }
         ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
-        // The picker lists what the media store knows about, so index the new file first.
         shell("content call --uri content://media --method scan_volume --arg external_primary")
 
         (device.findObject(By.desc(IMPORT)) ?: device.findObject(By.text(IMPORT))).click()
         device.wait(Until.hasObject(By.pkg(PICKER)), TIMEOUT)
-        // The newest file usually heads the picker's recent list; search for it otherwise.
         val file = device.wait(Until.findObject(By.textStartsWith(FILE_NAME)), SHORT_TIMEOUT)
             ?: searchPicker(device)
         checkNotNull(file) { "The picker did not show $FILE_NAME" }.click()
         device.wait(Until.hasObject(By.textContains(BOOK_TITLE)), TIMEOUT)
     }
 
-    /** Opens the picker's search, which is a bar on some Android versions and an icon on others. */
     private fun searchPicker(device: UiDevice): UiObject2? {
         (device.findObject(By.text("Search this device"))
             ?: device.findObject(By.res(PICKER, "option_menu_search"))

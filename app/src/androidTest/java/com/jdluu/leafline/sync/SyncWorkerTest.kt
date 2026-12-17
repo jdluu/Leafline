@@ -18,7 +18,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** The background job, run by the real WorkManager against a server on this device. */
 @RunWith(AndroidJUnit4::class)
 class SyncWorkerTest {
 
@@ -30,7 +29,6 @@ class SyncWorkerTest {
 
     @Before
     fun setUp() {
-        // Restored first, so the job does not replace the config below with the saved one.
         context.appContainer.restoreSyncConfig()
         savedConfig = KoreaderSyncConfigStore.config
         epub = ReaderTestHelper.copyAssetToPrivateStorage("test-book.epub", "test-sync-worker.epub")

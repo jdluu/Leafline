@@ -171,12 +171,6 @@ abstract class LeaflineDatabase : RoomDatabase() {
             }
         }
 
-        /**
-         * Tags and collections did the same job, so every tag becomes a collection.
-         * A tag joins the collection that already has its name, ignoring case and a
-         * leading `#`; otherwise a collection is made for it. The emptied `tags` column
-         * goes in version 14.
-         */
         fun tagsToCollectionsMigration(now: () -> Long = System::currentTimeMillis) = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 val collectionIds = mutableMapOf<String, Long>()
@@ -191,7 +185,6 @@ abstract class LeaflineDatabase : RoomDatabase() {
                     while (cursor.moveToNext()) {
                         val stableId = cursor.getString(0)
                         val tags = try {
-                            // A stored "null" decodes to null despite the declared type.
                             (converters.toAuthors(cursor.getString(1) ?: "") as List<String>?).orEmpty()
                         } catch (_: JsonParseException) {
                             emptyList()
@@ -226,7 +219,6 @@ abstract class LeaflineDatabase : RoomDatabase() {
          * cannot drop a column, so the table is rebuilt with the same columns, key,
          * and indexes, minus `tags`.
          */
-        /** Adds a place for a book's own text settings, apart from the shared ones. */
         val MIGRATION_14_15 = object : Migration(14, 15) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

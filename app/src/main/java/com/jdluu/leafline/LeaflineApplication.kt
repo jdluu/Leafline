@@ -17,15 +17,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/**
- * Application entry point.
- *
- * Startup-time policy (#26): Application.onCreate runs on the main thread
- * before the first frame, so everything here must be cheap. WorkManager's
- * initialization and the periodic-sync enqueue are deferred to a background
- * coroutine; they are not needed until after first frame, and the sync is
- * hourly anyway.
- */
 class LeaflineApplication : Application() {
 
     lateinit var appContainer: AppContainer
@@ -38,8 +29,6 @@ class LeaflineApplication : Application() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 app.appContainer.restoreSyncConfig()
-                // Only ever schedules: if the settings could not be read this time,
-                // a job that is already there must survive.
                 if (isBackgroundSyncNeeded(KoreaderSyncConfigStore.config, HardcoverConfigStore.config)) {
                     SyncWorker.schedule(app)
                 }
@@ -47,13 +36,10 @@ class LeaflineApplication : Application() {
                 Log.w("LeaflineApp", "Failed to schedule background sync", e)
             }
         }
-        // A process killed mid-import or mid-download leaves its partial copy behind.
         CoroutineScope(Dispatchers.IO).launch {
             runCatching { StagingFileSweep.sweep(app.filesDir, System.currentTimeMillis()) }
                 .onFailure { Log.w("LeaflineApp", "Could not sweep abandoned imports", it) }
         }
-        // Room re-emits on every change to the books, so reading, finishing, or
-        // deleting the latest book updates the shortcut; nothing else needs to call it.
         app.appContainer.applicationScope.launch {
             app.appContainer.libraryRepository.getRecentlyReadBooks(1)
                 .map { books -> ContinueReading.from(books.firstOrNull()) }

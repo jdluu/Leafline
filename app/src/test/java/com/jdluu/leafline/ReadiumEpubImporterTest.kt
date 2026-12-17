@@ -26,7 +26,6 @@ class ReadiumEpubImporterTest {
     @Test
     fun refusedEpubDoesNotKeepItsFileOpen() = runTest {
         val fdDir = File("/proc/self/fd")
-        // Open descriptors are only listed on Linux, which is where CI runs.
         assumeTrue(fdDir.isDirectory)
 
         val epub = folder.newFile("no-package.epub")
@@ -41,7 +40,6 @@ class ReadiumEpubImporterTest {
         assertFalse("the refused EPUB is still open", stillOpen)
     }
 
-    /** A zip that sniffs as an EPUB but whose container points at a package that is missing. */
     private fun writeEpubWithoutPackage(target: File) {
         ZipOutputStream(target.outputStream()).use { zip ->
             val mimetype = "application/epub+zip".toByteArray()

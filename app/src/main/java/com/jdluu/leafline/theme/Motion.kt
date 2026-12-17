@@ -21,20 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
-/**
- * Pure helper deciding whether motion should be skipped.
- *
- * Android's "Remove animations" accessibility toggle and Developer Options
- * "Animator duration scale = Off" both set `Settings.Global.ANIMATOR_DURATION_SCALE`
- * to `0f` (or below).
- */
 internal fun resolveReduceMotion(animatorDurationScale: Float): Boolean =
     !animatorDurationScale.isFinite() || animatorDurationScale <= 0f
 
-/**
- * Returns `0` when [reduceMotion] is true so transitions snap instantly;
- * otherwise returns [durationMillis] coerced non-negative.
- */
 internal fun motionDurationMs(durationMillis: Int, reduceMotion: Boolean): Int =
     if (reduceMotion) 0 else durationMillis.coerceAtLeast(0)
 
@@ -44,15 +33,8 @@ internal fun readAnimatorDurationScale(contentResolver: ContentResolver): Float 
     1f
 }
 
-/**
- * Whether motion should snap instantly for the current composition tree.
- * Supplied once at the root by [LeaflineTheme].
- */
 internal val LocalReduceMotion = staticCompositionLocalOf { false }
 
-/**
- * Observes `Settings.Global.ANIMATOR_DURATION_SCALE` once for the enclosing theme root.
- */
 @Composable
 internal fun observeReduceMotion(): Boolean {
     val contentResolver = LocalContext.current.contentResolver

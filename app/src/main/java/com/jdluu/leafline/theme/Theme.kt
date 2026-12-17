@@ -7,25 +7,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 
-/**
- * App-level theme selection mode. This controls the Leafline *app UI* color
- * scheme (navigation bars, settings sheets, etc.) independently from the
- * Readium EPUB rendering theme.
- */
 enum class ThemeMode {
-    /** Light color scheme (always). */
     LIGHT,
-    /** Standard dark gray color scheme. */
     DARK,
-    /** Pure-black OLED-optimized dark surface. */
     OLED,
-    /** High-contrast monochrome palette for e-ink displays. */
     E_INK,
-    /** Follow the system dark/light setting. */
     SYSTEM
 }
 
-// -- Light scheme --
 internal val LightColorScheme = lightColorScheme(
     primary = LeaflineColors.LightPrimary,
     onPrimary = LeaflineColors.LightOnPrimary,
@@ -64,7 +53,6 @@ internal val LightColorScheme = lightColorScheme(
     surfaceTint = LeaflineColors.LightPrimary
 )
 
-// -- Standard dark scheme --
 internal val DarkColorScheme = darkColorScheme(
     primary = LeaflineColors.DarkPrimary,
     onPrimary = LeaflineColors.DarkOnPrimary,
@@ -103,7 +91,6 @@ internal val DarkColorScheme = darkColorScheme(
     surfaceTint = LeaflineColors.DarkPrimary
 )
 
-// -- OLED (pure black) scheme -- same as dark but with true black surfaces
 private val OledColorScheme = darkColorScheme(
     primary = LeaflineColors.DarkPrimary,
     onPrimary = LeaflineColors.DarkOnPrimary,
@@ -142,7 +129,6 @@ private val OledColorScheme = darkColorScheme(
     surfaceTint = LeaflineColors.DarkPrimary
 )
 
-// -- E-ink high-contrast scheme (light mode, monochrome) --
 private val EinkColorScheme = lightColorScheme(
     primary = LeaflineColors.EinkPrimary,
     onPrimary = LeaflineColors.EinkOnPrimary,
@@ -181,12 +167,6 @@ private val EinkColorScheme = lightColorScheme(
     surfaceTint = LeaflineColors.EinkPrimary
 )
 
-/**
- * Resolves the color scheme for [mode]. [ThemeMode.SYSTEM] follows the system
- * dark/light state but always uses the fixed Leafline light and dark schemes;
- * the brand palette is never replaced by dynamic wallpaper colors. The other
- * modes map to their own fixed schemes regardless of the system setting.
- */
 internal fun themeScheme(mode: ThemeMode, darkSystem: Boolean): ColorScheme = when (mode) {
     ThemeMode.LIGHT -> LightColorScheme
     ThemeMode.DARK -> DarkColorScheme
@@ -195,16 +175,6 @@ internal fun themeScheme(mode: ThemeMode, darkSystem: Boolean): ColorScheme = wh
     ThemeMode.SYSTEM -> if (darkSystem) DarkColorScheme else LightColorScheme
 }
 
-/**
- * Top-level Leafline theme composable. Wraps MaterialTheme with the brand
- * color schemes, typography, and shapes.
- *
- * @param mode The [ThemeMode] to apply. [ThemeMode.SYSTEM] follows the system
- *   dark/light state with the fixed Leafline schemes.
- * @param darkSystem Whether the system is in dark mode (only used when
- *   [mode] is [ThemeMode.SYSTEM]).
- * @param content The composable content tree.
- */
 @Composable
 fun LeaflineTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,

@@ -11,16 +11,10 @@ import android.media.session.MediaSession
 import com.jdluu.leafline.R
 import com.jdluu.leafline.ReaderActivity
 
-/**
- * Handles creation and configuration of the media-styled text-to-speech notification.
- */
 object TtsNotificationManager {
 
     const val CHANNEL_ID = "leafline_tts_playback_channel"
 
-    /**
-     * Registers the notification channel with the system [NotificationManager].
-     */
     fun createNotificationChannel(context: Context) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
@@ -35,9 +29,6 @@ object TtsNotificationManager {
         notificationManager.createNotificationChannel(channel)
     }
 
-    /**
-     * Builds a [Notification] with [Notification.MediaStyle] and transport controls.
-     */
     fun buildNotification(
         context: Context,
         bookTitle: String,
@@ -55,7 +46,6 @@ object TtsNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Previous Action
         val prevPendingIntent = PendingIntent.getService(
             context,
             1,
@@ -68,7 +58,6 @@ object TtsNotificationManager {
             prevPendingIntent
         ).build()
 
-        // Play / Pause Action
         val playPauseActionIntent = if (isPlaying) {
             Intent(context, TtsAudioService::class.java).apply { action = TtsAudioService.ACTION_PAUSE }
         } else {
@@ -88,7 +77,6 @@ object TtsNotificationManager {
             playPausePendingIntent
         ).build()
 
-        // Next Action
         val nextPendingIntent = PendingIntent.getService(
             context,
             3,
@@ -101,7 +89,6 @@ object TtsNotificationManager {
             nextPendingIntent
         ).build()
 
-        // Stop Action
         val stopPendingIntent = PendingIntent.getService(
             context,
             4,

@@ -66,8 +66,6 @@ class LibraryRepositoryImpl(
         dataSource.setRating(stableId, rating)
     }
 
-    // -- Collections --
-
     override fun getAllCollections(): Flow<List<Collection>> {
         val dao = collectionDao ?: return emptyFlow()
         return dao.getAllCollections().map { entities ->
@@ -106,7 +104,6 @@ class LibraryRepositoryImpl(
     override suspend fun getBookIdsForCollection(collectionId: Long): List<String> = withContext(ioDispatcher) {
         val dao = collectionDao ?: return@withContext emptyList()
         val flow = dao.getBookIdsForCollection(collectionId)
-        // We need a snapshot, so collect the first emission
         flow.first()
     }
 
@@ -121,8 +118,6 @@ class LibraryRepositoryImpl(
             counts.associate { it.collectionId to it.count }
         }
     }
-
-    // -- Reading status --
 
     override suspend fun setReadingStatus(stableId: String, status: ReadingStatus) = withContext(ioDispatcher) {
         dataSource.setReadingStatus(stableId, status)

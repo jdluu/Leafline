@@ -94,7 +94,6 @@ class FontStoreTest {
             private var served = 0
             override fun read(): Int {
                 if (served >= 4096) throw java.io.IOException("provider went away")
-                // A TrueType header first, so the failure comes mid-copy, not at the check.
                 return if (served++ == 1) 1 else 0
             }
         }
@@ -106,7 +105,6 @@ class FontStoreTest {
         assertTrue(fontStore.getCustomFonts().isEmpty())
     }
 
-    /** Serves [header], then zeros up to [length] bytes in all, counting what was read. */
     private class LongStream(private val header: ByteArray, private val length: Long) : java.io.InputStream() {
         var served = 0L
         override fun read(): Int {

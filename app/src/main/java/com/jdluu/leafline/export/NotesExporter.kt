@@ -17,9 +17,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
 
-/**
- * Service coordinating data gathering and exporting of books, annotations, and notes.
- */
 class NotesExporter(
     private val libraryRepository: LibraryRepository,
     private val annotationRepository: AnnotationRepository
@@ -199,10 +196,8 @@ class NotesExporter(
     companion object {
         private const val TAG = "NotesExporter"
 
-        /** Android refuses intents near 1 MB in total, and text takes two bytes a letter. */
         private const val MAX_SHARED_TEXT_LENGTH = 100_000
 
-        /** Whether [text] can travel inside a share intent; longer text is shared as a file. */
         internal fun fitsInShareIntent(text: String): Boolean = text.length <= MAX_SHARED_TEXT_LENGTH
     }
 }

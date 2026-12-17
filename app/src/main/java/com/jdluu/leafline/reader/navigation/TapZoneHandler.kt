@@ -21,21 +21,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.jdluu.leafline.R
 
-/**
- * Turns navigator taps into tap-zone actions and tracks reading position
- * for TalkBack page-turn announcements.
- *
- * The listener consumes every tap except zones configured as none, which are
- * left unconsumed so the publication webview keeps default handling. While
- * scroll mode is on, page-turn actions resolve to none so taps stay
- * unconsumed and vertical webview gestures own the navigation.
- *
- * Announcements: the first locator emission primes the tracker silently;
- * later emissions announce when the resource changes or the reading
- * percentage moves by at least one point. Rapid successive updates, such as
- * continuous scrolling, collapse into one announcement through a short
- * debounce.
- */
 class TapZoneHandler(
     private val context: Context,
     private val scope: LifecycleCoroutineScope,
@@ -45,7 +30,6 @@ class TapZoneHandler(
     private val onAnnouncement: (String) -> Unit,
 ) {
 
-    /** State-backed announcement text rendered by the reader overlay. */
     var announcement: String? = null
         private set
 
@@ -91,22 +75,15 @@ class TapZoneHandler(
         }
     }
 
-    /** True when the open publication reads right to left, so its next page lies to the left. */
     fun isRightToLeft(): Boolean =
         navigatorProvider()?.overflow?.value?.readingProgression == ReadingProgression.RTL
 
-    /** Emits a subtle haptic feedback click through the publication view. */
     fun performHapticFeedback() {
         navigatorProvider()?.publicationView?.performHapticFeedback(
             android.view.HapticFeedbackConstants.KEYBOARD_TAP
         )
     }
 
-    /**
-     * Resolves the effective page turn animation against the system animator
-     * duration scale so turns snap instantly while the OS has animations
-     * removed, regardless of the stored preference.
-     */
     fun pageTurnAnimated(settings: ReaderSettings): Boolean {
         val animatorScale = android.provider.Settings.Global.getFloat(
             context.contentResolver,
@@ -158,10 +135,5 @@ class TapZoneHandler(
     }
 }
 
-/**
- * Whole percent through the book for a spoken page-change announcement, or -1 when the
- * locator carries no progression. [ReadingProgressMath.percentageFromLocator] already
- * returns 0 to 100, so this only rounds it.
- */
 internal fun announcedPercent(locatorJson: String?): Int =
     ReadingProgressMath.percentageFromLocator(locatorJson)?.roundToInt() ?: -1

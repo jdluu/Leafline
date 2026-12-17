@@ -16,10 +16,6 @@ import kotlinx.coroutines.flow.update
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Holds UI chrome, sheet visibility, publication metadata, bookmarks, annotations,
- * and navigation state for [com.jdluu.leafline.ReaderActivity].
- */
 class ReaderViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReaderUiState())
@@ -60,7 +56,6 @@ class ReaderViewModel : ViewModel() {
             it.copy(
                 currentLocation = locator,
                 currentLocatorJson = locatorJson,
-                // Another file has its own anchors.
                 activeTocFragment = it.activeTocFragment
                     .takeIf { _ -> locator?.href == it.currentLocation?.href },
                 chosenTocHref = it.chosenTocHref.takeIf { chosen ->
@@ -70,12 +65,10 @@ class ReaderViewModel : ViewModel() {
         }
     }
 
-    /** Remembers [href] so a page shared with the next chapter still counts as this one. */
     fun chooseTocEntry(href: String) {
         _uiState.update { it.copy(chosenTocHref = href) }
     }
 
-    /** [fragment] is the answer for [href]; it is dropped if the reader has moved on. */
     fun setActiveTocFragment(href: String, fragment: String) {
         _uiState.update {
             if (it.currentChapterHref == href) it.copy(activeTocFragment = fragment) else it
@@ -127,10 +120,6 @@ class ReaderViewModel : ViewModel() {
         _uiState.update { it.copy(settingsSheetVisible = visible) }
     }
 
-    /**
-     * Passage waiting for a color, as locator JSON. It lives here with the picker's
-     * visibility so a rotation cannot keep one and lose the other.
-     */
     var pendingHighlightLocator: String? = null
 
     fun setHighlightTintSheetVisible(visible: Boolean) {

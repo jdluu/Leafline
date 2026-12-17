@@ -43,7 +43,6 @@ class FootnoteDetectorTest {
         assertTrue(FootnoteDetector.isBacklinkTarget("refback"))
         assertTrue(FootnoteDetector.isBacklinkTarget("note-back"))
 
-        // Consequently not treated as footnote target
         assertFalse(FootnoteDetector.isLikelyFootnoteTarget("fnref1"))
         assertFalse(FootnoteDetector.isLikelyFootnoteTarget("back-to-text"))
     }

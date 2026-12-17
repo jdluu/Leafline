@@ -3,11 +3,6 @@ package com.jdluu.leafline.theme
 import android.content.Context
 import android.content.SharedPreferences
 
-/**
- * Persists the app-level appearance ([ThemeMode]) in app-private preferences.
- * The default is [ThemeMode.SYSTEM]; unknown stored names fall back to it so
- * a stale or corrupt value can never force an invalid color scheme.
- */
 class AppearanceStore(private val preferences: SharedPreferences) {
 
     fun load(): ThemeMode {

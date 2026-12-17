@@ -9,12 +9,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Minimal book identity needed for progress sync.
- *
- * Keeps the syncer decoupled from the full [LibraryBook] model and easy to
- * construct in tests.
- */
 data class BookRef(
     val stableId: String,
     val filePath: String,
@@ -31,7 +25,6 @@ data class BookRef(
     )
 }
 
-/** Outcome of a pull attempt on book open. */
 sealed interface PullOutcome {
     data object Disabled : PullOutcome
     data object HashUnavailable : PullOutcome
@@ -44,20 +37,15 @@ sealed interface PullOutcome {
     data class Failure(val message: String) : PullOutcome
 }
 
-/** Outcome of a push attempt on reader exit. */
 sealed interface PushOutcome {
     data object Disabled : PushOutcome
     data object Skipped : PushOutcome
     data object Pushed : PushOutcome
+
+    data object NotOnServer : PushOutcome
     data class Failure(val message: String) : PushOutcome
 }
 
-/**
- * Orchestrates KOReader-compatible progress sync for one book.
- *
- * The syncer stays silent on success; call sites surface only failures and
- * jump offers to the user.
- */
 class ProgressSyncer(
     private val api: KoreaderSyncApi,
     private val configSource: () -> KoreaderSyncConfig?,
@@ -65,14 +53,12 @@ class ProgressSyncer(
     private val clock: () -> Long = System::currentTimeMillis,
     private val deviceName: String,
     private val deviceId: String,
-    /** The chapter of a locator in the book's spine, or null when it is unknown. */
     private val chapterIndexOf: suspend (book: BookRef, locatorJson: String) -> Int? = { book, locatorJson ->
         PublicationChapters.chapterIndexOf(File(book.filePath), locatorJson)
     },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 
-    /** [readAtEpochMillis] is when the page was read, for a push that happens later. */
     suspend fun push(
         book: BookRef,
         locatorJson: String?,
@@ -85,8 +71,6 @@ class ProgressSyncer(
             ?: return PushOutcome.Skipped
         val hash = resolveKoreaderHash(book) ?: return PushOutcome.Skipped
         return try {
-            // Without a chapter there is nothing KOReader could open at, and a made-up
-            // position would send it to the wrong place.
             val chapter = chapterIndexOf(book, locatorJson) ?: return PushOutcome.Skipped
             api.putProgress(
                 config.serverUrl,
@@ -104,6 +88,8 @@ class ProgressSyncer(
             PushOutcome.Pushed
         } catch (e: CancellationException) {
             throw e
+        } catch (e: KoreaderUnknownBookException) {
+            PushOutcome.NotOnServer
         } catch (e: Exception) {
             PushOutcome.Failure(koreaderSyncFailure(e))
         }
@@ -118,8 +104,6 @@ class ProgressSyncer(
         } catch (e: Exception) {
             return PullOutcome.Failure(koreaderSyncFailure(e))
         } ?: return PullOutcome.NoRemoteProgress
-        // The server stamps progress when it arrives, which is after the page was read, so
-        // this device's own last push always looks newer than what is stored here.
         if (remote.deviceId == deviceId) return PullOutcome.UpToDate
         val localPercentage = ReadingProgressMath.percentageFromLocator(book.lastLocatorJson)
         if (!isRemoteNewer(remote, book.lastReadAtEpochMillis, localPercentage)) {
@@ -155,8 +139,6 @@ class ProgressSyncer(
         localReadAtEpochMillis: Long?,
         localPercentage: Double?
     ): Boolean {
-        // Local read stamps are always milliseconds; only the remote value
-        // may arrive in seconds scale depending on the server generation.
         val remoteTimestamp = remote.timestamp?.let(::normalizeTimestampToMillis)
         if (remoteTimestamp != null) {
             return remoteTimestamp > (localReadAtEpochMillis ?: Long.MIN_VALUE)

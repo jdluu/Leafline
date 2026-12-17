@@ -8,7 +8,6 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-/** A sync server on this device that knows no progress and records what it is sent. */
 class FakeKoreaderServer(private val putDelayMillis: Long = 0) : AutoCloseable {
 
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))

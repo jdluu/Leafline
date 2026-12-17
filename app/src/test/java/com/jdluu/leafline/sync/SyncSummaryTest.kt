@@ -5,11 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The settings row compresses sync state into one line. These cases cover the
- * states the row can actually be in, including the values a reader is likely to
- * type by hand.
- */
 class SyncSummaryTest {
 
     private fun config(

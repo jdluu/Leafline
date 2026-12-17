@@ -22,15 +22,6 @@ import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Runs Readium's text-to-speech navigator for the open book: starts it from the first
- * visible sentence, highlights and follows the sentence being read, and reports playback
- * changes to the [ReaderTtsController] from [controller].
- *
- * @param onUtterance called with each new sentence, for the notification and media session.
- * @param onFollow called before the page moves to follow the voice, so the move is not
- *   taken for a jump the reader made.
- */
 @OptIn(ExperimentalReadiumApi::class)
 class ReaderTtsPlayback(
     private val activity: Activity,
@@ -99,7 +90,6 @@ class ReaderTtsPlayback(
                 Log.d(TAG, "TTS navigator created; starting playback")
                 newNavigator.play()
             } catch (e: CancellationException) {
-                // Stopping while the voice starts up cancels this job; that is not a failure.
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Error starting TTS playback", e)
@@ -147,7 +137,6 @@ class ReaderTtsPlayback(
         ttsNavigator?.skipToNextUtterance()
     }
 
-    /** Lets go of the engine and the headphone receiver when the reader closes. */
     fun release() {
         audioBecomingNoisyReceiver.unregister(activity)
         otherAudioWatcher.stop()

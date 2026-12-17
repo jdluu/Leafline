@@ -50,29 +50,24 @@ class MinimalReadingFooterTest {
         val percent = 50
         val remaining = "~20 min left"
 
-        // Percent only mode
         assertEquals(
             "50%",
             formatMinimalFooterText(chapter, percent, remaining, MinimalHudMode.PERCENT_ONLY)
         )
 
-        // Time remaining mode
         assertEquals(
             "~20 min left",
             formatMinimalFooterText(chapter, percent, remaining, MinimalHudMode.TIME_REMAINING)
         )
-        // Time remaining fallback when remaining is null
         assertEquals(
             "50%",
             formatMinimalFooterText(chapter, percent, null, MinimalHudMode.TIME_REMAINING)
         )
 
-        // Chapter only mode
         assertEquals(
             "Chapter 4",
             formatMinimalFooterText(chapter, percent, remaining, MinimalHudMode.CHAPTER_ONLY)
         )
-        // Chapter only fallback when chapter is null
         assertEquals(
             "50%",
             formatMinimalFooterText(null, percent, remaining, MinimalHudMode.CHAPTER_ONLY)

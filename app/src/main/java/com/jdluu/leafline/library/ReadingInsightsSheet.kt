@@ -258,14 +258,12 @@ private val HistoryPeriod.labelRes: Int
         HistoryPeriod.ALL_TIME -> R.string.reading_insights_period_all_time
     }
 
-/** The short label under a bar: a weekday, a day of the month, a month, or a year. */
 private fun barLabel(history: ReadingHistory, index: Int, locale: Locale): String {
     val start = history.buckets[index].start
     return when (history.step) {
         HistoryStep.DAY -> if (history.period == HistoryPeriod.WEEK) {
             start.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
         } else {
-            // Thirty bars have room for a date on every fifth, counting back from today.
             if ((history.buckets.lastIndex - index) % 5 == 0) start.dayOfMonth.toString() else ""
         }
         HistoryStep.MONTH -> start.month.getDisplayName(TextStyle.NARROW, locale)
@@ -273,7 +271,6 @@ private fun barLabel(history: ReadingHistory, index: Int, locale: Locale): Strin
     }
 }
 
-/** The full name of a bar, for the detail card and the screen reader. */
 private fun bucketName(history: ReadingHistory, index: Int, locale: Locale): String {
     val start = history.buckets[index].start
     return when (history.step) {
@@ -325,7 +322,6 @@ private fun HistoryChart(
 
     val maxMillis = (history.buckets.maxOfOrNull { it.aggregate.activeDurationMillis } ?: 0L)
         .coerceAtLeast(15 * 60_000L)
-    // Seven bars have room for their figure; more rely on the detail card.
     val showValues = history.buckets.size <= 7
     Row(
         modifier = Modifier
@@ -351,7 +347,6 @@ private fun HistoryChart(
             val sessions = pluralStringResource(R.plurals.reading_insights_session_count, aggregate.sessionCount, formatReadingDuration(aggregate.activeDurationMillis, stringRes), aggregate.sessionCount)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                // No clip: a date may draw wider than its thin bar, over empty neighbours.
                 modifier = Modifier
                     .weight(1f)
                     .clickable { onSelect(index) }

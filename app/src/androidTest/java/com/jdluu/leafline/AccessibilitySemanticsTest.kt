@@ -25,13 +25,6 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.regex.Pattern
 
-/**
- * Validates TalkBack accessibility semantics and contracts across key screens (#155):
- * - Switch roles and toggle states (KOReader Sync, Reduce Motion)
- * - Disambiguated filter chips and tap-zone action labels
- * - Content descriptions on typography knobs (margins, line height)
- * - Custom accessibility actions on bookmark lists
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class AccessibilitySemanticsTest {
@@ -271,10 +264,8 @@ class AccessibilitySemanticsTest {
             assertTrue("Settings screen should display Progress sync",
                 uiDevice.wait(Until.hasObject(By.text("Progress sync")), 5000L))
 
-            // Scroll once before expanding so the expanded form opens in the visible viewport.
             scrollSheetDownSmall()
 
-            // Expand the collapsible KOReader-compatible server form if needed
             var syncRow = uiDevice.findObject(By.text("Sync reading position"))
             if (syncRow == null) {
                 val serverRow = waitForAny(5000L, By.text("KOReader-compatible server"))
@@ -285,7 +276,6 @@ class AccessibilitySemanticsTest {
                 syncRow = waitForAny(3000L, By.text("Sync reading position"))
             }
 
-            // Scroll down until "Sync reading position" is in view if still below the fold
             for (i in 0 until 5) {
                 if (syncRow != null) break
                 scrollSheetDownSmall()
@@ -293,7 +283,6 @@ class AccessibilitySemanticsTest {
             }
             checkNotNull(syncRow) { "Sync reading position row should exist. Dump:\n${dumpActiveWindow()}" }
 
-            // The toggleable row container exposes checkable state
             val switchContainer = syncRow.parent ?: syncRow
             assertTrue("Progress sync row should be checkable", switchContainer.isCheckable)
 
@@ -314,7 +303,6 @@ class AccessibilitySemanticsTest {
             }
             assertEquals("Switch state should invert after click", !beforeState, toggled.isChecked)
 
-            // Restore original state
             toggled.click()
             uiDevice.waitForIdle()
         } finally {
@@ -345,7 +333,6 @@ class AccessibilitySemanticsTest {
 
         expandBottomSheetIfPossible()
 
-        // 1. Page margin and Line height value text
         var marginNode: UiObject2? = null
         var lineHeightNode: UiObject2? = null
         for (i in 0 until 6) {
@@ -364,7 +351,6 @@ class AccessibilitySemanticsTest {
             lineHeightNode
         )
 
-        // 2. Tap zones live on the Controls tab.
         val onControls = ReaderTestHelper.waitUntil(10000L) {
             uiDevice.findObject(By.text("Controls"))?.click()
             uiDevice.wait(Until.hasObject(By.text("Tap zones")), 1500L)
@@ -390,7 +376,6 @@ class AccessibilitySemanticsTest {
             uiDevice.findObject(By.desc("Right zone: Next page"))
         )
 
-        // 3. Scroll down further to reach the footnote preview switch
         var footnoteRow: UiObject2? = null
         for (i in 0 until 10) {
             footnoteRow = uiDevice.findObject(By.text("Preview footnotes & notes"))
@@ -414,7 +399,6 @@ class AccessibilitySemanticsTest {
         ) { "Reader settings sheet should show its drag handle" }
         uiDevice.waitForIdle()
 
-        // A finger drag, not the expand action: only a drag left the sheet swallowing taps.
         val start = handle.visibleCenter
         uiDevice.swipe(start.x, start.y, start.x, uiDevice.displayHeight / 10, 40)
         uiDevice.waitForIdle()
@@ -440,7 +424,6 @@ class AccessibilitySemanticsTest {
         searchBtn.click()
         uiDevice.waitForIdle()
 
-        // Search text field should expose "Search in book"
         val searchField = checkNotNull(
             uiDevice.wait(Until.findObject(By.desc("Search in book")), 5000L)
         ) { "Search text field should mount with contentDescription 'Search in book'" }
@@ -461,17 +444,12 @@ class AccessibilitySemanticsTest {
             val remove = checkNotNull(
                 uiDevice.wait(Until.findObject(By.desc("Remove lantern from history")), 5000L)
             ) { "Recent searches should be listed. Dump:\n${dumpActiveWindow()}" }
-            // A pixel of rounding is not a small target.
             val minimum = (48 * context.resources.displayMetrics.density).toInt() - 1
             listOf(remove, uiDevice.findObject(By.text("chapter"))).forEach { target ->
-                // The label can sit on the icon inside the button that takes the tap.
                 val bounds = generateSequence(target) { it.parent }.first { it.isClickable }.visibleBounds
                 assertTrue("$bounds is under 48dp", bounds.height() >= minimum && bounds.width() >= minimum)
             }
 
-            // The sheet may still be sliding up when the button first appears, and a tap
-            // on a moving target can miss. waitForIdle does not wait for Compose motion,
-            // so wait until the button stops moving, and tap again if the first one missed.
             val removed = (1..2).any {
                 tapOnceSettled(By.desc("Remove lantern from history"))
                 uiDevice.wait(Until.gone(By.text("lantern")), 2500L)
@@ -492,7 +470,6 @@ class AccessibilitySemanticsTest {
         }
     }
 
-    /** Taps [selector] once its bounds hold still for two reads in a row, or after 3 seconds. */
     private fun tapOnceSettled(selector: BySelector) {
         var previous: android.graphics.Rect? = null
         val deadline = android.os.SystemClock.uptimeMillis() + 3000L
@@ -513,7 +490,6 @@ class AccessibilitySemanticsTest {
             "The layer that closes the controls should say so. Dump:\n${dumpActiveWindow()}"
         }
 
-        // Between the buttons of the top bar and the row below it nothing is tappable.
         uiDevice.click(2, title.visibleBounds.bottom)
         uiDevice.waitForIdle()
         assertTrue("A tap on the bar should not close it", uiDevice.hasObject(By.desc("Reader settings")))

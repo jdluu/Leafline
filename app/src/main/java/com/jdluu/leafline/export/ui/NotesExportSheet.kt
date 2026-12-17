@@ -75,10 +75,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 
-/**
- * Bottom sheet modal for exporting book notes and highlights to Obsidian Markdown,
- * structured JSON, plain text, or Obsidian Vault ZIP archives.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesExportSheet(
@@ -93,8 +89,6 @@ fun NotesExportSheet(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val isBatch = batchBooksData != null
-    // A batch export with no annotated books has nothing to offer: the format
-    // chips, the preview and the action row would all describe an empty file.
     val hasNothingToExport = isBatch && batchBooksData.isNullOrEmpty()
     val availableFormats = remember(isBatch) {
         if (isBatch) {
@@ -121,7 +115,6 @@ fun NotesExportSheet(
     var batchResult by remember { mutableStateOf<BatchExportResult?>(null) }
     var isExporting by remember { mutableStateOf(false) }
 
-    // Recompute export data whenever format changes
     LaunchedEffect(selectedFormat, singleBookData, batchBooksData) {
         if (singleBookData != null) {
             singleResult = notesExporter.exportSingle(singleBookData, selectedFormat)
@@ -130,7 +123,6 @@ fun NotesExportSheet(
         }
     }
 
-    // Document creation launcher for saving directly to storage
     val createDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(selectedFormat.mimeType)
     ) { uri: Uri? ->
@@ -141,10 +133,7 @@ fun NotesExportSheet(
             val resolver = context.applicationContext.contentResolver
             scope.launch {
                 try {
-                    // A rotation cancels this scope. Finish the write anyway, so the reader
-                    // is never left with half a file where they chose to save.
                     withContext(NonCancellable) {
-                        // "w" alone keeps the end of a longer file that is being replaced.
                         val stream = resolver.openOutputStream(uri, "wt")
                             ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
                         stream.use { out ->
@@ -157,7 +146,6 @@ fun NotesExportSheet(
                     }
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    // The sheet closed mid-save: nothing failed, and there is no snackbar to show.
                     throw cancelled
                 } catch (e: Exception) {
                     val reason = stringRes.fileFailureText(e)
@@ -169,8 +157,6 @@ fun NotesExportSheet(
         }
     }
 
-    // Expand on open: a partially expanded sheet clips its content slot, which hid the
-    // action row below the fold no matter how the content was laid out.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -187,20 +173,14 @@ fun NotesExportSheet(
                     .fillMaxWidth()
                     .padding(paddingValues)
                     .padding(Spacing.md)
-                    // Without this the preview runs under the gesture bar on gesture-nav
-                    // devices and the action row can sit below the reachable area.
                     .navigationBarsPadding()
             ) {
-                // Only the content scrolls. The action row stays pinned below it so the
-                // primary action is reachable without scrolling past a long preview;
-                // `fill = false` keeps the sheet short when the content already fits.
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
-                // Header Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -247,21 +227,16 @@ fun NotesExportSheet(
                 Spacer(Modifier.height(Spacing.sm))
 
                 if (hasNothingToExport) {
-                    // The designed state, not a blank result: the sheet says why it
-                    // is empty instead of offering formats over zero notes.
                     EmptyExportState()
                     return@Column
                 }
 
-                // Format Selector Chips
                 Text(
                     text = stringResource(R.string.notes_export_format),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(Spacing.xs))
-                // Wrapped, not scrolled: at large text sizes a scrolling row hid formats past
-                // the edge with nothing to show they were there.
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
@@ -286,7 +261,6 @@ fun NotesExportSheet(
 
                 Spacer(Modifier.height(Spacing.md))
 
-                // Preview Card
                 Text(
                     text = stringResource(R.string.notes_export_preview),
                     style = MaterialTheme.typography.labelLarge,
@@ -342,13 +316,11 @@ fun NotesExportSheet(
 
                 Spacer(Modifier.height(Spacing.md))
 
-                // Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Copy to Clipboard (only if text available)
                     val copyableText = singleResult?.content ?: batchResult?.textPayload
                     if (copyableText != null) {
                         OutlinedButton(
@@ -372,7 +344,6 @@ fun NotesExportSheet(
                         }
                     }
 
-                    // Share Intent
                     OutlinedButton(
                         onClick = {
                             if (singleResult != null) {
@@ -394,7 +365,6 @@ fun NotesExportSheet(
                         Text(stringResource(R.string.notes_export_share))
                     }
 
-                    // Save to File
                     Button(
                         onClick = {
                             val defaultName = singleResult?.filename ?: batchResult?.filename ?: stringRes.getString(R.string.notes_export_notes, selectedFormat.extension.toString())
@@ -422,12 +392,6 @@ fun NotesExportSheet(
     }
 }
 
-/**
- * Shown when the batch export has nothing to include. Mirrors the library's
- * empty state: the leaf mark on the primary container tone, a short heading, and
- * one line saying what would put something here. No action button, because the
- * only action is to close the sheet and go read.
- */
 @Composable
 private fun EmptyExportState() {
     Column(

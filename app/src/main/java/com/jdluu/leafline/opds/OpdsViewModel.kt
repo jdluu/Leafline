@@ -21,15 +21,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface OpdsUiState {
-    /** No catalog is saved. Browsing has not started, and nothing has failed. */
     data object NoCatalogs : OpdsUiState
     data class Loading(val searching: Boolean = false) : OpdsUiState
     data class Success(val feed: OpdsFeedResult) : OpdsUiState
-    /** [message] is the catalog's or the network's own explanation, when it gave one. */
     data class Error(val message: String?, val searching: Boolean = false) : OpdsUiState
 }
 
-/** Loading the next page failed; [message] is the network's explanation, when it gave one. */
 data class LoadMoreError(val message: String?)
 
 class OpdsViewModel(
@@ -46,11 +43,6 @@ class OpdsViewModel(
     private val _selectedSource = MutableStateFlow(resolveSelectedSource())
     val selectedSource: StateFlow<OpdsFeedSource?> = _selectedSource.asStateFlow()
 
-    /**
-     * Restores the remembered catalog, or the first saved one. A remembered id that no
-     * longer resolves (the row was deleted, or it named a catalog this version no longer
-     * ships) is dropped rather than carried forever.
-     */
     private fun resolveSelectedSource(): OpdsFeedSource? {
         val savedId = feedStore.loadSelectedFeedId() ?: return _feedSources.value.firstOrNull()
         val saved = _feedSources.value.firstOrNull { it.id == savedId }
@@ -77,20 +69,13 @@ class OpdsViewModel(
     val paginationError: StateFlow<LoadMoreError?> = _paginationError.asStateFlow()
 
     private val _arrangement = MutableStateFlow(OpdsBookArrangement())
-    /** The sort and filters on the shelf on screen. A new shelf starts in catalog order. */
     val arrangement: StateFlow<OpdsBookArrangement> = _arrangement.asStateFlow()
 
     private val _isLoadingAll = MutableStateFlow(false)
-    /** True while [loadAll] pages through the rest of the shelf. */
     val isLoadingAll: StateFlow<Boolean> = _isLoadingAll.asStateFlow()
 
     private val activeSearchTemplate = MutableStateFlow<String?>(null)
 
-    /**
-     * Whether the catalog on screen can be searched. A catalog without a search link has
-     * nothing to send a query to, so the search button stays hidden rather than reloading
-     * the same page on every keystroke.
-     */
     val canSearch: StateFlow<Boolean> = activeSearchTemplate
         .map { !it.isNullOrBlank() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -120,7 +105,6 @@ class OpdsViewModel(
     }
 
     private fun loadRootFeed(source: OpdsFeedSource) {
-        // Another catalog's template would send this catalog's searches to that server.
         activeSearchTemplate.value = null
         _breadcrumbs.value = listOf(BreadcrumbItem(title = source.title, url = source.url))
         loadFeedUrl(source.url)
@@ -154,10 +138,6 @@ class OpdsViewModel(
         loadFeedUrl(targetUrl)
     }
 
-    /**
-     * The selected catalog's credentials for [url], or null when [url] is on another
-     * origin. Never attach the raw header to a request; see [OpdsAuthScope].
-     */
     fun authHeaderFor(url: String?): String? {
         val source = _selectedSource.value ?: return null
         return OpdsAuthScope.headerFor(url, source.url, source.authHeader())
@@ -188,7 +168,6 @@ class OpdsViewModel(
         }
     }
 
-    /** Records a submitted query in recent search history without triggering duplicate typing entries. */
     fun recordSearchQuery(query: String = _searchQuery.value) {
         val trimmed = query.trim()
         if (trimmed.isNotBlank()) {
@@ -196,7 +175,6 @@ class OpdsViewModel(
         }
     }
 
-    /** Records [query] in recent searches and runs the catalog search. */
     fun submitSearch(query: String) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
@@ -223,7 +201,6 @@ class OpdsViewModel(
     }
 
     fun refresh() {
-        // With no catalog there is no address to retry; say that rather than fetch "".
         val currentUrl = _breadcrumbs.value.lastOrNull()?.url ?: _selectedSource.value?.url
         if (currentUrl == null) {
             _uiState.value = OpdsUiState.NoCatalogs
@@ -236,12 +213,10 @@ class OpdsViewModel(
         _arrangement.value = _arrangement.value.copy(sort = sort)
     }
 
-    /** Shows only [author]'s books, or every author's when null. */
     fun filterByAuthor(author: String?) {
         _arrangement.value = _arrangement.value.copy(author = author)
     }
 
-    /** Shows only the books in [series], or all when null. */
     fun filterBySeries(series: String?) {
         _arrangement.value = _arrangement.value.copy(series = series)
     }
@@ -261,11 +236,6 @@ class OpdsViewModel(
         }
     }
 
-    /**
-     * Pages through the rest of the shelf so sorting and filtering cover all of it. Stops at
-     * [LOAD_ALL_LIMIT] books, at a page with no new books, on a failure (kept for Retry),
-     * or when the shelf changes.
-     */
     fun loadAll() {
         if (_isLoadingNextPage.value) return
         if ((_uiState.value as? OpdsUiState.Success)?.feed?.nextPageUrl.isNullOrBlank()) return
@@ -279,7 +249,6 @@ class OpdsViewModel(
                     val feed = (_uiState.value as? OpdsUiState.Success)?.feed ?: break
                     if (feed.nextPageUrl.isNullOrBlank() || feed.books.size >= LOAD_ALL_LIMIT) break
                     if (!fetchNextPage()) break
-                    // A page that adds no books would otherwise keep this going forever.
                     val after = (_uiState.value as? OpdsUiState.Success)?.feed ?: break
                     if (after.books.size == feed.books.size) break
                 }
@@ -290,7 +259,6 @@ class OpdsViewModel(
         }
     }
 
-    /** Appends the next page to the shelf on screen; false when there was none or it failed. */
     private suspend fun fetchNextPage(): Boolean {
         val currentSuccess = _uiState.value as? OpdsUiState.Success ?: return false
         val nextUrl = currentSuccess.feed.nextPageUrl?.takeIf { it.isNotBlank() } ?: return false
@@ -301,8 +269,6 @@ class OpdsViewModel(
                 val latest = _uiState.value as? OpdsUiState.Success ?: return@fold
                 val existingIds = latest.feed.books.map { it.id }.toSet()
                 val uniqueNewBooks = nextFeed.books.filter { it.id !in existingIds }
-                // Some catalogs page through shelves instead of books (Gutenberg lists
-                // each popular title as its own shelf), so later pages add shelves too.
                 val existingHrefs = latest.feed.navigationLinks.map { it.href }.toSet()
                 val uniqueNewLinks = nextFeed.navigationLinks
                     .filter { it.href !in existingHrefs }
@@ -359,7 +325,13 @@ class OpdsViewModel(
         onSuccess: (LibraryBook) -> Unit = {},
         onError: (DownloadStatus.Error) -> Unit = {}
     ) {
-        downloadManager.downloadAndImport(book, authHeaderFor(book.downloadUrl), onSuccess, onError)
+        downloadManager.downloadAndImport(
+            book = book,
+            authHeader = authHeaderFor(book.downloadUrl),
+            coverAuthHeader = authHeaderFor(book.coverUrl),
+            onSuccess = onSuccess,
+            onError = onError
+        )
     }
 
     fun addCustomFeed(
@@ -374,7 +346,6 @@ class OpdsViewModel(
         selectSource(newSource)
     }
 
-    /** Saves changes to catalog [id]; the open catalog reloads from its new address. */
     fun updateCustomFeed(
         id: String,
         title: String,
@@ -387,7 +358,6 @@ class OpdsViewModel(
         _feedSources.value = feedStore.loadFeeds()
         val refreshed = _feedSources.value.firstOrNull { it.id == id } ?: return
         if (_selectedSource.value?.id != id) return
-        // Back to the catalog's root: the old pages and search belong to the old address.
         cancelNextPageLoad()
         _selectedSource.value = refreshed
         _searchQuery.value = ""
@@ -415,8 +385,6 @@ class OpdsViewModel(
             selectSource(next)
             return
         }
-        // The last catalog is gone, so the screen goes back to the empty state instead of
-        // holding a source that no longer exists.
         cancelNextPageLoad()
         _selectedSource.value = null
         _breadcrumbs.value = emptyList()
@@ -427,7 +395,6 @@ class OpdsViewModel(
 
     fun isBookInLibrary(book: OpdsBook): Boolean = OpdsLibraryMatch.isInLibrary(book, libraryBooks.value)
 
-    /** The library book "Open in reader" opens: the same one [isBookInLibrary] found. */
     fun libraryCopyOf(book: OpdsBook): LibraryBook? = OpdsLibraryMatch.find(book, libraryBooks.value)
 
     fun reloadFeeds() {
@@ -441,7 +408,6 @@ class OpdsViewModel(
     }
 }
 
-/** The most books "Load all" gathers from one shelf: 40 pages of a typical 50. */
 internal const val LOAD_ALL_LIMIT = 2000
 
 class OpdsViewModelFactory(

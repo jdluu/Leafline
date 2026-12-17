@@ -35,11 +35,6 @@ import com.jdluu.leafline.opds.OpdsBookSort
 import com.jdluu.leafline.theme.Spacing
 import java.text.NumberFormat
 
-/**
- * Sort and filter chips over a shelf's loaded books, with "Load all" while the catalog
- * holds more than has loaded. Each chip opens a menu; an active filter's chip shows its
- * value and its menu leads with the way back to every book.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OpdsShelfControls(
@@ -73,7 +68,6 @@ internal fun OpdsShelfControls(
                 anyLabel = null,
                 onChoose = { name -> sortNames.entries.firstOrNull { it.value == name }?.key?.let(onSort) }
             )
-            // A filter with one choice narrows nothing, so it only appears with two or more.
             if (authors.size > 1 || arrangement.author != null) {
                 MenuChip(
                     label = arrangement.author ?: stringResource(R.string.opds_filter_author),
@@ -116,7 +110,6 @@ internal fun OpdsShelfControls(
                 )
             }
         } else if (canLoadMore && unshownTotal != null) {
-            // Only a known total gets this offer; an endless shelf keeps plain Load more.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
@@ -148,10 +141,6 @@ private fun sortName(sort: OpdsBookSort): String = stringResource(
     }
 )
 
-/**
- * A chip that opens a menu of [options]. [anyLabel], when given, leads the menu and
- * chooses null: every book again.
- */
 @Composable
 private fun MenuChip(
     label: String,

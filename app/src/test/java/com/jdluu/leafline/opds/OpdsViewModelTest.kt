@@ -191,7 +191,6 @@ class OpdsViewModelTest {
         )
         testScheduler.advanceUntilIdle()
 
-        // Navigate to subfeed
         viewModel.navigateSubfeed("Adventure", "https://example.com/adventure")
         testScheduler.advanceUntilIdle()
 
@@ -199,7 +198,6 @@ class OpdsViewModelTest {
         assertEquals("Adventure", viewModel.breadcrumbs.value.last().title)
         assertEquals("https://example.com/adventure", opdsClient.lastFetchedUrl)
 
-        // Navigate back
         val handled = viewModel.navigateBack()
         testScheduler.advanceUntilIdle()
 
@@ -262,7 +260,6 @@ class OpdsViewModelTest {
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.canSearch.value)
 
-        // The second catalog offers no search, so its search button is hidden.
         opdsClient.feedSearchTemplate = null
         viewModel.selectSource(second)
         testScheduler.advanceUntilIdle()
@@ -343,10 +340,8 @@ class OpdsViewModelTest {
         )
         testScheduler.advanceUntilIdle()
 
-        // Built-in feeds have no auth header
         assertEquals(null, opdsClient.lastAuthHeader)
 
-        // Add custom feed with Basic Auth
         viewModel.addCustomFeed(
             title = "Secured Calibre",
             url = "https://calibre.local/opds",
@@ -361,13 +356,10 @@ class OpdsViewModelTest {
         assertEquals(expectedHeader, opdsClient.lastAuthHeader)
         assertEquals("https://calibre.local/opds", opdsClient.lastFetchedUrl)
 
-        // Search within authenticated feed
         viewModel.search("Isaac Asimov")
         testScheduler.advanceUntilIdle()
 
         assertEquals("Isaac Asimov", opdsClient.lastSearchQuery)
-        // The fake's search template lives on example.com, another origin than the
-        // catalog, so the catalog's credentials must not travel with the search.
         assertEquals(null, opdsClient.lastAuthHeader)
     }
 
@@ -434,9 +426,6 @@ class OpdsViewModelTest {
         )
         testScheduler.advanceUntilIdle()
 
-        // The add form re-submits the same URL with blank credential fields, which is how
-        // #260's carry-forward is reached in practice. Nothing on that path may clear the
-        // stored account; removal is the explicit action only.
         viewModel.addCustomFeed("Calibre", "https://calibre.test/opds", null, null)
         testScheduler.advanceUntilIdle()
 
@@ -518,8 +507,6 @@ class OpdsViewModelTest {
     fun aSelectedIdFromARemovedCatalog_landsOnTheEmptyStateAndDropsTheKey() = runTest(testDispatcher) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
-        // Exactly the state an install from the previous version carries: a remembered
-        // catalog id with no catalog behind it.
         feedStore.saveSelectedFeedId("project_gutenberg")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
@@ -687,7 +674,6 @@ class OpdsViewModelTest {
         )
         testScheduler.advanceUntilIdle()
 
-        // Trigger two rapid loadNextPage calls; only the first should execute
         viewModel.loadNextPage()
         assertTrue(viewModel.isLoadingNextPage.value)
         viewModel.loadNextPage()
@@ -814,7 +800,6 @@ class OpdsViewModelTest {
         viewModel.loadNextPage()
         testScheduler.advanceUntilIdle()
 
-        // A library's own text is never shown; the screen falls back to its sentence.
         assertEquals(LoadMoreError(null), viewModel.paginationError.value)
         assertEquals(1, (viewModel.uiState.value as OpdsUiState.Success).feed.books.size)
 
@@ -853,7 +838,6 @@ class OpdsViewModelTest {
         )
         testScheduler.advanceUntilIdle()
 
-        // Typing partial query should not pollute search history until submitted
         viewModel.search("wh")
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.searchHistory.value.isEmpty())
@@ -937,7 +921,6 @@ class OpdsViewModelTest {
     fun loadAll_stopsAtAPageThatAddsNoBooks() = runTest(testDispatcher) {
         val fetched = mutableListOf<String>()
         val pages = mutableMapOf("https://grim.test/page1" to page(1, listOf("a"), "https://grim.test/page2"))
-        // Every later page repeats "a" and points somewhere new, forever.
         (2..50).forEach { n -> pages["https://grim.test/page$n"] = page(n, listOf("a"), "https://grim.test/page${n + 1}") }
         val viewModel = pagedViewModel(this, pages, fetched)
         testScheduler.advanceUntilIdle()

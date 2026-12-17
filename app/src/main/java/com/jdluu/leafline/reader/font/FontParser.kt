@@ -4,12 +4,9 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
 
-/**
- * Extracts typography metadata (family name) from OpenType (.otf) and TrueType (.ttf) files.
- */
 object FontParser {
 
-    private const val TAG_NAME = 0x6E616D65 // 'name' in ASCII hex
+    private const val TAG_NAME = 0x6E616D65
 
     private const val NAME_ID_FAMILY = 1
     private const val NAME_ID_FULL = 4
@@ -36,7 +33,6 @@ object FontParser {
     private val SPACE_OR_CONTROL = Regex("[\\s\\p{Cntrl}]+")
     private const val MAX_NAME_LENGTH = 64
 
-    /** Whether [file] starts like a TrueType or OpenType font. */
     fun isFont(file: File): Boolean {
         if (!file.isFile || file.length() < 12) return false
         return try {
@@ -46,29 +42,23 @@ object FontParser {
         }
     }
 
-    /** Whether [header], a file's first four bytes, starts like a TrueType or OpenType font. */
     fun startsLikeFont(header: ByteArray): Boolean =
         header.size >= 4 && isSfntVersion(java.nio.ByteBuffer.wrap(header, 0, 4).int)
 
     private fun isSfntVersion(version: Int): Boolean =
         version == 0x00010000 ||
-            version == 0x4F54544F || // 'OTTO'
-            version == 0x74727565 // 'true'
+            version == 0x4F54544F ||
+            version == 0x74727565
 
-    /**
-     * Extracts the primary font family name from a font file.
-     * Returns null if the file cannot be parsed as a valid TTF/OTF font.
-     */
     fun extractFontName(file: File): String? {
         if (!file.exists() || file.length() < 12) return null
 
         try {
             RandomAccessFile(file, "r").use { raf ->
-                // Check header
                 if (!isSfntVersion(raf.readInt())) return null
 
                 val numTables = raf.readUnsignedShort()
-                raf.skipBytes(6) // searchRange, entrySelector, rangeShift
+                raf.skipBytes(6)
 
                 var nameTableOffset: Long? = null
                 var nameTableLength: Long? = null
@@ -127,7 +117,6 @@ object FontParser {
                             }
 
                             if (!str.isNullOrBlank()) {
-                                // Prefer Windows/Unicode over Mac, and Typographic > Family > Full
                                 val priority = when (nameId) {
                                     NAME_ID_TYPOGRAPHIC_FAMILY -> 300
                                     NAME_ID_FAMILY -> 200

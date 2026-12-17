@@ -51,7 +51,6 @@ class RendererGoneGuard(
     ) : WebViewClient() {
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            // The WebView is unusable now; the reader replaces it rather than touching it again.
             onRendererGone(detail.didCrash())
             return true
         }

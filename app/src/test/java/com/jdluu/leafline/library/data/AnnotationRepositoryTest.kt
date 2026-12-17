@@ -294,7 +294,6 @@ class AnnotationRepositoryTest {
 
         val updated = repository.getAnnotations("book-1").first { it.id == id }
         assertEquals("updated note", updated.note)
-        // Other fields preserved
         assertEquals("book-1", updated.bookId)
         assertEquals(chapterOne, updated.locatorJson)
         assertEquals(Annotation.DEFAULT_COLOR_HEX, updated.colorHex)

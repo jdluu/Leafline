@@ -54,9 +54,6 @@ import com.jdluu.leafline.theme.rememberReduceMotion
 import com.jdluu.leafline.theme.withTitleHyphens
 import kotlin.math.roundToInt
 
-/**
- * Detailed row item for displaying a library book in List view.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BookListRow(
@@ -95,7 +92,6 @@ fun BookListRow(
                 .padding(Padding.compact),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Cover thumbnail: 54.dp wide x 80.dp tall
             val bitmap = rememberCoverBitmap(book.coverPath)
             Box(
                 modifier = Modifier
@@ -161,7 +157,6 @@ fun BookListRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    // Status badge
                     Surface(
                         shape = MaterialTheme.shapes.extraSmall,
                         color = MaterialTheme.colorScheme.secondaryContainer

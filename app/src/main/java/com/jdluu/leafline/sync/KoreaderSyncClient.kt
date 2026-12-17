@@ -13,21 +13,22 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-/** Error raised for unexpected sync server responses. */
 open class KoreaderSyncException(
     message: String,
     val statusCode: Int? = null
 ) : Exception(message)
 
-/** The sync server address is not a web address Leafline can call. */
 class KoreaderInvalidAddressException : KoreaderSyncException("Invalid sync server URL")
 
-/** Contract for the KOReader-compatible sync endpoints, testable without OkHttp. */
+/**
+ * The server keeps places only for books it knows, and this file isn't one of them. Grimmory
+ * answers so for any file that doesn't match one in its own library.
+ */
+class KoreaderUnknownBookException : KoreaderSyncException("The sync server has no book with this hash", 404)
+
 interface KoreaderSyncApi {
-    /** Returns true when the credentials are accepted, false on 401. */
     suspend fun auth(serverUrl: String, username: String, password: String): Boolean
 
-    /** Returns the stored progress, or null when the server reports 404. */
     suspend fun getProgress(
         serverUrl: String,
         username: String,
@@ -35,7 +36,6 @@ interface KoreaderSyncApi {
         bookHash: String
     ): KoreaderRemoteProgress?
 
-    /** Uploads progress for a book hash. Throws on failure. */
     suspend fun putProgress(
         serverUrl: String,
         username: String,
@@ -44,7 +44,6 @@ interface KoreaderSyncApi {
     )
 }
 
-/** OkHttp implementation of the Grimmory KOReader-compatible sync API. */
 class KoreaderSyncClient(
     internal val httpClient: OkHttpClient = OkHttpClient(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
@@ -104,6 +103,7 @@ class KoreaderSyncClient(
         }
         val body = payload.toString().toRequestBody(JSON_MEDIA_TYPE)
         send(serverUrl, username, password, listOf(SYNCS, PROGRESS), body) { response ->
+            if (response.code == HTTP_NOT_FOUND) throw KoreaderUnknownBookException()
             if (!response.isSuccessful) {
                 throw KoreaderSyncException(
                     "Pushing progress failed with HTTP ${response.code}",
@@ -142,7 +142,6 @@ class KoreaderSyncClient(
             .joinToString("") { "%02x".format(it) }
         return Request.Builder()
             .url(url)
-            // The official server refuses requests that do not name an API version.
             .header("Accept", "application/vnd.koreader.v1+json")
             .header("X-Auth-User", username)
             .header("X-Auth-Key", md5Key)
@@ -187,7 +186,6 @@ class KoreaderSyncClient(
     private fun JsonObject.doubleOrNull(name: String): Double? {
         val value = get(name) ?: return null
         if (!value.isJsonPrimitive) return null
-        // A string such as "NaN" or "Infinity" reads as a number, and no place in a book is one.
         return runCatching { value.asJsonPrimitive.asDouble }.getOrNull()?.takeIf { it.isFinite() }
     }
 

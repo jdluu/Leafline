@@ -4,7 +4,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** When Leafline warns that a password would cross the network unencrypted. */
 class CleartextAddressTest {
 
     @Test

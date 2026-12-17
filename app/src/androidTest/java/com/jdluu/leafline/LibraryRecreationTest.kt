@@ -13,10 +13,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Rotation, a theme change, or a text-size change recreates MainActivity. An open dialog
- * and the name typed into it must still be there afterwards.
- */
 @RunWith(AndroidJUnit4::class)
 class LibraryRecreationTest {
 

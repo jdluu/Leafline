@@ -25,7 +25,6 @@ import org.readium.r2.streamer.parser.DefaultPublicationParser
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
-/** Searches the two-chapter fixture with the real engine instead of a fake iterator. */
 @OptIn(ExperimentalReadiumApi::class)
 @RunWith(RobolectricTestRunner::class)
 class BookSearchEngineTest {

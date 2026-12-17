@@ -32,10 +32,6 @@ data class LibraryBook(
         return "$s #$formattedIndex"
     }
 
-    /**
-     * Returns all books in [allBooks] belonging to the same series (trimmed, case-insensitive),
-     * sorted by numeric series index (nulls last), then title, then stableId.
-     */
     fun seriesPeers(allBooks: List<LibraryBook>): List<LibraryBook> {
         val currentSeries = series?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
         return allBooks
@@ -52,10 +48,6 @@ data class LibraryBook(
             )
     }
 
-    /**
-     * Returns the next book in the same series within [allBooks], or null when this is the last
-     * volume or no series peers exist.
-     */
     fun nextInSeries(allBooks: List<LibraryBook>): LibraryBook? {
         val sortedPeers = seriesPeers(allBooks)
         if (sortedPeers.size <= 1) return null

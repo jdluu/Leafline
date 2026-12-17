@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import com.jdluu.leafline.R
 import com.jdluu.leafline.library.labelRes as libraryLabelRes
 
-/** Every option shown to the reader has its own name, so no two options read alike. */
 class OptionLabelsTest {
 
     private fun assertDistinct(ids: List<Int>) = assertEquals(ids, ids.distinct())

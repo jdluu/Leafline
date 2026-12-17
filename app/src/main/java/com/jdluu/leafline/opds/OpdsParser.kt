@@ -2,6 +2,7 @@ package com.jdluu.leafline.opds
 
 import com.jdluu.leafline.JsonNesting
 import com.jdluu.leafline.XmlEntityGuard
+import com.jdluu.leafline.library.PlainDescription
 import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsGroup
@@ -15,9 +16,6 @@ import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.opds.numberOfItems
 import org.readium.r2.shared.util.Url
 
-/**
- * Parser for OPDS 1.x (Atom XML) and OPDS 2.0 (JSON) feeds.
- */
 object OpdsParser {
 
     private const val REL_ACQUISITION = "http://opds-spec.org/acquisition"
@@ -29,20 +27,13 @@ object OpdsParser {
 
     fun parse(data: ByteArray, feedUrlString: String, isJson: Boolean = false): OpdsFeedResult {
         val baseUrl = Url(feedUrlString) ?: throw OpdsReadableException("That isn't a web address. Check the catalog's address.")
-        // A catalog never declares entities; one that does could expand them until the app runs
-        // out of memory, so it reads as no catalog at all.
         if (XmlEntityGuard.declaresEntities(data)) throw OpdsNotAFeedException()
-        // Nesting no catalog uses: the XML parser slows with its square and the JSON one
-        // recurses once per level, so either would stall or overflow before failing.
         val text = String(data, Charsets.ISO_8859_1)
         val looksLikeJson = text.trimStart('\u00EF', '\u00BB', '\u00BF', ' ', '\t', '\r', '\n').firstOrNull().let { it == '{' || it == '[' }
         if (XmlEntityGuard.nestsTooDeep(data) || (looksLikeJson && JsonNesting.tooDeep(text))) {
             throw OpdsNotAFeedException()
         }
 
-        // Try the format the server named first, then the other: some servers label
-        // an Atom feed as JSON or the reverse. When neither reads, the address is a web
-        // page or some other document, and the parsers' own errors mean nothing to a reader.
         val parsers = listOf<(ByteArray, Url) -> ParseData>(OPDS2Parser::parse, OPDS1Parser::parse)
             .let { if (isJson) it else it.reversed() }
         val parseData: ParseData = parsers.firstNotNullOfOrNull { parser ->
@@ -52,7 +43,6 @@ object OpdsParser {
 
         val feed: Feed? = parseData.feed
         val singlePub: Publication? = parseData.publication
-        // Only read again when some entry arrives without a description.
         val descriptions = lazy { OpdsAtomDescriptions.fromAtomFeed(data, feedUrlString) }
 
         return if (feed != null) {
@@ -137,8 +127,6 @@ object OpdsParser {
             searchTemplateUrl = searchTemplateUrl,
             nextPageUrl = nextPageUrl,
             previousPageUrl = prevPageUrl,
-            // OPDS 2 `numberOfItems` or OPDS 1 `opensearch:totalResults`. On a shelf of
-            // shelves it counts the shelves, so it is kept only where books are listed.
             totalBooks = books.takeIf { it.isNotEmpty() }?.let {
                 (feed.metadata.numberOfItems ?: descriptions.value.totalResults)?.takeIf { it > 0 }
             }
@@ -182,16 +170,18 @@ object OpdsParser {
             href.resolve(baseUrl)?.toString() ?: href.toString()
         } ?: descriptions.value.findCover(pub.metadata.identifier, downloadUrl, feedUrlString)
 
-        // The catalog list is keyed by id, so an entry without one needs a fallback
-        // that two different books cannot share: a title alone repeats too often.
         val id = pub.metadata.identifier?.ifBlank { null }
             ?: downloadUrl
             ?: "title:$title|author:${author.orEmpty()}"
 
-        val summary = pub.metadata.description?.ifBlank { null }
-            ?: descriptions.value.find(pub.metadata.identifier, downloadUrl, feedUrlString)
+        val summary = PlainDescription.of(pub.metadata.description)
+            ?: descriptions.value.find(pub.metadata.identifier, downloadUrl, feedUrlString)?.let(PlainDescription::of)
 
-        val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
+        // A category without a label (Grimmory writes only `term`) is named by its term.
+        val categories = pub.metadata.subjects
+            .mapNotNull { it.name.trim().ifBlank { null } ?: it.code?.trim()?.ifBlank { null } }
+            .distinctBy { it.lowercase() }
+            .ifEmpty { descriptions.value.findCategories(pub.metadata.identifier, downloadUrl, feedUrlString) }
 
         val series = pub.metadata.belongsToSeries.firstOrNull { it.name.isNotBlank() }
             ?.let { it.name.trim() to it.position }
@@ -207,15 +197,16 @@ object OpdsParser {
             categories = categories,
             authors = authors,
             series = series?.first,
-            seriesPosition = series?.second
+            seriesPosition = series?.second,
+            publisher = pub.metadata.publishers.mapNotNull { it.name.trim().ifBlank { null } }
+                .distinct().joinToString(", ").ifBlank { null },
+            language = pub.metadata.languages.firstOrNull()?.trim()?.ifBlank { null },
+            publishedYear = pub.metadata.published?.let {
+                java.time.Instant.ofEpochSecond(it.epochSeconds).atZone(java.time.ZoneOffset.UTC).year
+            }
         )
     }
 
-    /**
-     * The link to download, or null when the catalog has no EPUB of the book. Servers list
-     * one link per format in any order, so a declared EPUB wins over a link with no format,
-     * and a link that declares another format is never used. A sample is not the book.
-     */
     private fun epubLink(links: List<Link>): Link? {
         val candidates = links.filterNot { link ->
             link.rels.any { it.startsWith("$REL_ACQUISITION/sample") || it == "preview" }
@@ -229,7 +220,6 @@ object OpdsParser {
     }
 }
 
-/** The address answered, but with a web page or other document instead of a catalog feed. */
 internal class OpdsNotAFeedException : OpdsReadableException(
     "This address doesn't lead to a catalog. Check the catalog's OPDS address, which often ends in /opds."
 )

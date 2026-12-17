@@ -35,7 +35,6 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 
-/** One licence, with the full text that ships inside the app. */
 internal enum class Licence(val title: String, @param:RawRes val text: Int) {
     APACHE_2_0("Apache License 2.0", R.raw.licence_apache_2_0),
     BSD_3_CLAUSE("BSD 3-Clause License", R.raw.licence_bsd_readium),
@@ -44,12 +43,10 @@ internal enum class Licence(val title: String, @param:RawRes val text: Int) {
     BITSTREAM_VERA("Bitstream Vera Fonts licence", R.raw.licence_bitstream_vera)
 }
 
-/** Third-party code and fonts compiled into Leafline. Names and holders are not translated. */
 internal data class OpenSourceComponent(
     val name: String,
     val copyright: String,
     val licence: Licence,
-    /** Anything the licence text alone does not say, such as a second licence. */
     val note: String? = null
 )
 
@@ -83,11 +80,6 @@ internal val OPEN_SOURCE_COMPONENTS = listOf(
     )
 )
 
-/**
- * Licence files are hard-wrapped near 80 columns, which breaks badly on a phone.
- * This joins the lines of each paragraph back together, keeping list items,
- * numbered clauses, rules, and copyright lines on lines of their own. Only whitespace changes.
- */
 internal fun reflowLicence(text: String): String {
     val startsOwnLine = Regex("""^(\*|-|•|\d+[.)]|\([a-z0-9]+\)|[a-z]\))\s""")
     val rule = Regex("""^[-=_*]{3,}$""")
@@ -116,10 +108,6 @@ internal fun reflowLicence(text: String): String {
         .trim()
 }
 
-/**
- * The libraries and fonts Leafline ships, each with its licence. Tapping an entry
- * opens its full text in place, so the notices stay readable offline.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OpenSourceLicencesSheet(onDismiss: () -> Unit) {

@@ -10,10 +10,6 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.content.IntentCompat
 
-/**
- * Foreground service that keeps TTS playback alive when the screen turns off or the
- * app is switched to the background.
- */
 class TtsAudioService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -57,7 +53,6 @@ class TtsAudioService : Service() {
                     }
 
                     if (!isPlaying) {
-                        // Allow user to dismiss notification when playback is paused
                         stopForeground(STOP_FOREGROUND_DETACH)
                     }
                 }.onFailure { e ->

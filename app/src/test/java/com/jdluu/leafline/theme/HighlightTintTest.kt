@@ -30,11 +30,9 @@ class HighlightTintTest {
                 "Expected hex to start with #55, got ${tint.hex}",
                 tint.hex.startsWith("#55")
             )
-            assertEquals(9, tint.hex.length) // # + 8 hex chars
+            assertEquals(9, tint.hex.length)
         }
     }
-
-    // --- WCAG utilities (reused) ---
 
     private fun relativeLuminance(hex: String): Double {
         val (r, g, b) = parseRgb(hex)

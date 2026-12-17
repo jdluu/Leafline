@@ -4,11 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * Durable record of an active reading session in Leafline.
- *
- * Stored locally in Room; never synced, exported, or transmitted.
- */
 @Entity(
     tableName = "reading_sessions",
     indices = [

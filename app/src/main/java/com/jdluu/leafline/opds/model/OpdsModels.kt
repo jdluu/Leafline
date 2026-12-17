@@ -2,9 +2,6 @@ package com.jdluu.leafline.opds.model
 
 import com.jdluu.leafline.library.LibraryBook
 
-/**
- * Representation of an OPDS catalog feed source (built-in or user-added custom feed).
- */
 data class OpdsFeedSource(
     val id: String,
     val title: String,
@@ -15,9 +12,6 @@ data class OpdsFeedSource(
     val password: String? = null,
     val authToken: String? = null
 ) {
-    /**
-     * Computes the Authorization header string (HTTP Basic or Bearer) if credentials are present.
-     */
     fun authHeader(): String? {
         if (!authToken.isNullOrBlank()) {
             return "Bearer ${authToken.trim()}"
@@ -36,9 +30,6 @@ data class OpdsFeedSource(
         get() = !authToken.isNullOrBlank() || !username.isNullOrBlank() || !password.isNullOrBlank()
 }
 
-/**
- * An individual publication item available for download in an OPDS catalog.
- */
 data class OpdsBook(
     val id: String,
     val title: String,
@@ -47,13 +38,13 @@ data class OpdsBook(
     val coverUrl: String? = null,
     val downloadUrl: String? = null,
     val categories: List<String> = emptyList(),
-    /** Each author on its own; [author] joins them for display. */
     val authors: List<String> = emptyList(),
     val series: String? = null,
-    /** The book's number in [series], such as 2.0 or 8.5. */
-    val seriesPosition: Double? = null
+    val seriesPosition: Double? = null,
+    val publisher: String? = null,
+    val language: String? = null,
+    val publishedYear: Int? = null
 ) {
-    /** "Blood and Ash #2", as the library writes it, or null outside a series. */
     fun formattedSeries(): String? {
         val name = series?.trim()?.ifEmpty { null } ?: return null
         val position = seriesPosition ?: return name
@@ -62,9 +53,6 @@ data class OpdsBook(
     }
 }
 
-/**
- * A navigation link within an OPDS catalog (e.g. subcategory, author shelf, genre).
- */
 data class OpdsNavigationLink(
     val title: String,
     val href: String,
@@ -72,18 +60,12 @@ data class OpdsNavigationLink(
     val count: Int? = null
 )
 
-/**
- * A named group of publications or navigation links within an OPDS feed.
- */
 data class OpdsGroup(
     val title: String,
     val books: List<OpdsBook> = emptyList(),
     val navigationLinks: List<OpdsNavigationLink> = emptyList()
 )
 
-/**
- * The parsed result of an OPDS feed (compatible with OPDS 1.x and OPDS 2.0).
- */
 data class OpdsFeedResult(
     val title: String,
     val feedUrl: String,
@@ -93,34 +75,24 @@ data class OpdsFeedResult(
     val searchTemplateUrl: String? = null,
     val nextPageUrl: String? = null,
     val previousPageUrl: String? = null,
-    /** How many books the whole shelf holds across its pages, when the catalog says. */
     val totalBooks: Int? = null
 ) {
-    /** The shelf's full count, only while it is more than the books already shown. */
     val unshownTotal: Int?
         get() = totalBooks?.takeIf { it > books.size }
 }
 
-/**
- * An item in the breadcrumb navigation stack for hierarchical catalog browsing.
- */
 data class BreadcrumbItem(
     val title: String,
     val url: String
 )
 
-/**
- * Lifecycle state of a catalog book download and import.
- */
 sealed interface DownloadStatus {
     object Idle : DownloadStatus
     data class Downloading(val progressFraction: Float) : DownloadStatus
     object Importing : DownloadStatus
     data class Success(val book: LibraryBook) : DownloadStatus
-    /** [message] is the network's explanation, when it gave one. */
     data class Error(val reason: DownloadFailure, val message: String? = null) : DownloadStatus
 }
 
-/** Why a catalog download did not reach the library. The catalog screen puts it into words. */
 enum class DownloadFailure { NO_LINK, NOT_EPUB, DRM_PROTECTED, FAILED
 }

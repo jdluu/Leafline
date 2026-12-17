@@ -75,11 +75,6 @@ import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.sheetBelowStatusBar
 import androidx.compose.ui.res.pluralStringResource
 
-/**
- * Loading surface shown until the library store has produced its first book
- * list. Kept separate from the empty state so a real empty library is never
- * confused with one that is still being read.
- */
 @Composable
 internal fun LibraryLoadingState() {
     val stringRes = LocalResources.current
@@ -206,8 +201,6 @@ internal fun LibraryFoldersSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(modifier = Modifier.padding(Padding.screen)) {
-            // A flow row: at the largest text sizes the buttons wrap below the title
-            // instead of being squeezed until "Add" stands one letter per line.
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -370,10 +363,6 @@ internal fun LibraryFoldersSheet(
     }
 }
 
-/**
- * Accessible summary of the most recent folder rescan, including per-folder
- * failures.
- */
 @Composable
 private fun RescanSummaryRow(
     summary: RescanSummary,
@@ -412,9 +401,6 @@ private fun RescanSummaryRow(
                 )
             }
             if (totals.failures.isNotEmpty()) {
-                // The count alone leaves the reader guessing which books to look at, so name
-                // them the way an import does. The summary lives in the view model, so the
-                // dialog only needs to remember that it is open.
                 var showFailures by rememberSaveable { mutableStateOf(false) }
                 TextButton(onClick = { showFailures = true }) {
                     Text(stringResource(R.string.library_rescan_see_failed_files))
@@ -435,13 +421,8 @@ private fun RescanSummaryRow(
             if (failureCount > 0) {
                 summary.folderResults.filterIsInstance<FolderRescanResult.Failed>()
                     .forEach { failed ->
-                        // Name the folder, not the exception: the reason is a system message
-                        // such as a SecurityException, and with several folders the reader
-                        // needs to know which one to reselect.
                         val label = folders.firstOrNull { it.uri == failed.folderUri }?.label
                             ?: stringResource(R.string.library_unnamed_folder)
-                        // An icon as well as the colour, and the whole name: the sheet's
-                        // live region already announces it, so this row adds none.
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -551,8 +532,6 @@ internal fun LibrarySortSheet(
         ) {
             Text(stringResource(R.string.library_sort_and_filter), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(Spacing.sm))
-            // Only the options scroll. Done stays pinned below them, the same shape the
-            // export sheet uses, so the action is reachable without scrolling past 12 rows.
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -615,7 +594,6 @@ internal fun LibrarySortSheet(
     }
 }
 
-/** One single-choice row in the sort and filter sheet. */
 @Composable
 private fun SheetOptionRow(
     label: String,

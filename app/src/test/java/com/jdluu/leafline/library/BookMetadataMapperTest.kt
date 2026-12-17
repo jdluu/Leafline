@@ -97,6 +97,19 @@ class BookMetadataMapperTest {
 
     @OptIn(ExperimentalTime::class)
     @Test
+    fun `a description written as html is stored as text`() {
+        val metadata = Metadata().copy(description = "<div><p>One <i>long</i> night.</p><p>Then dawn.</p></div>")
+        val result = BookMetadataMapper.map(
+            metadata = metadata,
+            filePath = "/path/to/file.epub",
+            fileHash = "hash123",
+            addedAt = Instant.parse("2024-01-15T10:30:00Z")
+        )
+        assertEquals("One long night.\n\nThen dawn.", result.description)
+    }
+
+    @OptIn(ExperimentalTime::class)
+    @Test
     fun `an author named twice is listed once`() {
         val metadata = Metadata().copy(
             authors = listOf(

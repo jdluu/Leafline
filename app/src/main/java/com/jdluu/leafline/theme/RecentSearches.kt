@@ -25,10 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/**
- * Searches made before, one per row. Searching again and removing are separate targets
- * of at least 48dp, which a chip with a remove icon inside it cannot offer.
- */
 @Composable
 internal fun RecentSearches(
     searches: List<String>,

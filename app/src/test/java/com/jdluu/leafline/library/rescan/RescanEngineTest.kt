@@ -49,9 +49,6 @@ class RescanEngineTest {
             persistUpdated = { updated += it }
         )
 
-        // Identical content hash surfaced under a different display name/path.
-        // Importing the same document yields the same title; only the resolved
-        // target path differs, which must not retarget the existing record.
         val imported = book("b1", filePath = "/new/b.epub", fileHash = "hash-a")
             .copy(title = existing.title)
         val counts = engine.reconcile(listOf(ScannedFile.Imported(imported)))
@@ -319,7 +316,6 @@ class RescanEngineTest {
             lookupByStableId = { if (it == "stable-id") prior else null }
         )
 
-        // Content changed: new hash, but the same stable identity already exists.
         val imported = book(
             stableId = "stable-id",
             filePath = "/files/book-2.epub",
@@ -333,7 +329,6 @@ class RescanEngineTest {
         assertEquals("stable-id", persisted.stableId)
         assertEquals("/files/book-2.epub", persisted.filePath)
         assertEquals("new-hash", persisted.fileHash)
-        // Reading state survives the content change.
         assertEquals("{locator}", persisted.lastLocatorJson)
         assertEquals(ReadingStatus.READING, persisted.readingStatus)
     }
@@ -343,8 +338,6 @@ class RescanEngineTest {
         val updated = mutableListOf<LibraryBook>()
         val added = mutableListOf<LibraryBook>()
         val existing = book("b1", filePath = "/files/book.epub", fileHash = "X")
-        // Second occurrence resolves to the same path because the shared
-        // occupied map pins identical content to the same target.
         val engine = engine(
             loadExisting = { if (it == "X") existing else null },
             persistAdded = { added += it },

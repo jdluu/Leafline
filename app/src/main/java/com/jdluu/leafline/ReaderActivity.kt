@@ -151,10 +151,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val TAG = "ReaderActivity"
         private const val NAVIGATOR_TAG = "EpubNavigatorFragment"
         private const val STATE_TTS_RESUME = "reader.tts_resume"
-        /** How long the loading screen waits for the first page before the reader shows. */
         private const val SLOW_FIRST_PAGE_MILLIS = 3_000L
 
-        /** When the reader last reopened after losing its page renderer, across recreations. */
         private var lastRendererReopenMillis: Long? = null
         private const val EXTRA_FILE_PATH = "extra_file_path"
         private const val ANNOTATION_DECORATION_GROUP = "leafline-annotations"
@@ -165,14 +163,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val TOC_FRAGMENT_ANSWERS = 4
         private const val TOC_FRAGMENT_RETRY_MILLIS = 200L
 
-        /** Where the reader is offered to mark the book finished. */
         private const val FINISH_OFFER_PROGRESSION = 0.98
 
-        /**
-         * Opens [filePath] in the task's one reader. A reader already in the task takes the
-         * intent through [onNewIntent] rather than a second one stacking on it: a stale reader
-         * left underneath would save its older place over the newer one when it resumed.
-         */
         fun newIntent(context: Context, filePath: String, showToolbar: Boolean = false): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra(EXTRA_FILE_PATH, filePath)
@@ -181,7 +173,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             }
         }
 
-        /** Whether an intent for [requested] asks the reader open on [current] for another book. */
         internal fun opensAnotherBook(current: String?, requested: String?): Boolean {
             if (requested.isNullOrEmpty()) return false
             if (current.isNullOrEmpty()) return true
@@ -191,12 +182,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // The same book (the app shortcut, the library) or none (the read-aloud notification):
-        // stay on the page already open.
         if (!opensAnotherBook(getIntent()?.getStringExtra(EXTRA_FILE_PATH), intent.getStringExtra(EXTRA_FILE_PATH))) {
             return
         }
-        // Another book: this reader saves its place as it finishes, and a fresh one opens it.
         finish()
         startActivity(Intent(intent).setFlags(0))
     }
@@ -223,18 +211,10 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     private lateinit var ttsController: ReaderTtsController
     private var ttsMediaSessionManager: TtsMediaSessionManager? = null
 
-    /** Href of a TTS-driven follow; jumps to it are not recorded in history. */
     private var suppressedJumpHref: String? = null
 
-    /** Set while Return or Forward moves the page, so that move is not recorded as a new jump. */
     private var historyMoveInFlight = false
 
-    /** Lazily wired once the navigator exists; see onCreate. */
-    /**
-     * The locator at [progression] (0 to 1) of the whole book, used when a sync
-     * peer only reports a percentage. Falls back to the nearest listed position.
-     */
-    /** [locator] in this copy of the book; see [SavedPlace]. Null when it cannot be placed. */
     private suspend fun placeInBook(locator: Locator): Locator? {
         val pub = publication ?: return locator
         return SavedPlace.resolve(
@@ -266,24 +246,13 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         navigator?.go(locator, false)
     }
 
-    /**
-     * True once this instance has opened the book. The view model outlives a rotation and
-     * already reports the book as loaded, so the overlay needs its own signal.
-     */
     private var readerReady by mutableStateOf(false)
-    // The book is open before its first page is laid out, and one long chapter can take the
-    // WebView many seconds. The loading screen waits for the page a little, then the reader
-    // shows with a spinner so its controls and contents work in the meantime.
     private var firstPageLoaded by mutableStateOf(false)
 
-    // Read aloud lives with this activity, so turning the phone or changing the theme ends it.
-    // Set when the activity was recreated mid-playback, to start it again once the page is in.
     private var resumeTtsOnPageLoad = false
     private var pageLoadIsSlow by mutableStateOf(false)
 
-    /** Every page's WebView reports a lost renderer; only the first report acts. */
     private var rendererGoneHandled = false
-    /** A fixed-layout book keeps its publisher's pages, so the settings sheet offers less. */
     private var fixedLayout by mutableStateOf(false)
     private var currentBook: LibraryBook? = null
     private lateinit var settingsController: ReaderSettingsController
@@ -310,10 +279,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    /**
-     * The process drawing the pages crashed or Android reclaimed it. Reopening rebuilds the
-     * pages at the saved place; a page that crashes it again straight away closes the reader.
-     */
     private fun onPageRendererGone(crashed: Boolean) {
         if (rendererGoneHandled) return
         rendererGoneHandled = true
@@ -340,8 +305,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         // stands in until the real factory replaces the fragment below.
         supportFragmentManager.fragmentFactory = EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
-        // The placeholder refuses to resume, and the real navigator is only attached once the
-        // publication has reopened, so drop the restored placeholder straight away.
         supportFragmentManager.findFragmentByTag(NAVIGATOR_TAG)?.let { restored ->
             supportFragmentManager.commitNow { remove(restored) }
         }
@@ -536,26 +499,19 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             )
                         }
                     ).getOrElse {
-                        // A refused asset stays ours to close; only a publication takes it over.
                         asset.close()
                         throw RuntimeException("Failed to open publication: $it")
                     }
-                    // Imports refuse DRM books now, but older libraries can hold one. Stop here,
-                    // before the book is marked as being read, instead of failing in the navigator.
                     if (openedPub.isRestricted) {
                         runCatching { openedPub.close() }
                         throw DrmProtectedEpubException()
                     }
-                    // A book whose spine lists no pages has nothing to show, and the
-                    // navigator throws on it; older imports did not refuse one.
                     if (openedPub.readingOrder.isEmpty()) {
                         runCatching { openedPub.close() }
                         throw IllegalStateException("Publication has an empty reading order")
                     }
                     book to openedPub
                 }
-                // Hold it before the next suspension, so a reader destroyed while the book is
-                // still loading closes it in onDestroy rather than leaking its open zip.
                 this@ReaderActivity.publication = pub
                 loadedBook?.let { book ->
                     settingsController.useBookText(
@@ -563,8 +519,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     )
                 }
 
-                // Hardcover and the finish offer read the status from here, so it has to match
-                // what is written to the library below.
                 currentBook = loadedBook?.let { it.copy(readingStatus = it.readingStatus.whenOpened) }
                 val stableId = loadedBook?.stableId
                 viewModel.setBookStableId(stableId)
@@ -580,8 +534,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
 
-                // On recreation the retained view model holds the live position, which can be
-                // newer than the row saved asynchronously in onPause.
                 val retainedLocator = if (savedInstanceState != null) {
                     viewModel.uiState.value.currentLocation
                 } else {
@@ -596,7 +548,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                 }
 
-                // The library's copy comes first: the reader may have corrected it there.
                 val loadedTitle = loadedBook?.title?.ifBlank { null } ?: pub.metadata.title ?: getString(R.string.reader_fallback_title)
                 val loadedAuthor = loadedBook?.authors?.firstOrNull() ?: pub.metadata.authors.firstOrNull()?.name
                 val ttsFactory = runCatching {
@@ -610,8 +561,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                         navigatorProvider = { navigator },
                         controller = { ttsController },
                         onUtterance = ::onTtsUtterance,
-                        // Following the voice is not a jump the reader made: mark the target so
-                        // onJumpToLocator neither records history nor shows a banner.
                         onFollow = { suppressedJumpHref = it.href.toString() }
                     )
                 }
@@ -764,8 +713,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
                 supportFragmentManager.fragmentFactory = fragmentFactory
 
-                // The phone may have been locked or Home pressed while the book was opening.
-                // Fragments cannot be attached then, so wait until the reader is back.
                 lifecycle.withStarted {
                     supportFragmentManager.commitNow {
                         replace(R.id.navigator_container, EpubNavigatorFragment::class.java, null, NAVIGATOR_TAG)
@@ -784,8 +731,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 )
                 navigator?.addInputListener(tapZoneHandler.inputListener)
                 navigator?.let { activeNavigator ->
-                    // The reading direction is known only once the navigator has laid
-                    // the book out, and can change with the reader's settings.
                     lifecycleScope.launch {
                         activeNavigator.overflow.collect { overflow ->
                             viewModel.setBookIsRightToLeft(overflow.readingProgression == ReadingProgression.RTL)
@@ -803,9 +748,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 }
                 navigator?.let { activeNavigator ->
                     launch {
-                        // Opening the controls asks again: the chapter buttons go by the answer,
-                        // and a new font or text size can move a heading without moving the place.
-                        // Picking a chapter that starts on the same page asks again too.
                         viewModel.uiState
                             .map { listOf(it.currentLocation, it.tocLinks, it.toolbarVisible, it.chosenTocHref) }
                             .distinctUntilChanged()
@@ -826,7 +768,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 CustomFontInjector.inject(activeNavigator, viewModel.uiState.value.customFonts)
                             }
                             tapZoneHandler.onReadingPositionChanged(locator)
-                            // Read aloud turns pages on its own; that is reading too.
                             idleTimer.onActivity()
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
@@ -929,15 +870,12 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     pageLoadIsSlow = true
                 }
             } catch (e: CancellationException) {
-                // Rotation or leaving the screen, not a broken book.
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to open publication", e)
                 val message = if (e is DrmProtectedEpubException) {
                     getString(R.string.reader_drm_protected)
                 } else {
-                    // The cause is a Readium error chain, with class names; it goes to the log,
-                    // and the reader gets a sentence they can act on.
                     getString(R.string.reader_epub_open_failed)
                 }
                 Toast.makeText(this@ReaderActivity, message, Toast.LENGTH_LONG).show()
@@ -946,10 +884,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    /**
-     * Asks the page which contents anchor it has reached. Waits for the page to load, then asks
-     * a few more times, because the first answer can come before the text is laid out.
-     */
     private suspend fun findActiveTocFragment(
         activeNavigator: EpubNavigatorFragment,
         href: String,
@@ -984,11 +918,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         viewModel.setToolbarVisible(false)
     }
 
-    /**
-     * Builds the preferences handed to the Readium navigator, mapping the pure
-     * Kotlin [com.jdluu.leafline.reader.theme.ReaderTheme] onto the Readium
-     * theme at this Android boundary.
-     */
     private fun ReaderSettings.toNavigatorPreferences(): EpubPreferences {
         val pageTheme = windowController.pageThemeFor(theme)
         val baseTheme = pageTheme.toReadiumTheme()
@@ -1020,7 +949,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val stableId = state.bookStableId
         val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
         if (stableId != null && locJson != null) {
-            // Pausing can precede destruction; the save must outlive this scope.
             lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
                 try {
                     libraryRepository.saveLastLocator(
@@ -1067,7 +995,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val closingPublication = publication
         publication = null
         windowController.release()
-        // Tears down the navigator and its WebViews before the book they read from closes.
         super.onDestroy()
         // Close it on every destroy, rotation and theme changes included: the recreated
         // reader opens its own copy, so one left open here leaks a zip file descriptor.
@@ -1089,11 +1016,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         )
     }
 
-    /**
-     * Passes touches through to the page unless the overlay is interactive or a gesture
-     * starts on a floating control (the Return capsule, a snackbar action). Such a
-     * gesture stays with the overlay until it ends, so the button receives its up event.
-     */
     private class ReaderOverlayTouchContainer(
         context: Context,
         private val floatingControls: FloatingControlRegions,
@@ -1121,7 +1043,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     private fun importFontFromUri(androidUri: Uri) = lifecycleScope.launch {
-        // A CJK font is tens of megabytes; copying it on the main thread froze the reader.
         val imported = withContext(Dispatchers.IO) {
             val fileName = contentResolver.query(androidUri, null, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
@@ -1133,8 +1054,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
         imported.onFailure { e ->
             Log.w(TAG, "Could not import font", e)
-            // A toast, not a snackbar: the picker is opened from the settings sheet, whose own
-            // window would cover a snackbar in the reader's.
             Toast.makeText(this@ReaderActivity, R.string.reader_settings_font_import_failed, Toast.LENGTH_LONG).show()
         }
         imported.onSuccess { (customFont, updatedFonts) ->
@@ -1155,9 +1074,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             viewModel.uiState.value.isOverlayInteractive
         }
         val composeView = ComposeView(this).apply {
-            // Reader chrome (drawer, sheets, dialogs) has to use the same Leafline scheme as
-            // the rest of the app. Without this wrapper the overlays fell back to Material's
-            // baseline palette: lilac drawer surfaces and purple tab and row accents.
             setContent {
                 val appearanceMode = remember {
                     AppearanceStore.fromContext(this@ReaderActivity).load()
@@ -1197,8 +1113,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             val resolvedChapterTitle = uiState.resolveCurrentChapterTitle()
                             val currentSettings by settingsController.settings.collectAsState()
                             val bookTextActive by settingsController.bookTextActive.collectAsState()
-                            // The minimal footer is drawn over the page, so reserve its height in the
-                            // navigator; otherwise the last line of every page runs under the label.
                             LaunchedEffect(currentSettings.showMinimalHud) {
                                 windowController.applyReadingFooterInset(currentSettings.showMinimalHud)
                             }
@@ -1263,7 +1177,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                 customFonts = uiState.customFonts,
                                 onImportFont = {
                                     fontPickerLauncher.launchOrElse(arrayOf("font/*", "application/*")) {
-                                        // A toast: the settings sheet covers the reader's snackbar.
                                         Toast.makeText(this@ReaderActivity, R.string.no_files_app, Toast.LENGTH_LONG).show()
                                     }
                                 },
@@ -1391,13 +1304,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         addContentView(touchContainer, layoutParams)
     }
 
-    // Activity.dispatchKeyEvent is public; androidx core marks its own override restricted,
-    // which lint reports on every subclass that overrides it.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // The focused page view takes media buttons before the window's fallback passes
-        // them to the media session, so a headset's pause did nothing while the reader
-        // was open. Send them to the session directly.
         if (com.jdluu.leafline.reader.navigation.HardwareKeyNavigator.isMediaButton(event.keyCode)) {
             getSystemService(AudioManager::class.java)?.dispatchMediaKeyEvent(event)
             return true
@@ -1453,7 +1361,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     override fun onJumpToLocator(locator: Locator) {
-        // TTS sentence following shares the current href: never treat it as a jump.
         if (suppressedJumpHref == locator.href.toString()) {
             suppressedJumpHref = null
             return
@@ -1524,7 +1431,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         viewModel.setPageAnnouncement(getString(R.string.reader_navigated_forward))
     }
 
-    /** Keeps the chapter shown in the notification and media session on the sentence read. */
     private fun onTtsUtterance(utteranceLocator: Locator) {
         ttsController.onLocatorChanged(utteranceLocator.href.toString())
         val chapterTitle = viewModel.updateTtsChapterForUtterance(
@@ -1549,14 +1455,8 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         }
     }
 
-    /** True once this reader has offered to mark the book finished. */
     private var finishOffered = false
 
-    /**
-     * Offers, once per visit and while the reader is on the page, to mark the book
-     * finished near its end. This used to be a dialog raised from onStop, which popped
-     * up whenever the app was backgrounded near the end and could leak a window.
-     */
     private fun maybeOfferFinish(locator: Locator) {
         if (finishOffered) return
         val book = currentBook ?: return

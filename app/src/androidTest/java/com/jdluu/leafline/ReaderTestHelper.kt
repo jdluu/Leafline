@@ -23,19 +23,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.regex.Pattern
 
-/**
- * Reusable instrumented test helpers for preparing the device, copying EPUB
- * test assets to app-private storage, launching [ReaderActivity] directly
- * without depending on [MainActivity], and asserting rendered content.
- */
 object ReaderTestHelper {
 
     const val DEFAULT_TIMEOUT_MILLIS = 20000L
 
-    /**
-     * Wakes the screen and dismisses the keyguard so that accessibility
-     * inspection and UI Automator find queries operate reliably.
-     */
     fun prepareDevice(uiDevice: UiDevice) {
         if (!uiDevice.isScreenOn) {
             uiDevice.wakeUp()
@@ -43,10 +34,6 @@ object ReaderTestHelper {
         uiDevice.executeShellCommand("wm dismiss-keyguard")
     }
 
-    /**
-     * Copies an EPUB asset bundled with the androidTest APK into app-private
-     * storage (`targetContext.filesDir`) so [ReaderActivity] can open it.
-     */
     fun copyAssetToPrivateStorage(
         assetName: String,
         targetFileName: String = assetName
@@ -62,11 +49,6 @@ object ReaderTestHelper {
         return destination
     }
 
-    /**
-     * Launches [ReaderActivity] directly for the specified EPUB file and waits
-     * for the Readium navigator WebView to mount. If [expectedText] is provided,
-     * also waits for and asserts that the distinctive text is rendered.
-     */
     fun launchReader(
         uiDevice: UiDevice,
         epubFile: File,
@@ -92,9 +74,6 @@ object ReaderTestHelper {
         return webView
     }
 
-    /**
-     * Polls for the first selector that matches, instead of a single-shot findObject.
-     */
     fun waitForAny(
         uiDevice: UiDevice,
         timeoutMillis: Long,
@@ -110,7 +89,6 @@ object ReaderTestHelper {
         return null
     }
 
-    /** Polls [condition] until it holds or [timeoutMillis] passes. */
     fun waitUntil(timeoutMillis: Long, condition: () -> Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + timeoutMillis
         while (SystemClock.elapsedRealtime() < deadline) {
@@ -140,16 +118,12 @@ object ReaderTestHelper {
         return answer.get()
     }
 
-    /** The reader's page on screen; the pager keeps its neighbours loaded off screen. */
     fun visibleWebView(view: View): WebView? = when {
         view is WebView -> view.takeIf { it.isShown && it.getGlobalVisibleRect(Rect()) }
         view is ViewGroup -> view.children.firstNotNullOfOrNull { visibleWebView(it) }
         else -> null
     }
 
-    /**
-     * Deletes the given file from app-private storage if it exists.
-     */
     fun cleanupFile(file: File?) {
         file?.let {
             if (it.exists()) {
@@ -158,9 +132,6 @@ object ReaderTestHelper {
         }
     }
 
-    /**
-     * Closes the reader activity by pressing back and waiting for idle.
-     */
     fun closeReader(uiDevice: UiDevice) {
         uiDevice.pressBack()
         uiDevice.waitForIdle()

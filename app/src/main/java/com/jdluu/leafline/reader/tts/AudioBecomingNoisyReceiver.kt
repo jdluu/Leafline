@@ -6,10 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 
-/**
- * Listens for headphone/Bluetooth disconnection ([AudioManager.ACTION_AUDIO_BECOMING_NOISY])
- * and triggers an action (such as pausing speech playback).
- */
 class AudioBecomingNoisyReceiver(
     private val onAudioBecomingNoisy: () -> Unit
 ) : BroadcastReceiver() {
@@ -35,7 +31,6 @@ class AudioBecomingNoisyReceiver(
             try {
                 context.unregisterReceiver(this)
             } catch (ignored: IllegalArgumentException) {
-                // Receiver was not registered or already unregistered
             }
             isRegistered = false
         }
