@@ -104,8 +104,8 @@ internal fun OpdsBookDetailDialog(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    val cover = com.jdluu.leafline.opds.rememberOpdsCoverBitmap(book.coverUrl, coverAuthHeader)
+                val cover = com.jdluu.leafline.opds.rememberOpdsCoverBitmap(book.coverUrl, coverAuthHeader)
+                val coverImage: @Composable () -> Unit = {
                     if (cover != null) {
                         androidx.compose.foundation.Image(
                             bitmap = cover.asImageBitmap(),
@@ -117,8 +117,10 @@ internal fun OpdsBookDetailDialog(
                                 .clip(MaterialTheme.shapes.small)
                         )
                     }
+                }
+                val details: @Composable (Modifier) -> Unit = { modifier ->
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         if (!book.author.isNullOrBlank()) {
@@ -140,6 +142,15 @@ internal fun OpdsBookDetailDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
+                if (LocalDensity.current.fontScale > STACKED_PREVIEW_FONT_SCALE) {
+                    coverImage()
+                    details(Modifier.fillMaxWidth())
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        coverImage()
+                        details(Modifier.weight(1f))
                     }
                 }
 
@@ -493,3 +504,4 @@ internal fun OpdsDeleteCatalogDialog(
 }
 
 private const val STACKED_AUTH_CHOICE_FONT_SCALE = 1.5f
+private const val STACKED_PREVIEW_FONT_SCALE = 1.5f
