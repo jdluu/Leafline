@@ -2,6 +2,7 @@ package com.jdluu.leafline.opds
 
 import com.jdluu.leafline.JsonNesting
 import com.jdluu.leafline.XmlEntityGuard
+import com.jdluu.leafline.library.PlainDescription
 import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsGroup
@@ -188,10 +189,15 @@ object OpdsParser {
             ?: downloadUrl
             ?: "title:$title|author:${author.orEmpty()}"
 
-        val summary = pub.metadata.description?.ifBlank { null }
-            ?: descriptions.value.find(pub.metadata.identifier, downloadUrl, feedUrlString)
+        // Catalogs pass EPUB descriptions on as they are, HTML and all.
+        val summary = PlainDescription.of(pub.metadata.description)
+            ?: descriptions.value.find(pub.metadata.identifier, downloadUrl, feedUrlString)?.let(PlainDescription::of)
 
-        val categories = pub.metadata.subjects.mapNotNull { it.name.ifBlank { null } }
+        // A category without a label (Grimmory writes only `term`) is named by its term.
+        val categories = pub.metadata.subjects
+            .mapNotNull { it.name.trim().ifBlank { null } ?: it.code?.trim()?.ifBlank { null } }
+            .distinctBy { it.lowercase() }
+            .ifEmpty { descriptions.value.findCategories(pub.metadata.identifier, downloadUrl, feedUrlString) }
 
         val series = pub.metadata.belongsToSeries.firstOrNull { it.name.isNotBlank() }
             ?.let { it.name.trim() to it.position }
@@ -207,7 +213,13 @@ object OpdsParser {
             categories = categories,
             authors = authors,
             series = series?.first,
-            seriesPosition = series?.second
+            seriesPosition = series?.second,
+            publisher = pub.metadata.publishers.mapNotNull { it.name.trim().ifBlank { null } }
+                .distinct().joinToString(", ").ifBlank { null },
+            language = pub.metadata.languages.firstOrNull()?.trim()?.ifBlank { null },
+            publishedYear = pub.metadata.published?.let {
+                java.time.Instant.ofEpochSecond(it.epochSeconds).atZone(java.time.ZoneOffset.UTC).year
+            }
         )
     }
 

@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,6 +63,16 @@ import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.theme.LeaflineTextField
 import com.jdluu.leafline.theme.Spacing
 
+/** "Blue Box Press · 2020 · English": what the catalog says about the edition. */
+internal fun bookFacts(book: OpdsBook, locale: java.util.Locale = java.util.Locale.getDefault()): String = listOfNotNull(
+    book.publisher,
+    book.publishedYear?.toString(),
+    book.language?.let { code ->
+        java.util.Locale.forLanguageTag(code).getDisplayLanguage(locale).ifBlank { null }
+            ?.replaceFirstChar { it.titlecase(locale) }
+    }
+).joinToString(" · ")
+
 @Composable
 internal fun OpdsBookDetailDialog(
     book: OpdsBook,
@@ -66,7 +80,8 @@ internal fun OpdsBookDetailDialog(
     isInLibrary: Boolean,
     onDismiss: () -> Unit,
     onDownloadClick: () -> Unit,
-    onOpenInReader: () -> Unit
+    onOpenInReader: () -> Unit,
+    coverAuthHeader: String? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -84,13 +99,43 @@ internal fun OpdsBookDetailDialog(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                if (!book.author.isNullOrBlank()) {
-                    Text(
-                        text = stringResource(R.string.opds_by, book.author.toString()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    val cover = com.jdluu.leafline.opds.rememberOpdsCoverBitmap(book.coverUrl, coverAuthHeader)
+                    if (cover != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = cover.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .width(88.dp)
+                                .aspectRatio(2f / 3f)
+                                .clip(MaterialTheme.shapes.small)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        if (!book.author.isNullOrBlank()) {
+                            Text(
+                                text = stringResource(R.string.opds_by, book.author.toString()),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        book.formattedSeries()?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        val facts = remember(book) { bookFacts(book) }
+                        if (facts.isNotEmpty()) {
+                            Text(
+                                text = facts,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 // Subjects are information, not actions, so they read as text that wraps

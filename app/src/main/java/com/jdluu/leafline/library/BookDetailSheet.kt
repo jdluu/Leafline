@@ -112,7 +112,8 @@ internal fun BookDetailSheet(
     var optimisticSeries by remember(book.stableId, book.series) { mutableStateOf(book.series) }
     var optimisticSeriesIndex by remember(book.stableId, book.seriesIndex) { mutableStateOf(book.seriesIndex) }
     var optimisticPublisher by remember(book.stableId, book.publisher) { mutableStateOf(book.publisher) }
-    var optimisticDescription by remember(book.stableId, book.description) { mutableStateOf(book.description) }
+    // Books imported before descriptions were cleaned still hold their HTML.
+    var optimisticDescription by remember(book.stableId, book.description) { mutableStateOf(PlainDescription.of(book.description)) }
     var showEditMetadataDialog by rememberSaveable(book.stableId) { mutableStateOf(false) }
 
     // Hardcover tracking for this one book. Read straight from the container rather
