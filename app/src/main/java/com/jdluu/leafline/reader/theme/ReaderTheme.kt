@@ -25,11 +25,3 @@ fun ReaderTheme.toReadiumTheme(): Theme {
         ReaderTheme.SEPIA -> Theme.SEPIA
     }
 }
-
-fun Theme.toReaderTheme(): ReaderTheme {
-    return when (this) {
-        Theme.LIGHT -> ReaderTheme.LIGHT
-        Theme.DARK -> ReaderTheme.DARK
-        Theme.SEPIA -> ReaderTheme.SEPIA
-    }
-}

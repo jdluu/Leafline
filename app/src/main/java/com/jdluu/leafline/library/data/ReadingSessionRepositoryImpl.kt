@@ -3,8 +3,6 @@ package com.jdluu.leafline.library.data
 import com.jdluu.leafline.library.data.local.ReadingSessionDao
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
@@ -22,29 +20,12 @@ class ReadingSessionRepositoryImpl(
         readingSessionDao.update(session.toEntity())
     }
 
-    override suspend fun getSessionById(id: Long): ReadingSession? = withContext(ioDispatcher) {
-        readingSessionDao.getById(id)?.toReadingSession()
-    }
-
     override suspend fun getAllSessions(): List<ReadingSession> = withContext(ioDispatcher) {
         readingSessionDao.getAll().map { it.toReadingSession() }
     }
 
-    override fun observeAllSessions(): Flow<List<ReadingSession>> {
-        return readingSessionDao.observeAll().map { list ->
-            list.map { it.toReadingSession() }
-        }
-    }
-
     override suspend fun getSessionsForBook(bookId: String): List<ReadingSession> = withContext(ioDispatcher) {
         readingSessionDao.getForBook(bookId).map { it.toReadingSession() }
-    }
-
-    override suspend fun getSessionsInTimeRange(
-        startEpochMillis: Long,
-        endEpochMillis: Long
-    ): List<ReadingSession> = withContext(ioDispatcher) {
-        readingSessionDao.getInTimeRange(startEpochMillis, endEpochMillis).map { it.toReadingSession() }
     }
 
     override suspend fun getAggregateForBook(bookId: String): ReadingAggregate = withContext(ioDispatcher) {
@@ -77,22 +58,5 @@ class ReadingSessionRepositoryImpl(
         val startOfDay = date.atStartOfDay(zoneId).toInstant().toEpochMilli()
         val startOfNextDay = date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
         return getAggregate(startOfDay, startOfNextDay)
-    }
-
-    override suspend fun getPastSevenDaysAggregate(
-        date: LocalDate,
-        zoneId: ZoneId
-    ): ReadingAggregate {
-        val startEpoch = date.minusDays(6).atStartOfDay(zoneId).toInstant().toEpochMilli()
-        val endEpoch = date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
-        return getAggregate(startEpoch, endEpoch)
-    }
-
-    override suspend fun deleteAllSessions(): Int = withContext(ioDispatcher) {
-        readingSessionDao.deleteAll()
-    }
-
-    override suspend fun deleteSessionsForBook(bookId: String): Int = withContext(ioDispatcher) {
-        readingSessionDao.deleteForBook(bookId)
     }
 }

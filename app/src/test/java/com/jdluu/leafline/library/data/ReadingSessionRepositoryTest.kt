@@ -13,8 +13,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -185,20 +183,13 @@ class ReadingSessionRepositoryTest {
         val rows = repository.updateSession(updated)
         assertEquals(1, rows)
 
-        val retrieved = repository.getSessionById(id)
-        assertNotNull(retrieved)
-        assertEquals(120_000L, retrieved!!.activeDurationMillis)
+        val retrieved = repository.getAllSessions().single()
+        assertEquals(id, retrieved.id)
+        assertEquals(120_000L, retrieved.activeDurationMillis)
     }
 
     @Test
-    fun `getSessionById returns null for missing id`() = runTest {
-        val (repository, _) = newRepository()
-        val result = repository.getSessionById(999L)
-        assertNull(result)
-    }
-
-    @Test
-    fun `getAllSessions and observeAllSessions emit mapped domain sessions`() = runTest {
+    fun `getAllSessions returns mapped domain sessions newest first`() = runTest {
         val (repository, _) = newRepository()
         repository.recordSession(sampleSession(startTime = 1000L))
         repository.recordSession(sampleSession(startTime = 2000L))
@@ -207,9 +198,6 @@ class ReadingSessionRepositoryTest {
         assertEquals(2, all.size)
         assertEquals(2000L, all[0].startTimeEpochMillis)
         assertEquals(1000L, all[1].startTimeEpochMillis)
-
-        val observed = repository.observeAllSessions().first()
-        assertEquals(all, observed)
     }
 
     @Test
@@ -221,18 +209,6 @@ class ReadingSessionRepositoryTest {
         val forA = repository.getSessionsForBook("book-A")
         assertEquals(1, forA.size)
         assertEquals("book-A", forA[0].bookId)
-    }
-
-    @Test
-    fun `getSessionsInTimeRange filters range`() = runTest {
-        val (repository, _) = newRepository()
-        repository.recordSession(sampleSession(startTime = 100L))
-        repository.recordSession(sampleSession(startTime = 200L))
-        repository.recordSession(sampleSession(startTime = 300L))
-
-        val inRange = repository.getSessionsInTimeRange(150L, 250L)
-        assertEquals(1, inRange.size)
-        assertEquals(200L, inRange[0].startTimeEpochMillis)
     }
 
     @Test
@@ -265,40 +241,6 @@ class ReadingSessionRepositoryTest {
         assertEquals(60_000L, daily.activeDurationMillis)
     }
 
-    @Test
-    fun `getPastSevenDaysAggregate covers the given day and the six before it`() = runTest {
-        val zone = ZoneId.of("UTC")
-        val today = LocalDate.of(2026, 3, 18)
-        val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
-
-        val (repository, _) = newRepository()
-        for (daysAgo in 0L..7L) {
-            repository.recordSession(
-                sampleSession(startTime = todayStart - TimeUnit.DAYS.toMillis(daysAgo), activeDuration = 30_000L)
-            )
-        }
-
-        val total = repository.getPastSevenDaysAggregate(today, zone)
-        val charted = repository.getDailyAggregates(today.minusDays(6), 7, zone)
-        assertEquals(7, total.sessionCount)
-        assertEquals(charted.sumOf { it.second.activeDurationMillis }, total.activeDurationMillis)
-    }
-
-    @Test
-    fun `deleteSessionsForBook and deleteAllSessions`() = runTest {
-        val (repository, _) = newRepository()
-        repository.recordSession(sampleSession(bookId = "book-A"))
-        repository.recordSession(sampleSession(bookId = "book-A"))
-        repository.recordSession(sampleSession(bookId = "book-B"))
-
-        val deletedA = repository.deleteSessionsForBook("book-A")
-        assertEquals(2, deletedA)
-        assertEquals(1, repository.getAllSessions().size)
-
-        val deletedAll = repository.deleteAllSessions()
-        assertEquals(1, deletedAll)
-        assertTrue(repository.getAllSessions().isEmpty())
-    }
     @Test
     fun getAggregateForBookComputesTotalsCorrectly() = runTest {
         val (repo, dao) = newRepository(StandardTestDispatcher(testScheduler))
@@ -341,42 +283,5 @@ class ReadingSessionRepositoryTest {
         assertEquals(180_000L, aggregate.activeDurationMillis)
         assertEquals(3L, aggregate.activeMinutes)
         assertEquals(1, aggregate.booksOpened)
-    }
-
-    @Test
-    fun `getDailyAggregates batches range query and buckets sessions per day`() = runTest {
-        val zone = ZoneId.of("UTC")
-        val day0 = LocalDate.of(2026, 3, 10)
-        val day1 = LocalDate.of(2026, 3, 11)
-        val day2 = LocalDate.of(2026, 3, 12)
-
-        val (repository, _) = newRepository()
-        val day0Noon = day0.atStartOfDay(zone).toInstant().toEpochMilli() + TimeUnit.HOURS.toMillis(12)
-        val day2Morning = day2.atStartOfDay(zone).toInstant().toEpochMilli() + TimeUnit.HOURS.toMillis(8)
-        val day2Evening = day2.atStartOfDay(zone).toInstant().toEpochMilli() + TimeUnit.HOURS.toMillis(20)
-        val outsideBefore = day0.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 1000L
-        val outsideAfter = day2.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-
-        repository.recordSession(sampleSession(bookId = "b1", startTime = day0Noon, activeDuration = 120_000L))
-        repository.recordSession(sampleSession(bookId = "b1", startTime = day2Morning, activeDuration = 60_000L))
-        repository.recordSession(sampleSession(bookId = "b2", startTime = day2Evening, activeDuration = 90_000L))
-        repository.recordSession(sampleSession(bookId = "b3", startTime = outsideBefore, activeDuration = 300_000L))
-        repository.recordSession(sampleSession(bookId = "b3", startTime = outsideAfter, activeDuration = 300_000L))
-
-        val result = repository.getDailyAggregates(startDate = day0, days = 3, zoneId = zone)
-
-        assertEquals(listOf(day0, day1, day2), result.map { it.first })
-        assertEquals(1, result[0].second.sessionCount)
-        assertEquals(2L, result[0].second.activeMinutes)
-        assertEquals(1, result[0].second.booksOpened)
-
-        assertEquals(ReadingAggregate.EMPTY, result[1].second)
-
-        assertEquals(2, result[2].second.sessionCount)
-        assertEquals(150_000L, result[2].second.activeDurationMillis)
-        assertEquals(2L, result[2].second.activeMinutes)
-        assertEquals(2, result[2].second.booksOpened)
-
-        assertTrue(repository.getDailyAggregates(day0, days = 0, zoneId = zone).isEmpty())
     }
 }
