@@ -359,7 +359,13 @@ class OpdsViewModel(
         onSuccess: (LibraryBook) -> Unit = {},
         onError: (DownloadStatus.Error) -> Unit = {}
     ) {
-        downloadManager.downloadAndImport(book, authHeaderFor(book.downloadUrl), onSuccess, onError)
+        downloadManager.downloadAndImport(
+            book = book,
+            authHeader = authHeaderFor(book.downloadUrl),
+            coverAuthHeader = authHeaderFor(book.coverUrl),
+            onSuccess = onSuccess,
+            onError = onError
+        )
     }
 
     fun addCustomFeed(
