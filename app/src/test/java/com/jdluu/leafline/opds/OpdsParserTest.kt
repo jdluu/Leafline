@@ -210,7 +210,6 @@ class OpdsParserTest {
 
     @Test
     fun entriesWithoutAnIdButTheSameTitleStayDistinct() {
-        // The list is keyed by id: two books sharing one would crash it.
         val result = feedOf(
             """
             <entry><title>Persuasion</title><updated>2026-11-15T12:00:00Z</updated>
@@ -236,8 +235,6 @@ class OpdsParserTest {
 
     @Test
     fun anXhtmlContentDescriptionIsRead() {
-        // Project Gutenberg describes each edition only in xhtml content, which is how a
-        // reader tells the edition with images from the one without.
         val book = feedOf(
             """
             <entry><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
@@ -293,7 +290,6 @@ class OpdsParserTest {
 
     @Test
     fun aShelfKeepsItsDescriptionAsASubtitle() {
-        // Gutenberg lists each popular title as a shelf whose description is its author.
         val links = feedOf(
             """
             <entry><id>https://example.com/1342.opds</id><title>Pride and Prejudice</title><updated>2026-11-15T12:00:00Z</updated>
@@ -339,8 +335,6 @@ class OpdsParserTest {
 
     @Test
     fun aCoverAddressStampedWithATimeStillShows() {
-        // Grimmory and BookLore add the cover's change time to its address; Readium
-        // cannot read a relative link whose query holds a colon and leaves it out.
         val xml = """
             <feed xmlns="http://www.w3.org/2005/Atom">
               <id>urn:booklore:catalog:all</id>

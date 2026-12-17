@@ -2,12 +2,6 @@ package com.jdluu.leafline.library.cover
 
 import java.io.File
 
-/**
- * Stores cover images as files under an app-private directory, keyed by book id.
- *
- * The stored bytes are the encoded image bytes produced by the extractor
- * (JPEG). Files use a fixed ".cover" suffix; decoding happens at display time.
- */
 class CoverCache(private val coversDir: File) {
 
     init {
@@ -43,7 +37,6 @@ class CoverCache(private val coversDir: File) {
         try {
             coverFileFor(bookId).delete()
         } catch (e: Exception) {
-            // Best effort cleanup only.
         }
     }
 

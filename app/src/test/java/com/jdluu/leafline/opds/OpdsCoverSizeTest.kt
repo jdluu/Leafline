@@ -54,7 +54,6 @@ class OpdsCoverSizeTest {
     @Test
     fun `a cover larger than the limit is skipped and leaves nothing in the cache`() = runBlocking {
         val oversized = Buffer().write(ByteArray((OpdsCoverLoader.MAX_COVER_BYTES + 1).toInt()))
-        // Chunked, so no Content-Length warns the loader in advance.
         server.enqueue(MockResponse().setChunkedBody(oversized, 64 * 1024))
 
         val bitmap = OpdsCoverLoader.loadCover(server.url("/huge.jpg").toString(), tempFolder.root)
@@ -68,7 +67,6 @@ class OpdsCoverSizeTest {
         server.enqueue(
             MockResponse()
                 .setBody(Buffer().write(ByteArray(16)))
-                // After setBody, which writes its own Content-Length.
                 .setHeader("Content-Length", OpdsCoverLoader.MAX_COVER_BYTES + 1)
         )
 

@@ -88,7 +88,6 @@ import org.readium.r2.shared.publication.Link
 import com.jdluu.leafline.library.percentReadLabel
 import com.jdluu.leafline.library.timeLeftLabel
 
-/** The reader's brightness slider and the chip that hands brightness back to the phone. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BrightnessControl(
@@ -108,8 +107,6 @@ internal fun BrightnessControl(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // The phone's own brightness is not known here, so while it is in charge the
-        // slider rests muted in the middle instead of claiming a value.
         val followsSystem = brightness == null
         val muted = MaterialTheme.colorScheme.outline
         Slider(
@@ -141,10 +138,6 @@ internal fun BrightnessControl(
     }
 }
 
-/**
- * Quick controls row in the reader overlay toolbar: the text-to-speech controls
- * (play, pause, skip, stop, speed, and the sleep timer).
- */
 @Composable
 internal fun QuickControls(
     ttsState: ReaderTtsState = ReaderTtsState.UNAVAILABLE,
@@ -161,7 +154,6 @@ internal fun QuickControls(
     val stringRes = LocalResources.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        // Opaque: page text showing through the controls made both unreadable.
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         FlowRow(
@@ -372,7 +364,6 @@ internal fun QuickControls(
                     )
                 }
                 ReaderTtsState.UNAVAILABLE -> {
-                    // Hidden when TTS is not supported for the publication
                 }
             }
         }
@@ -409,8 +400,6 @@ internal fun ReaderTopBar(
         title = {
             Text(
                 title,
-                // At large font sizes one word of a title can be wider than the room
-                // beside the actions; hyphenating breaks it at a syllable, not any letter.
                 style = MaterialTheme.typography.titleMedium.copy(hyphens = Hyphens.Auto),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -509,17 +498,6 @@ internal fun matchesChapter(linkHref: String, currentHref: String?): Boolean {
         cleanLink.endsWith("/$cleanCurrent")
 }
 
-/**
- * The single contents entry for the reader's position, or -1.
- *
- * Many EPUBs (every Project Gutenberg book, for one) keep several chapters in one
- * file and address them by fragment. Matching on the file alone marked every chapter
- * in that file as current. Among entries for the current file, prefer the one at
- * [activeFragment], the anchor the visible page has reached, then the one whose title
- * matches the locator's title, and otherwise the first.
- *
- * @param entries each contents entry's href and title, in reading order.
- */
 internal fun resolveActiveTocIndex(
     entries: List<Pair<String, String?>>,
     currentHref: String?,
@@ -650,7 +628,6 @@ internal fun ReaderBottomBar(
     if (displayText != null || percent != null) {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            // Opaque: page text showing through the controls made both unreadable.
             color = MaterialTheme.colorScheme.surfaceContainer
         ) {
             Column(
@@ -684,9 +661,6 @@ internal fun ReaderBottomBar(
                     )
                 }
 
-                // The slider runs the way the book's pages do, whatever the phone's
-                // language: a right-to-left book starts at the right edge, so its
-                // previous chapter sits on the right and points that way.
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
@@ -741,16 +715,6 @@ internal fun ReaderBottomBar(
     }
 }
 
-/**
- * An unobtrusive single-line footer rendered at the bottom edge while menus
- * are hidden. Displays reading progress according to the selected [MinimalHudMode].
- */
-/**
- * Wraps right-to-left text in Unicode first-strong isolates so it cannot take over
- * the direction of the line it sits in. Without this, an Arabic or Hebrew chapter
- * title followed by " • 0%" rendered as "%<title> • 0", with the percent sign moved
- * to the far side. Left-to-right text is returned unchanged.
- */
 internal fun isolateBidi(text: String): String {
     val hasRtl = text.any {
         val dir = Character.getDirectionality(it)
@@ -782,10 +746,6 @@ internal fun formatMinimalFooterText(
     }
 }
 
-/**
- * Height reserved at the bottom of the reading view for the minimal footer: its 48dp
- * minimum touch target plus the 6dp bottom margin it is laid out with.
- */
 internal const val READER_FOOTER_INSET_DP = 54
 
 @Composable
@@ -826,8 +786,6 @@ internal fun MinimalReadingFooter(
             Text(
                 text = displayText,
                 style = MaterialTheme.typography.labelSmall,
-                // The page's own ink, not the app scheme: the app can be dark while
-                // the book page is white, where a 45% light gray disappears.
                 color = pageTextColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

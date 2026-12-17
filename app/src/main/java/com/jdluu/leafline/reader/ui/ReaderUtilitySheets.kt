@@ -51,7 +51,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** UI state for the sync conflict bottom sheet. */
 data class SyncConflictState(
     val localPercentage: Double?,
     val remotePercentage: Double?,
@@ -154,9 +153,6 @@ internal fun formatEpochMillis(millis: Long): String {
     return sdf.format(Date(millis))
 }
 
-/**
- * Bottom sheet for configuring text-to-speech sleep timers (off, timed durations, or end of chapter).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TtsSleepTimerSheet(
@@ -279,10 +275,6 @@ internal fun TtsSleepTimerSheet(
     }
 }
 
-/**
- * Non-disruptive bottom sheet preview for footnotes and endnotes, allowing
- * the user to inspect note content without leaving their reading position.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FootnotePreviewSheet(

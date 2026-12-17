@@ -79,12 +79,9 @@ internal fun OpdsTopBar(
     var showSourceDropdown by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // With no catalog there is nothing to switch between and nothing to search, so the
-    // bar keeps a neutral title and offers the only action that exists.
     if (selectedSource == null) {
         TopAppBar(
             title = {
-                // Same title treatment as the Settings tab: the bar's default role.
                 Text(text = stringResource(R.string.opds_top_bar_catalogs))
             },
             actions = {
@@ -202,9 +199,6 @@ internal fun OpdsTopBar(
                                 trailingIcon = if (!source.isBuiltIn) {
                                     {
                                         Row {
-                                            // Removal is an explicit action, never a blank
-                                            // field, so a reader can tell the stored account
-                                            // is gone rather than merely hidden.
                                             if (source.hasAuth) {
                                                 IconButton(onClick = {
                                                     showSourceDropdown = false

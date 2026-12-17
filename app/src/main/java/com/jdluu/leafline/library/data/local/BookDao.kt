@@ -15,10 +15,6 @@ interface BookDao {
     @Query("SELECT * FROM books ORDER BY addedAtEpochMillis DESC")
     suspend fun getAllBooksList(): List<BookEntity>
 
-    /**
-     * Use the `searchBooks(query)` extension, which builds these escaped
-     * patterns; see [BookSearchPattern].
-     */
     @Query(
         "SELECT * FROM books " +
             "WHERE title LIKE :pattern ESCAPE '\\' " +
@@ -38,7 +34,6 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE fileHash = :fileHash LIMIT 1")
     suspend fun getBookByFileHash(fileHash: String): BookEntity?
 
-    /** [pattern] is a LIKE pattern that escapes with a backslash. Newest first. */
     @Query("SELECT * FROM books WHERE stableId LIKE :pattern ESCAPE '\\' ORDER BY addedAtEpochMillis DESC")
     suspend fun getBooksWithStableIdLike(pattern: String): List<BookEntity>
 

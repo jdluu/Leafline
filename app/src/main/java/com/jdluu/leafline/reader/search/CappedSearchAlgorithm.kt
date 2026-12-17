@@ -15,7 +15,6 @@ import org.readium.r2.shared.publication.services.search.StringSearchService
 @OptIn(ExperimentalReadiumApi::class)
 class CappedSearchAlgorithm(
     private val delegate: StringSearchService.Algorithm,
-    // One past the limit, so a chapter with more matches than the limit still says so.
     private val maxRanges: Int = BookSearcher.MAX_RESULTS + 1,
 ) : StringSearchService.Algorithm {
 

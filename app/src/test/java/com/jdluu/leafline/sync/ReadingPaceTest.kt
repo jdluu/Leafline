@@ -18,7 +18,6 @@ class ReadingPaceTest {
 
     @Test
     fun steadyReadingEstimatesFromPace() {
-        // 10% in 60 minutes: the remaining 80% takes 8 hours.
         val pace = ReadingPace.fromSessions(listOf(session(0.10, 0.20, 60)))
 
         assertEquals(480L, pace.remainingMinutes(20.0))
@@ -26,7 +25,6 @@ class ReadingPaceTest {
 
     @Test
     fun jumpInsideASessionIsNotReadingSpeed() {
-        // 28% in one minute is a jump through the contents, not reading.
         val pace = ReadingPace.fromSessions(listOf(session(0.0, 0.28, 1)))
 
         assertEquals(ReadingPace.NONE, pace)
@@ -66,7 +64,6 @@ class ReadingPaceTest {
 
     @Test
     fun remainingMinutesFollowThePace() {
-        // 1% per minute: 30% left is 30 minutes.
         assertEquals(30L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(70.0))
         assertEquals(0L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(99.9))
         assertEquals(90L, ReadingPace(10.0, 10 * 60_000L).remainingMinutes(10.0))

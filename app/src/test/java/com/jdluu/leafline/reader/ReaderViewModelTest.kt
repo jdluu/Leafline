@@ -170,7 +170,6 @@ class ReaderViewModelTest {
         viewModel.updateLocation(locator("ch1.xhtml", title = null), "{}")
         assertEquals("Chapter One", viewModel.uiState.value.resolveCurrentChapterTitle())
 
-        // Depth-1 links are excluded from top-level fallback matching ReaderActivity behavior.
         viewModel.updateLocation(locator("ch1_1.xhtml", title = null), "{}")
         assertNull(viewModel.uiState.value.resolveCurrentChapterTitle())
     }
@@ -196,7 +195,6 @@ class ReaderViewModelTest {
         assertTrue(navFromToc.canSkipPrevious)
         assertTrue(navFromToc.canSkipNext)
 
-        // Empty TOC falls back to readingOrder.
         viewModel.onPublicationLoaded(
             bookStableId = "b1",
             bookTitle = "Book",
@@ -224,7 +222,6 @@ class ReaderViewModelTest {
         assertEquals(0, viewModel.uiState.value.resolveChapterNavigation().previousChapterIndex)
         assertEquals(2, viewModel.uiState.value.resolveChapterNavigation().nextChapterIndex)
 
-        // A late answer for a file the reader has left, and the old file's anchor, are dropped.
         viewModel.updateLocation(locator("c.xhtml"), "{}")
         viewModel.setActiveTocFragment("b.xhtml", "c1")
         assertNull(viewModel.uiState.value.activeTocFragment)
@@ -240,7 +237,6 @@ class ReaderViewModelTest {
         viewModel.updateLocation(locator("b.xhtml"), "{}")
         assertEquals("b.xhtml#c1", viewModel.uiState.value.chosenTocHref)
 
-        // Going to another file's chapter keeps the choice through the move.
         viewModel.chooseTocEntry("c.xhtml#c3")
         viewModel.updateLocation(locator("c.xhtml#c3"), "{}")
         assertEquals("c.xhtml#c3", viewModel.uiState.value.chosenTocHref)
@@ -385,7 +381,6 @@ class ReaderViewModelTest {
         assertFalse(viewModel.uiState.value.bookIsRightToLeft)
         viewModel.setBookIsRightToLeft(true)
         assertTrue(viewModel.uiState.value.bookIsRightToLeft)
-        // Opening the toolbar must not reset what the navigator reported.
         viewModel.toggleToolbar()
         assertTrue(viewModel.uiState.value.bookIsRightToLeft)
     }

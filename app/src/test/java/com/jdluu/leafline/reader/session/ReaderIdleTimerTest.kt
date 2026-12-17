@@ -79,7 +79,6 @@ class ReaderIdleTimerTest {
 
 class ReadingSessionRecorderIdleTest {
 
-    /** Nothing is flushed in these tests; the persist job never runs. */
     private val unusedRepository = Proxy.newProxyInstance(
         ReadingSessionRepository::class.java.classLoader,
         arrayOf(ReadingSessionRepository::class.java)
@@ -96,7 +95,6 @@ class ReadingSessionRecorderIdleTest {
     fun idleTimeAfterTheLastTouchIsNotCounted() {
         recorder.startSession("book")
         now = 25 * 60_000L
-        // Last touch at 15 minutes; the timer noticed ten minutes later.
         recorder.pause(atMillis = 15 * 60_000L)
         now = 60 * 60_000L
 

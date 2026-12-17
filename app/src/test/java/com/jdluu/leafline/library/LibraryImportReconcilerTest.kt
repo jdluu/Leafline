@@ -97,7 +97,6 @@ class LibraryImportReconcilerTest {
     fun twoEditionsStagedTogetherLeaveTheRecordOnAFileThatExists() = runTest {
         repository.addBook(imported("urn:a", "h2", "/files/p2.epub"))
 
-        // Staging reused p2 for the second edition before the first one released it.
         reconciler.addOrReconcile(imported("urn:a", "h1", "/files/p1.epub"))
         reconciler.addOrReconcile(imported("urn:a", "h2", "/files/p2.epub"))
 

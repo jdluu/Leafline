@@ -53,11 +53,6 @@ internal class ChapterRepairContainer(
     }
 }
 
-/**
- * Reads the chapter once, on first use. When nothing needed repairing, which is nearly
- * always, the copy is dropped and reads go to the original resource; only a repaired
- * chapter is kept in memory.
- */
 private class RepairingResource(
     private val inner: Resource,
     private val unreadablePage: ByteArray
@@ -97,7 +92,6 @@ private class RepairingResource(
     override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> = target().read(range)
 }
 
-/** Chapters are a few hundred kilobytes; this leaves room for long ones and no more. */
 internal const val MAX_REPAIR_BYTES = 4L * 1024 * 1024
 
 /** Readium reads a chapter whole to add its styles; a 32 MB one ran a 256 MB heap out of memory. */
@@ -122,34 +116,21 @@ private class BytesReadable(private val bytes: ByteArray) : Readable {
     override fun close() {}
 }
 
-/** Pure, so the repairs can be tested without Readium. */
 internal object ChapterMarkup {
 
     private val head = Regex("<head[\\s>/]", RegexOption.IGNORE_CASE)
     private val htmlOpen = Regex("<html(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
 
-    /**
-     * Returns [bytes] itself when nothing needed repairing. The byte-level fixes come
-     * first; a chapter the XML parser still refuses, such as one with a `<p>` or `<div>`
-     * left open, is parsed as HTML and written out again as XHTML.
-     */
     fun repair(bytes: ByteArray): ByteArray {
-        // Declared entities can nest into a "billion laughs": the XML parser spends seconds on
-        // one before refusing it, or older ones never refuse it. A chapter has no use for its
-        // own, since HTML's named ones become numeric references below, so they are dropped.
         val withoutEntities = if (XmlEntityGuard.declaresEntities(bytes)) withoutInternalSubset(bytes) else bytes
         val repaired = ensureHead(strayCharacters(withoutEntities))
-        // Text the subset could not be found in, such as UTF-16, is rebuilt as HTML instead,
-        // which leaves entities inert.
         if (XmlEntityGuard.declaresEntities(repaired)) return reserialize(repaired) ?: repaired
         return if (isWellFormed(repaired)) repaired else reserialize(repaired) ?: repaired
     }
 
     private val internalSubset = Regex("<!DOCTYPE([^\\[>]*)\\[[\\s\\S]*?]\\s*>", RegexOption.IGNORE_CASE)
 
-    /** [bytes] with the doctype's internal subset, where entities are declared, removed. */
     internal fun withoutInternalSubset(bytes: ByteArray): ByteArray {
-        // Latin-1 maps every byte to one character and back, so other bytes pass through as they are.
         val text = String(bytes, Charsets.ISO_8859_1)
         val match = internalSubset.find(text) ?: return bytes
         val doctype = "<!DOCTYPE ${match.groupValues[1].trim()}>"
@@ -163,16 +144,10 @@ internal object ChapterMarkup {
      */
     fun isWellFormed(bytes: ByteArray): Boolean = isWellFormed(java.io.ByteArrayInputStream(bytes))
 
-    /**
-     * Whether [bytes] nests more than [MAX_CHAPTER_DEPTH] elements. The tag scan can only
-     * overcount, as an HTML `<br>` left open counts as a level, so the parser confirms the
-     * few it flags; one the parser refuses outright is taken at the scan's word.
-     */
     fun nestsTooDeep(bytes: ByteArray): Boolean =
         XmlEntityGuard.nestsTooDeep(bytes, MAX_CHAPTER_DEPTH) &&
             !isWellFormed(java.io.ByteArrayInputStream(bytes), MAX_CHAPTER_DEPTH)
 
-    /** False when [input] is not well-formed or nests more than [maxDepth] elements. */
     private fun isWellFormed(input: java.io.InputStream, maxDepth: Int = Int.MAX_VALUE): Boolean = try {
         val factory = javax.xml.parsers.SAXParserFactory.newInstance().apply { isNamespaceAware = true }
         val reader = factory.newSAXParser().xmlReader
@@ -194,11 +169,6 @@ internal object ChapterMarkup {
         false
     }
 
-    /**
-     * Whether [resource] is well-formed and no deeper than [MAX_CHAPTER_DEPTH], read in pieces
-     * so a chapter too large to hold is checked all the same. One that declares entities is
-     * not, as [repair] would drop them.
-     */
     suspend fun streamsWellFormed(resource: Readable): Boolean {
         val start = resource.read(0L until ENTITY_SCAN_BYTES).getOrNull() ?: return false
         if (XmlEntityGuard.declaresEntities(start)) return false
@@ -209,15 +179,9 @@ internal object ChapterMarkup {
         return java.io.BufferedInputStream(unclosable.asInputStream(), 64 * 1024).use { isWellFormed(it, MAX_CHAPTER_DEPTH) }
     }
 
-    /** A doctype comes before any markup, so its entities are declared well within this. */
     private const val ENTITY_SCAN_BYTES = 64L * 1024
 
-    /**
-     * Parses [bytes] the way a browser parses HTML, which closes what was left open,
-     * and writes the result as UTF-8 XHTML. Null when even that fails.
-     */
     fun reserialize(bytes: ByteArray): ByteArray? = try {
-        // XML names are case-sensitive: keep SVG's viewBox and linearGradient as written.
         val parser = org.jsoup.parser.Parser.htmlParser().settings(org.jsoup.parser.ParseSettings.preserveCase)
         val document = org.jsoup.Jsoup.parse(java.io.ByteArrayInputStream(bytes), null, "", parser)
         document.childNodes()
@@ -239,13 +203,6 @@ internal object ChapterMarkup {
         null
     }
 
-    /**
-     * Adds an empty `<head>` after the opening `<html>` tag, or at the start when there
-     * is none.
-     *
-     * Read as Latin-1 so every byte maps to one character and back: the tags are ASCII,
-     * so a UTF-8 chapter's text passes through untouched.
-     */
     fun ensureHead(bytes: ByteArray): ByteArray {
         val text = String(bytes, Charsets.ISO_8859_1)
         if (head.containsMatchIn(text)) return bytes
@@ -254,31 +211,6 @@ internal object ChapterMarkup {
         return repaired.toByteArray(Charsets.ISO_8859_1)
     }
 
-    /**
-     * Makes every `&`, and every `<` that starts no markup, something an XML parser
-     * accepts:
-     *
-     *  - an HTML 4 named entity such as `&nbsp;` becomes a numeric reference (`&#160;`);
-     *  - a bare `&`, as in `Fish & chips` or a link's `?a=1&b=2`, becomes `&amp;`;
-     *  - a `<` that cannot start a tag, comment or declaration, as in `a < b`, `<3` or
-     *    `x <= 5`, becomes `&lt;`;
-     *  - an HTML empty element left open, such as `<br>` or `<img src="a.png">`, is
-     *    closed (`<br/>`), and an end tag for one (`</br>`) is dropped, since `<br></br>`
-     *    is the one element already. Any other unclosed tag is left to [repair], which
-     *    parses such a chapter as HTML;
-     *  - any other element closed with `/>`, such as Project Gutenberg's `<a id="ch1"/>`,
-     *    is written out as `<a id="ch1"></a>`. The same element to XML, but an HTML
-     *    parser has no self-closing `<a/>` and leaves it open around the rest of the
-     *    chapter, which read aloud and search parse the chapter with, so read aloud could
-     *    not find the paragraph on screen and started at the top of the chapter.
-     *
-     * The XML entities, numeric references and names this does not know (which a
-     * doctype may define) are left as they are, and so is anything inside a CDATA
-     * section, where `&` is legal and a script's `&&` must survive.
-     *
-     * Works on bytes and copies only once a change is needed, so a well-formed chapter
-     * costs a single scan.
-     */
     fun strayCharacters(bytes: ByteArray): ByteArray {
         var out: java.io.ByteArrayOutputStream? = null
         var copiedUpTo = 0
@@ -290,8 +222,6 @@ internal object ChapterMarkup {
             copiedUpTo = until
         }
 
-        // A change due inside the open tag being scanned: closing an empty element's `>`
-        // as `/>`, or writing out another element's `/>` as `></name>`.
         var pendingAt = -1
         var pendingLength = 0
         var pendingText = ""
@@ -312,7 +242,6 @@ internal object ChapterMarkup {
                         replace(i, i + 1, "&lt;")
                         i++
                     } else if (pendingAt >= 0) {
-                        // Inside the open tag being changed, as in an attribute value.
                         i++
                     } else {
                         val endTagClose = emptyElementEndTag(bytes, i)
@@ -360,10 +289,6 @@ internal object ChapterMarkup {
         return result.toByteArray()
     }
 
-    /**
-     * The index of the `;` closing a well-formed reference that starts at [amp]
-     * (`&name;`, `&#123;` or `&#x1F;`), or -1 when the `&` starts none.
-     */
     private fun referenceEnd(bytes: ByteArray, amp: Int): Int {
         var i = amp + 1
         if (i >= bytes.size) return -1
@@ -385,10 +310,6 @@ internal object ChapterMarkup {
         return if (i > start && i < bytes.size && bytes[i] == SEMICOLON) i else -1
     }
 
-    /**
-     * The index of the `>` ending the open tag whose name ends at [nameEnd], or -1 when
-     * the tag never ends. Quoted attribute values may hold `>` or `/`.
-     */
     private fun startTagEnd(bytes: ByteArray, nameEnd: Int): Int {
         var i = nameEnd
         var quote = 0.toByte()
@@ -405,10 +326,6 @@ internal object ChapterMarkup {
         return -1
     }
 
-    /**
-     * Declares on [html] every namespace prefix the chapter uses but never declares, such
-     * as the `epub` in `epub:type`, which XML refuses unbound.
-     */
     private fun declarePrefixes(document: org.jsoup.nodes.Document, html: org.jsoup.nodes.Element) {
         val declared = mutableSetOf("xml", "xmlns")
         val used = mutableSetOf<String>()
@@ -428,7 +345,6 @@ internal object ChapterMarkup {
         }
     }
 
-    /** The index of the `>` ending an end tag at [lt] for an HTML empty element, or -1. */
     private fun emptyElementEndTag(bytes: ByteArray, lt: Int): Int {
         if (lt + 1 >= bytes.size || bytes[lt + 1] != SLASH) return -1
         var i = tagNameEnd(bytes, lt + 2)
@@ -437,10 +353,6 @@ internal object ChapterMarkup {
         return if (i < bytes.size && bytes[i] == GREATER_THAN) i else -1
     }
 
-    /**
-     * Where the ASCII element name starting at [at] ends, when it is followed by
-     * whitespace, `/` or `>`; otherwise -1.
-     */
     private fun tagNameEnd(bytes: ByteArray, at: Int): Int {
         if (at >= bytes.size || !bytes[at].toInt().toChar().isAsciiLetter()) return -1
         var i = at + 1
@@ -456,10 +368,6 @@ internal object ChapterMarkup {
 
     private fun Char.isAsciiLetterOrDigit() = isAsciiLetter() || this in '0'..'9'
 
-    /**
-     * Whether the byte after a `<` can begin markup: a name (an ASCII letter, `_`, `:`,
-     * or any non-ASCII byte, since XML names allow those), or `/`, `!` or `?`.
-     */
     private fun startsMarkup(bytes: ByteArray, at: Int): Boolean {
         if (at >= bytes.size) return false
         val b = bytes[at].toInt()
@@ -494,20 +402,14 @@ internal object ChapterMarkup {
     private const val QUOTE = '"'.code.toByte()
     private const val APOSTROPHE = '\''.code.toByte()
 
-    /** HTML's empty elements: they have no content, so HTML writes them without a close. */
     private val EMPTY_ELEMENTS = setOf(
         "area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr"
     )
-    /**
-     * Elements an HTML parser opens and closes around the content anyway, so `<head/>`,
-     * common in generated XHTML, is left as it is and keeps the chapter uncopied.
-     */
     private val IMPLIED_ELEMENTS = setOf("html", "head", "body")
     private val CDATA_OPEN = "<![CDATA[".toByteArray(Charsets.US_ASCII)
     private val CDATA_CLOSE = "]]>".toByteArray(Charsets.US_ASCII)
 
-    /** Longer than any entity name or code point a real reference uses. */
     private const val MAX_REFERENCE = 32
 
     private const val EMPTY_HEAD = "<head></head>"

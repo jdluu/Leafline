@@ -168,7 +168,6 @@ class LibraryBackupManagerTest {
         assertFalse("OPDS username must never be exported", json.contains("secret-user"))
         assertFalse("A key in a catalog address must never be exported", json.contains("3f2504e0"))
 
-        // Target has the same book missing series and koreaderHash, plus one pre-existing authenticated catalog
         targetDb.bookDao().insert(
             BookEntity(
                 stableId = "book-series-1",
@@ -223,7 +222,6 @@ class LibraryBackupManagerTest {
         val restoredBook = targetDb.bookDao().getBookByStableId("book-series-1")!!
         assertEquals("Foundation", restoredBook.series)
         assertEquals(1f, restoredBook.seriesIndex!!, 0.001f)
-        // Worked out from the file when syncing; an old backup can hold a wrong one.
         assertNull(restoredBook.koreaderHash)
 
         assertEquals(ThemeMode.DARK, dstAppearance.load())

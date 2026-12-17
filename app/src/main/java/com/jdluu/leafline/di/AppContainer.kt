@@ -61,12 +61,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 
-/**
- * Application-wide dependency graph, built eagerly at construction. Room
- * defers opening the database until the first query, so this stays cheap on
- * the main thread; dependencies are exposed as constructor-injected values
- * rather than fetched from a singleton service locator.
- */
 class AppContainer(private val context: Context) {
 
     val database: LeaflineDatabase = LeaflineDatabase.build(context)
@@ -74,11 +68,6 @@ class AppContainer(private val context: Context) {
     val libraryRepository: LibraryRepository =
         LibraryRepositoryImpl(RoomBookDataSource(database), database.collectionDao())
 
-    /**
-     * Outlives every Activity and ViewModel. Work the reader expects to finish after
-     * leaving a screen (imports, downloads) runs here, so a rotation or a closed tab
-     * cannot cancel it halfway and leave a file without a library entry.
-     */
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val libraryImportReconciler: LibraryImportReconciler by lazy {
@@ -119,7 +108,6 @@ class AppContainer(private val context: Context) {
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }.getOrNull()
 
-    /** Deletes a no-longer-referenced EPUB, but only from the app's own files directory. */
     fun deleteOrphanedBookFile(path: String) {
         val root = context.filesDir.canonicalFile.toPath()
         val file = runCatching { File(path).canonicalFile }.getOrNull() ?: return
@@ -142,10 +130,6 @@ class AppContainer(private val context: Context) {
 
     val coverLoader: CoverLoader by lazy { EpubCoverLoader(context) }
 
-    /**
-     * Shared OkHttp client so all network integrations reuse one connection pool
-     * and dispatcher. Call sites needing custom timeouts derive via `.newBuilder()`.
-     */
     val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -154,11 +138,6 @@ class AppContainer(private val context: Context) {
             .also { OpdsCoverLoader.configureHttpClient(it) }
     }
 
-    /**
-     * Lazy like-for-like with the previous call-site construction: the OkHttp
-     * client and cover directory are only created once sync or import is
-     * actually used.
-     */
     val epubImporter: EpubImporter by lazy { ReadiumEpubImporter(context) }
 
     val koreaderSyncApi: KoreaderSyncApi by lazy {
@@ -170,30 +149,17 @@ class AppContainer(private val context: Context) {
         )
     }
 
-    /**
-     * Restores saved KOReader sync settings into [KoreaderSyncConfigStore] when the
-     * container is built, so sync and background sync work after a restart instead of
-     * needing the server and password re-entered every launch.
-     */
     val koreaderSyncConfigStore: KoreaderSyncConfigPersistence by lazy {
         KoreaderSyncConfigStorage(context).also { storage ->
             runCatching { KoreaderSyncConfigStore.config = storage.load() }
         }
     }
 
-    /**
-     * Loads saved KOReader and Hardcover settings into their in-memory stores. Both
-     * stores are filled as a side effect of building their persistence, which used to
-     * happen only when the Settings screen opened, so a cold start left background and
-     * in-reader sync switched off. Safe to call repeatedly and from any thread; it reads
-     * preferences and the Keystore, so keep it off the main thread.
-     */
     fun restoreSyncConfig() {
         koreaderSyncConfigStore
         hardcoverConfigStore
     }
 
-    /** Lets the background job tell Hardcover about a book finished without being opened. */
     fun noteFinishedInLibrary(stableId: String) {
         if (HardcoverConfigStore.config?.enabled != true) return
         SyncPushWatermarks.fromContext(context).markFinishedInLibrary(stableId, System.currentTimeMillis())
@@ -218,7 +184,6 @@ class AppContainer(private val context: Context) {
         )
     }
 
-    /** Backup exports and restores, run past rotation and the settings screen. */
     val backupRunner: BackupRestoreRunner by lazy {
         BackupRestoreRunner(
             scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.IO),
@@ -230,7 +195,6 @@ class AppContainer(private val context: Context) {
     val opdsFeedStore: OpdsFeedStore by lazy { OpdsFeedStore.fromContext(context) }
 
     val opdsClient: OpdsClient by lazy {
-        // Report the real installed version so servers and support can tell builds apart.
         val opdsHttpClient = httpClient.newBuilder()
             .readTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -241,11 +205,6 @@ class AppContainer(private val context: Context) {
         )
     }
 
-    /**
-     * Hardcover sync. [hardcoverConfigStore] restores the saved token when the
-     * container is built, so the integration keeps working across restarts without
-     * the reader re-entering it. It stays inactive until they enable it.
-     */
     val hardcoverApi: HardcoverApi by lazy {
         HardcoverClient(
             userAgent = "Leafline/${appVersionName()}",
@@ -261,8 +220,6 @@ class AppContainer(private val context: Context) {
         HardcoverConfigStorage(context).also { storage ->
             runCatching {
                 HardcoverConfigStore.config = storage.load()?.let { loaded ->
-                    // Only a connected reader can have a leftover tracking mode, so
-                    // nobody else opens that preference file.
                     val tracking = HardcoverTrackingStorage(context)
                     val migrated = if (tracking.legacyModeWasOff() && loaded.enabled) {
                         loaded.copy(enabled = false).also(storage::save)
@@ -276,11 +233,9 @@ class AppContainer(private val context: Context) {
         }
     }
 
-    /** Blank when this build has no Hardcover OAuth app registered. */
     val hardcoverClientId: String
         get() = BuildConfig.HARDCOVER_CLIENT_ID
 
-    /** Null when there is no client id: nothing can be authorized, so nothing is built. */
     val hardcoverOAuthClient: HardcoverOAuthClient? by lazy {
         val clientId = hardcoverClientId
         if (clientId.isBlank()) {
@@ -298,10 +253,6 @@ class AppContainer(private val context: Context) {
         HardcoverTokenProvider(store = hardcoverConfigStore, oauth = hardcoverOAuthClient)
     }
 
-    /**
-     * Which books may be sent: the reader's per-book answers. Kept
-     * separate from the connection so declining one book never disturbs the account.
-     */
     val hardcoverTracking: HardcoverTrackingResolver by lazy {
         HardcoverTrackingResolver(HardcoverTrackingStorage(context))
     }
@@ -316,7 +267,6 @@ class AppContainer(private val context: Context) {
     }
 
     val hardcoverSyncer: HardcoverSyncer by lazy {
-        // Touch the storage first so a fresh process has the token before a push.
         hardcoverConfigStore
         HardcoverSyncer(
             api = hardcoverApi,

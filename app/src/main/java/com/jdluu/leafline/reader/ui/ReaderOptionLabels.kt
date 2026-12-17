@@ -30,7 +30,6 @@ val ReaderStylePreset.labelRes: Int
         ReaderStylePreset.HIGH_LEGIBILITY -> R.string.reader_preset_high_legibility
     }
 
-/** The colour's name in the swatch picker, matched by its stored hex value. */
 @get:StringRes
 val HighlightTint.labelRes: Int
     get() = when (HIGHLIGHT_TINTS.indexOfFirst { it.hex.equals(hex, ignoreCase = true) }) {
@@ -42,7 +41,6 @@ val HighlightTint.labelRes: Int
         else -> R.string.highlight_other
     }
 
-/** What the sleep timer chip shows: a countdown while it runs, its name otherwise. */
 @Composable
 internal fun sleepTimerChipLabel(state: TtsSleepState): String = when {
     !state.isActive -> stringResource(R.string.sleep_timer_idle)

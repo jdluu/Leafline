@@ -63,7 +63,7 @@ class NavigationHistoryManagerTest {
     @Test
     fun recordJumpIgnoresSimilarLocators() {
         val loc1 = createLocator("chapter1.xhtml", 0.100)
-        val loc2 = createLocator("chapter1.xhtml", 0.102) // within 0.005 threshold
+        val loc2 = createLocator("chapter1.xhtml", 0.102)
 
         history.recordJump(from = loc1, to = loc2)
 
@@ -84,7 +84,6 @@ class NavigationHistoryManagerTest {
         assertTrue(history.canGoBack.value)
         assertFalse(history.canGoForward.value)
 
-        // Go back from loc3 -> should return loc2
         val backResult1 = history.goBack(current = loc3)
         assertEquals(loc2, backResult1)
         assertEquals(1, history.backStackCount)
@@ -92,7 +91,6 @@ class NavigationHistoryManagerTest {
         assertTrue(history.canGoBack.value)
         assertTrue(history.canGoForward.value)
 
-        // Go back from loc2 -> should return loc1
         val backResult2 = history.goBack(current = loc2)
         assertEquals(loc1, backResult2)
         assertEquals(0, history.backStackCount)
@@ -100,16 +98,13 @@ class NavigationHistoryManagerTest {
         assertFalse(history.canGoBack.value)
         assertTrue(history.canGoForward.value)
 
-        // No more back entries
         assertNull(history.goBack(current = loc1))
 
-        // Go forward from loc1 -> should return loc2
         val forwardResult1 = history.goForward(current = loc1)
         assertEquals(loc2, forwardResult1)
         assertEquals(1, history.backStackCount)
         assertEquals(1, history.forwardStackCount)
 
-        // Go forward from loc2 -> should return loc3
         val forwardResult2 = history.goForward(current = loc2)
         assertEquals(loc3, forwardResult2)
         assertEquals(2, history.backStackCount)
@@ -129,7 +124,6 @@ class NavigationHistoryManagerTest {
         history.goBack(current = loc2)
         assertTrue(history.canGoForward.value)
 
-        // New jump occurs from loc1 to loc4
         history.recordJump(from = loc1, to = loc4)
         assertFalse(history.canGoForward.value)
         assertEquals(0, history.forwardStackCount)
@@ -143,7 +137,6 @@ class NavigationHistoryManagerTest {
             history.recordJump(from = locators[i], to = locators[i + 1])
         }
 
-        // maxHistorySize = 5
         assertEquals(5, history.backStackCount)
     }
 
@@ -156,7 +149,6 @@ class NavigationHistoryManagerTest {
         assertNotNull(history.jumpNotice.value)
         history.dismissJumpNotice()
         assertNull(history.jumpNotice.value)
-        // Stack should still be available
         assertTrue(history.canGoBack.value)
     }
 

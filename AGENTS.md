@@ -4,8 +4,7 @@ Runtime instructions for coding agents in this repository. Run every command fro
 the repository root. Keep this file under 150 lines: it loads into every agent
 session, so add instructions, not prose.
 
-Read this before your first change. The loop below is not optional, even when the
-task looks small.
+Read this before your first change. The loop below is not optional, even when small.
 
 ## The loop every change follows
 
@@ -125,6 +124,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 ## Code style and conventions
 
 - Kotlin, Jetpack Compose, Material 3. Match surrounding style; do not reformat untouched files.
+- Write no comments by default; code changes and comments go stale. Keep one only for a fact the code cannot show and an agent needs, such as a library or platform quirk, a protocol detail, or a security reason. Never narrate the change or restate the code. `// touch-target-ok` is a guard marker, not a comment.
 - Read publication data only through `publication.metadata`. Annotate Readium experimental API with `@OptIn(ExperimentalReadiumApi::class)`.
 - Book identity comes only from `BookIdentity.from`: `identifier:<id>:hash:<sha256>`, or `hash:<sha256>` without an identifier. Every import goes through `LibraryImportReconciler`, which merges re-imports of the same publication. KOReader sync uses `FileHashUtil.koreaderHash`.
 - Under `context.filesDir` use `absolutePath` for lookups; `canonicalPath` resolves symlinks, so only use it for traversal checks.

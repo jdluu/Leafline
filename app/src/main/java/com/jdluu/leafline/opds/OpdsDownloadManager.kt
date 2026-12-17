@@ -23,16 +23,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Manages downloading EPUBs from OPDS catalogs, parsing metadata, and inserting into the library.
- */
 class OpdsDownloadManager(
     private val context: Context,
     private val opdsClient: OpdsClient,
     private val importer: EpubImporter,
     private val importReconciler: LibraryImportReconciler,
     private val scope: CoroutineScope,
-    /** The catalog's own picture of a book, for an EPUB that carries none. */
     private val catalogCover: suspend (url: String, authHeader: String?) -> Bitmap? = { url, auth ->
         OpdsCoverLoader.loadCover(url, context.cacheDir, auth)
     },
@@ -78,13 +74,10 @@ class OpdsDownloadManager(
                     val importResult = withContext(Dispatchers.IO) {
                         try {
                             val hash = FileHashUtil.computeSha256(file)
-                            // The catalog names the book even when the file does not.
                             val libraryBook = importer.importEpub(file, hash)
                                 ?.let { BookMetadataMapper.withFileNameTitle(it, book.title) }
                                 ?.let { withCatalogCover(it, book, coverAuthHeader) }
                             if (libraryBook != null) {
-                                // Same path as a picker import: a re-download keeps the
-                                // book's position, status, rating, and tags.
                                 importReconciler.addOrReconcile(libraryBook)
                             } else {
                                 file.delete()
@@ -120,11 +113,6 @@ class OpdsDownloadManager(
         }
     }
 
-    /**
-     * Gives [imported] the catalog's cover when the file had none of its own. Catalogs
-     * show a cover for books whose EPUB declares none, so without this the book would
-     * look covered in the catalog and blank in the library.
-     */
     private suspend fun withCatalogCover(imported: LibraryBook, book: OpdsBook, coverAuthHeader: String?): LibraryBook {
         if (imported.coverPath != null) return imported
         val url = book.coverUrl?.takeIf { it.isNotBlank() } ?: return imported

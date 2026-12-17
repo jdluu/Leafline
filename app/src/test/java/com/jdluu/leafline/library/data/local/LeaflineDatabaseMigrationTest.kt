@@ -422,7 +422,6 @@ class LeaflineDatabaseMigrationTest {
         db.query("SELECT id, name, createdAtEpochMillis FROM collections ORDER BY id").use { cursor ->
             while (cursor.moveToNext()) collections += Triple(cursor.getLong(0), cursor.getString(1), cursor.getLong(2))
         }
-        // "favorites" joins the existing collection; both Sci-Fi spellings share one new one.
         assertEquals(listOf(Triple(1L, "Favorites", 1L), Triple(2L, "Sci-Fi", 42L)), collections)
 
         val members = mutableListOf<Pair<Long, String>>()
@@ -548,14 +547,12 @@ class LeaflineDatabaseMigrationTest {
             )
         }
 
-        // Apply every migration in sequence from 1 up to 15
         LeaflineDatabase.ALL_MIGRATIONS.forEach { migration ->
             migration.migrate(db)
         }
         db.version = 15
         db.close()
 
-        // Open with Room to verify that Room's internal schema validator accepts the migrated database!
         val roomDb = Room.databaseBuilder(context, LeaflineDatabase::class.java, testDbName)
             .addMigrations(*LeaflineDatabase.ALL_MIGRATIONS)
             .build()
@@ -578,14 +575,12 @@ class LeaflineDatabaseMigrationTest {
         val byHash = roomDb.bookDao().getBookByFileHash("hash-12345")
         assertEquals("book-legacy", byHash?.stableId)
 
-        // Verify setSeries updates the book
         roomDb.bookDao().setSeries("book-legacy", "The Foundation", 2.0f)
         val updatedBook = roomDb.bookDao().getBookByStableId("book-legacy")
         assertNotNull(updatedBook)
         assertEquals("The Foundation", updatedBook!!.series)
         assertEquals(2.0f, updatedBook.seriesIndex)
 
-        // Verify bookmarkDao works on migrated DB
         val bookmarkId = roomDb.bookmarkDao().insert(
             BookmarkEntity(
                 bookId = "book-legacy",
@@ -599,7 +594,6 @@ class LeaflineDatabaseMigrationTest {
         assertEquals(bookmarkId, bookmarks[0].id)
         assertEquals("Bookmark 1", bookmarks[0].label)
 
-        // Verify annotationDao works on migrated DB
         val annotationId = roomDb.annotationDao().insert(
             AnnotationEntity(
                 bookId = "book-legacy",
@@ -614,7 +608,6 @@ class LeaflineDatabaseMigrationTest {
         assertEquals(annotationId, annotations[0].id)
         assertEquals("#FFEB3B", annotations[0].colorHex)
 
-        // Verify collectionDao works on migrated DB
         val collectionId = roomDb.collectionDao().insert(
             CollectionEntity(name = "Sci-Fi", createdAtEpochMillis = 1700000002000)
         )
@@ -625,7 +618,6 @@ class LeaflineDatabaseMigrationTest {
         assertEquals(1, collections.size)
         assertEquals("Sci-Fi", collections[0].name)
 
-        // Verify readingSessionDao works on migrated DB
         val sessionId = roomDb.readingSessionDao().insert(
             ReadingSessionEntity(
                 bookId = "book-legacy",

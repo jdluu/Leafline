@@ -5,12 +5,10 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.File
 
-/** Discovers EPUB document URIs below a user-granted Storage Access Framework tree. */
 object LocalEpubDocumentScanner {
     fun isEpubName(name: String?): Boolean =
         name?.endsWith(".epub", ignoreCase = true) == true
 
-    /** True when the folder [treeUri] points at still exists; a deleted folder keeps its grant. */
     fun rootExists(contentResolver: ContentResolver, treeUri: Uri): Boolean = runCatching {
         val rootDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
         val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocumentId)

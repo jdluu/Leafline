@@ -27,19 +27,16 @@ private fun isLocalHost(host: String): Boolean {
             (a == 172 && b in 16..31) ||
             (a == 192 && b == 168) ||
             (a == 169 && b == 254) ||
-            (a == 100 && b in 64..127) // carrier-grade NAT, which Tailscale uses
+            (a == 100 && b in 64..127)
     }
     if (':' in host) {
-        // IPv6: loopback, link-local fe80::/10, and unique-local fc00::/7.
         return host == "::1" || host.startsWith("fe8") || host.startsWith("fe9") ||
             host.startsWith("fea") || host.startsWith("feb") ||
             host.startsWith("fc") || host.startsWith("fd")
     }
-    // A name without a dot only resolves on the local network (a router or hosts entry).
     return '.' !in host
 }
 
-/** The first two octets of a dotted IPv4 address, or null when [host] is not one. */
 private fun ipv4(host: String): Pair<Int, Int>? {
     val parts = host.split('.')
     if (parts.size != 4) return null

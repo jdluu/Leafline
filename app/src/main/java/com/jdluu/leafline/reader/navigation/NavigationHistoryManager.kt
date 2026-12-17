@@ -6,30 +6,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.readium.r2.shared.publication.Locator
 import kotlin.math.abs
 
-/**
- * An entry recorded in the reader navigation history stack.
- */
 data class NavigationHistoryEntry(
     val locator: Locator,
     val description: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
 
-/**
- * Transient notice displayed when a jump occurs (such as tapping a footnote,
- * following an internal link, jumping to a chapter, or opening a search result),
- * offering the user one-tap return access.
- */
 data class JumpNotice(
     val returnLocator: Locator,
     val sourceDescription: String,
     val timestamp: Long = System.currentTimeMillis()
 )
 
-/**
- * Manages backward and forward location history stacks for non-sequential jumps
- * (e.g. table of contents, footnotes/internal links, search results, bookmarks).
- */
 class NavigationHistoryManager(
     private val maxHistorySize: Int = 50
 ) {
@@ -48,10 +36,6 @@ class NavigationHistoryManager(
     val backStackCount: Int get() = backStack.size
     val forwardStackCount: Int get() = forwardStack.size
 
-    /**
-     * Records a jump from [from] to [to].
-     * Pushes [from] onto the back stack and resets the forward stack.
-     */
     fun recordJump(from: Locator, to: Locator? = null, description: String? = null) {
         if (to != null && areLocatorsSimilar(from, to)) {
             return
@@ -73,10 +57,6 @@ class NavigationHistoryManager(
         updateJumpNotice(from, description)
     }
 
-    /**
-     * Navigates back one step in history, pushing [current] to the forward stack
-     * and returning the previous [Locator], or null if the back stack is empty.
-     */
     fun goBack(current: Locator): Locator? {
         if (backStack.isEmpty()) return null
         val target = backStack.removeAt(backStack.lastIndex)
@@ -89,10 +69,6 @@ class NavigationHistoryManager(
         return target.locator
     }
 
-    /**
-     * Navigates forward one step in history, pushing [current] to the back stack
-     * and returning the next [Locator], or null if the forward stack is empty.
-     */
     fun goForward(current: Locator): Locator? {
         if (forwardStack.isEmpty()) return null
         val target = forwardStack.removeAt(forwardStack.lastIndex)
@@ -105,16 +81,10 @@ class NavigationHistoryManager(
         return target.locator
     }
 
-    /**
-     * Dismisses the active jump notice banner.
-     */
     fun dismissJumpNotice() {
         _jumpNotice.value = null
     }
 
-    /**
-     * Clears all history entries and notices.
-     */
     fun clear() {
         backStack.clear()
         forwardStack.clear()

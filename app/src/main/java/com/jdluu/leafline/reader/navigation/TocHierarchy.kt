@@ -2,20 +2,12 @@ package com.jdluu.leafline.reader.navigation
 
 import org.readium.r2.shared.publication.Link
 
-/**
- * Returns a stable key identifying a table of contents [Link] in a hierarchy.
- */
 fun tocLinkKey(link: Link, index: Int = -1): String {
     val href = link.href.toString()
     val title = link.title ?: ""
     return if (href.isNotEmpty() || title.isNotEmpty()) "$href::$title" else "index_$index"
 }
 
-/**
- * Keys for a lazy list of [links]. Each is [tocLinkKey], plus a repeat count when an
- * EPUB lists the same entry more than once: a lazy list throws on a repeated key, and
- * the reader builds this list as soon as a book opens.
- */
 fun uniqueTocItemKeys(links: List<Link>): List<String> {
     val seen = HashMap<String, Int>()
     return links.mapIndexed { index, link ->
@@ -26,10 +18,6 @@ fun uniqueTocItemKeys(links: List<Link>): List<String> {
     }
 }
 
-/**
- * Filters the flattened TOC link list to only show items that are not descendants
- * of collapsed parent nodes.
- */
 fun filterVisibleTocLinks(
     allLinks: List<Pair<Link, Int>>,
     collapsedKeys: Set<String>
@@ -54,10 +42,6 @@ fun filterVisibleTocLinks(
     return visible
 }
 
-/**
- * Finds the keys of all ancestor links containing [targetIndex] in the flattened TOC.
- * This allows ensuring that parents of the active chapter remain expanded.
- */
 fun findAncestorKeysForIndex(
     allLinks: List<Pair<Link, Int>>,
     targetIndex: Int

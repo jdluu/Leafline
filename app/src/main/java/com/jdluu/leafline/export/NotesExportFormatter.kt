@@ -16,10 +16,6 @@ import java.util.TimeZone
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * Formats books, annotations, and reading metadata into Obsidian Markdown,
- * structured JSON, plain text, and complete multi-file Obsidian Vault ZIP archives.
- */
 object NotesExportFormatter {
 
     data class ParsedHighlight(
@@ -43,10 +39,6 @@ object NotesExportFormatter {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
-    /**
-     * Parses an annotation into normalized highlight content with chapter,
-     * progress, color name, and excerpt.
-     */
     fun parseHighlight(annotation: Annotation): ParsedHighlight {
         var excerpt = ""
         var chapterTitle: String? = null
@@ -93,15 +85,10 @@ object NotesExportFormatter {
         )
     }
 
-    /**
-     * Formats a single book and its annotations into an Obsidian-compatible Markdown
-     * document with rich YAML frontmatter, quote blocks, notes, and chapter headings.
-     */
     fun formatSingleBookMarkdown(data: BookExportData): String = buildString {
         val now = Date()
         val parsedHighlights = data.annotations.map(::parseHighlight)
 
-        // 1. YAML Frontmatter
         appendLine("---")
         appendLine("title: ${escapeYamlString(data.book.title)}")
         if (data.book.authors.isNotEmpty()) {
@@ -136,7 +123,6 @@ object NotesExportFormatter {
         appendLine("---")
         appendLine()
 
-        // 2. Document Header
         appendLine("# ${data.book.title}")
         if (data.book.authors.isNotEmpty()) {
             appendLine("*By ${data.book.authors.joinToString(", ")}*")
@@ -148,7 +134,6 @@ object NotesExportFormatter {
             appendLine()
         }
 
-        // 3. Highlights & Notes
         appendLine("## Highlights & Notes")
         appendLine()
 
@@ -161,18 +146,15 @@ object NotesExportFormatter {
                     appendLine()
                 }
 
-                // Blockquote highlight
                 val formattedExcerpt = highlight.excerpt.replace("\n", "\n> ")
                 appendLine("> $formattedExcerpt")
                 appendLine()
 
-                // Note if present
                 if (!highlight.note.isNullOrBlank()) {
                     appendLine("**Note:** ${highlight.note}")
                     appendLine()
                 }
 
-                // Meta footnote
                 val dateStr = humanDateFormat.format(Date(highlight.createdAtEpochMillis))
                 val progressStr = highlight.progressFraction?.let { " • ${Math.round(it * 100)}% read" } ?: ""
                 val colorStr = " • Color: ${highlight.colorLabel}"
@@ -187,9 +169,6 @@ object NotesExportFormatter {
         }
     }
 
-    /**
-     * Formats a single book and its annotations into structured JSON.
-     */
     fun formatSingleBookJson(data: BookExportData): String {
         val root = JsonObject()
         root.addProperty("version", 1)
@@ -238,9 +217,6 @@ object NotesExportFormatter {
         return GsonBuilder().setPrettyPrinting().create().toJson(root)
     }
 
-    /**
-     * Formats multiple books and their annotations into a combined master Markdown document.
-     */
     fun formatBatchCombinedMarkdown(booksData: List<BookExportData>): String = buildString {
         val now = Date()
         val totalHighlights = booksData.sumOf { it.annotations.size }
@@ -256,7 +232,6 @@ object NotesExportFormatter {
         appendLine("*Exported on ${humanDateFormat.format(now)} • ${booksData.size} books, $totalHighlights highlights*")
         appendLine()
 
-        // Table of Contents
         appendLine("## Table of Contents")
         booksData.forEach { data ->
             val authorPart = if (data.book.authors.isNotEmpty()) " by ${data.book.authors.joinToString(", ")}" else ""
@@ -267,7 +242,6 @@ object NotesExportFormatter {
         appendLine("---")
         appendLine()
 
-        // Individual Book Sections
         booksData.forEachIndexed { index, data ->
             appendLine(formatSingleBookMarkdown(data))
             if (index < booksData.lastIndex) {
@@ -278,9 +252,6 @@ object NotesExportFormatter {
         }
     }
 
-    /**
-     * Formats multiple books into a combined structured JSON array.
-     */
     fun formatBatchJson(booksData: List<BookExportData>): String {
         val root = JsonObject()
         root.addProperty("version", 1)
@@ -299,10 +270,6 @@ object NotesExportFormatter {
         return GsonBuilder().setPrettyPrinting().create().toJson(root)
     }
 
-    /**
-     * Formats a single book and its annotations into a Readwise-compatible CSV.
-     * Columns: Highlight,Book Title,Book Author,URL,Note,Location,Date
-     */
     fun formatSingleBookReadwiseCsv(data: BookExportData): String = buildString {
         appendLine("Highlight,Book Title,Book Author,URL,Note,Location,Date")
         val parsed = data.annotations.map(::parseHighlight)
@@ -318,9 +285,6 @@ object NotesExportFormatter {
         }
     }
 
-    /**
-     * Formats multiple books and their annotations into a combined Readwise-compatible CSV.
-     */
     fun formatBatchReadwiseCsv(booksData: List<BookExportData>): String = buildString {
         appendLine("Highlight,Book Title,Book Author,URL,Note,Location,Date")
         booksData.forEach { data ->
@@ -338,17 +302,11 @@ object NotesExportFormatter {
         }
     }
 
-    /**
-     * Builds an Obsidian Vault ZIP archive containing individual .md files per book
-     * and an Index.md linking all books with Obsidian [[WikiLinks]].
-     */
     fun buildVaultZip(booksData: List<BookExportData>): ByteArray {
         val byteOut = ByteArrayOutputStream()
         ZipOutputStream(byteOut).use { zip ->
-            // Taken by the index note below; a book titled "Index" must not claim it.
             val usedFilenames = mutableSetOf("index.md")
 
-            // 1. Write individual book notes
             val bookEntries = mutableListOf<Pair<String, BookExportData>>()
             booksData.forEach { data ->
                 val baseName = sanitizeFileName(
@@ -374,7 +332,6 @@ object NotesExportFormatter {
                 zip.closeEntry()
             }
 
-            // 2. Write Index.md
             val indexContent = buildString {
                 val now = Date()
                 val totalHighlights = booksData.sumOf { it.annotations.size }
@@ -407,13 +364,6 @@ object NotesExportFormatter {
         return byteOut.toByteArray()
     }
 
-    /**
-     * Makes a title safe as a file name on every common file system and as an Obsidian
-     * note name. Obsidian reads `#`, `^`, `[`, `]` and `|` inside a `[[link]]` as link
-     * syntax, so "C# in Depth" would link to a heading of a note called "C". Line breaks
-     * and other control characters become spaces. A name cut to length must not end in
-     * a space or a dot, which Windows drops when the vault is unzipped there.
-     */
     fun sanitizeFileName(name: String): String {
         val sanitized = name
             .replace(Regex("""\p{Cntrl}+"""), " ")
@@ -422,22 +372,15 @@ object NotesExportFormatter {
         if (sanitized.all { it == '_' || it.isWhitespace() }) {
             return "Untitled"
         }
-        // Cutting between the two halves of an emoji would leave an unpaired surrogate.
         val cut = sanitized.take(100).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
         return cut.trimEnd(' ', '.').ifEmpty { "Untitled" }
     }
 
-    /**
-     * Suggests a default filename for single book export.
-     */
         fun defaultSingleFilename(bookTitle: String, format: ExportFormat): String {
         val clean = sanitizeFileName(bookTitle)
         return "$clean-Notes.${format.extension}"
     }
 
-    /**
-     * Suggests a default filename for batch export.
-     */
     fun defaultBatchFilename(format: ExportFormat): String {
         val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
         return "Leafline-Notes-$date.${format.extension}"
@@ -454,8 +397,6 @@ object NotesExportFormatter {
         return match?.label ?: "Highlight"
     }
 
-    // A YAML double-quoted scalar treats a backslash as an escape, so a title such as
-    // `C:\Books` or one ending in `\` would break the front matter without this.
     private fun escapeYamlString(value: String): String {
         val escaped = buildString {
             for (c in value) {

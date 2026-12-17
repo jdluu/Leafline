@@ -86,43 +86,37 @@ class FontParserTest {
         val baos = ByteArrayOutputStream()
         val out = DataOutputStream(baos)
 
-        // sfnt header
         out.writeInt(0x00010000)
-        out.writeShort(1) // 1 table
+        out.writeShort(1)
         out.writeShort(16)
         out.writeShort(0)
         out.writeShort(0)
 
-        // table record
         val nameTableOffset = 12 + 16
         val nameTableLength = 6 + (2 * 12) + stringStorage.size
-        out.writeInt(0x6E616D65) // 'name'
-        out.writeInt(0) // checksum
+        out.writeInt(0x6E616D65)
+        out.writeInt(0)
         out.writeInt(nameTableOffset)
         out.writeInt(nameTableLength)
 
-        // name table header
-        out.writeShort(0) // format
-        out.writeShort(2) // count
-        out.writeShort(6 + 24) // stringOffset
+        out.writeShort(0)
+        out.writeShort(2)
+        out.writeShort(6 + 24)
 
-        // Record 1: Family Name (nameId = 1)
-        out.writeShort(3) // platformId = Windows
+        out.writeShort(3)
         out.writeShort(1)
         out.writeShort(0x0409)
-        out.writeShort(1) // nameId
+        out.writeShort(1)
         out.writeShort(stringBytesRegular.size)
-        out.writeShort(0) // string offset
+        out.writeShort(0)
 
-        // Record 2: Typographic Family (nameId = 16)
-        out.writeShort(3) // platformId = Windows
+        out.writeShort(3)
         out.writeShort(1)
         out.writeShort(0x0409)
-        out.writeShort(16) // nameId
+        out.writeShort(16)
         out.writeShort(stringBytesTypo.size)
-        out.writeShort(stringBytesRegular.size) // string offset
+        out.writeShort(stringBytesRegular.size)
 
-        // string storage
         out.write(stringStorage)
         out.flush()
 
@@ -151,35 +145,30 @@ class FontParserTest {
         val baos = ByteArrayOutputStream()
         val out = DataOutputStream(baos)
 
-        // sfnt header
         out.writeInt(0x00010000)
-        out.writeShort(1) // 1 table
+        out.writeShort(1)
         out.writeShort(16)
         out.writeShort(0)
         out.writeShort(0)
 
-        // table record
         val nameTableOffset = 12 + 16
         val nameTableLength = 6 + 12 + stringBytes.size
-        out.writeInt(0x6E616D65) // 'name'
-        out.writeInt(0) // checksum
+        out.writeInt(0x6E616D65)
+        out.writeInt(0)
         out.writeInt(nameTableOffset)
         out.writeInt(nameTableLength)
 
-        // name table header
-        out.writeShort(0) // format
-        out.writeShort(1) // count
-        out.writeShort(6 + 12) // stringOffset
+        out.writeShort(0)
+        out.writeShort(1)
+        out.writeShort(6 + 12)
 
-        // name record
         out.writeShort(platformId)
         out.writeShort(1)
         out.writeShort(0x0409)
         out.writeShort(nameId)
         out.writeShort(stringBytes.size)
-        out.writeShort(0) // string offset
+        out.writeShort(0)
 
-        // string storage
         out.write(stringBytes)
         out.flush()
 

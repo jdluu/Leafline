@@ -188,10 +188,6 @@ class LibraryBackupSerializerTest {
         assertEquals(mapOf("b" to "IGNORE"), restored.hardcoverTracking)
     }
 
-    /**
-     * The merge rule: identity is (book, start, end), so importing the same file twice
-     * collapses to one session and the reader's hours are not double counted.
-     */
     @Test
     fun `session identity deduplicates a repeated import`() {
         val a = ReadingSessionBackup("book-1", 100L, 200L, 90_000L)
@@ -325,7 +321,6 @@ class LibraryBackupSerializerTest {
                 LibraryBackupSerializer.deserialize(text)
                 fail("expected \"$text\" to be refused")
             } catch (expected: NotABackupException) {
-                // refused
             }
         }
     }

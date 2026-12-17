@@ -4,10 +4,6 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Spacing token invariants from the design contract: every gap sits on the
- * 8dp rhythm so sections line up across screens and components.
- */
 class SpacingTokenTest {
 
     @Test

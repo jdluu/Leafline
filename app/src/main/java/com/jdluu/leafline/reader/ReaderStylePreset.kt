@@ -4,9 +4,6 @@ import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.FontFamily
 import kotlin.math.abs
 
-/**
- * Curated typography and accessibility presets for quick one-tap reader configuration.
- */
 enum class ReaderStylePreset(
     val fontFamily: FontFamily?,
     val fontSize: Double,
@@ -44,9 +41,6 @@ enum class ReaderStylePreset(
         pageMargins = PAGE_MARGINS_MIN
     );
 
-    /**
-     * Applies this preset to the given [EpubPreferences], ensuring publisher styles are disabled.
-     */
     fun applyTo(preferences: EpubPreferences): EpubPreferences {
         return preferences.copy(
             fontFamily = fontFamily,
@@ -58,10 +52,6 @@ enum class ReaderStylePreset(
     }
 
     companion object {
-        /**
-         * Identifies which preset, if any, matches the given [EpubPreferences].
-         * Tolerates minor floating-point variations in fontSize/lineHeight.
-         */
         fun matchingPreset(preferences: EpubPreferences): ReaderStylePreset? {
             if (styleModeFor(preferences.publisherStyles) == StyleMode.PUBLISHER) return null
             return entries.firstOrNull { preset ->

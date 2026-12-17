@@ -23,7 +23,6 @@ class ChapterRepairContainerTest {
     private val entities = Url("OEBPS/c3.xhtml")!!
     private val damaged = Url("OEBPS/c4.xhtml")!!
 
-    /** Reads like a zip entry whose compressed data is corrupt. */
     private val damagedResource = object : Resource by StringResource("") {
         override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> =
             Try.failure(ReadError.Decoding("invalid bit length repeat"))
@@ -81,7 +80,6 @@ class ChapterRepairContainerTest {
         assertEquals(html.length.toLong(), container[damaged]!!.length().getOrNull())
     }
 
-    /** A chapter that serves ranges but fails the test if anyone reads it whole. */
     private class LargeChapter(private val bytes: ByteArray, private val reportedLength: Long = bytes.size.toLong()) :
         Resource by StringResource("") {
         var closed = false
@@ -158,7 +156,6 @@ class ChapterRepairContainerTest {
 
     @Test
     fun aChapterNestedPastTheLimitReadsAsUnreadable() = runTest {
-        // 10,000 levels crashed the emulator's page renderer on every open.
         val (deep, url) = containerOf(StringResource(nested(10_000)))
         assertTrue(deep[url]!!.read().getOrNull()!!.decodeToString().contains("gone"))
 
@@ -168,7 +165,6 @@ class ChapterRepairContainerTest {
 
     @Test
     fun aMalformedChapterIsRepairedNotRefusedForItsOpenTags() = runTest {
-        // Each <br> left open counts as a level to a tag scan; the repair closes them.
         val brs = "<html><head><title>t</title></head><body><p>" + "line<br>".repeat(2_000) + "</p></body></html>"
         val (container, url) = containerOf(StringResource(brs))
         val html = container[url]!!.read().getOrNull()!!.decodeToString()

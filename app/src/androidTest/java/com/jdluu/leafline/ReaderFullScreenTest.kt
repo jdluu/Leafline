@@ -20,7 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Full screen hides the system bars over the page, and showing them leaves the text alone. */
 @RunWith(AndroidJUnit4::class)
 class ReaderFullScreenTest {
 
@@ -34,8 +33,6 @@ class ReaderFullScreenTest {
     @Before
     fun setUp() {
         ReaderTestHelper.prepareDevice(uiDevice)
-        // Some Android versions cover the app with a one-time "Viewing full screen"
-        // prompt the first time it hides the bars, and the reader can't be driven behind it.
         immersiveConfirmations = uiDevice.executeShellCommand("settings get secure $IMMERSIVE_CONFIRMATIONS").trim()
         uiDevice.executeShellCommand("settings put secure $IMMERSIVE_CONFIRMATIONS confirmed")
         before = preferences.load()
@@ -89,10 +86,6 @@ class ReaderFullScreenTest {
         assertTrue("The page should show Chapter One", loaded)
     }
 
-    /**
-     * Where the page's heading is settled: two equal readings in a row. The place of the page
-     * on the screen, then the heading's place and size inside it.
-     */
     private fun textBounds(reader: ActivityScenario<ReaderActivity>): String {
         var last = ""
         val settled = ReaderTestHelper.waitUntil(5000L) {

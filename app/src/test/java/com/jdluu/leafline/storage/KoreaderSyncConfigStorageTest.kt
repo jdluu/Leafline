@@ -15,7 +15,6 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class KoreaderSyncConfigStorageTest {
 
-    /** Reversible stand-in so the storage logic is testable without the Android Keystore. */
     private class FakeCipher : SecretCipher {
         override fun encrypt(value: String): String = value.reversed()
 

@@ -1,11 +1,5 @@
 package com.jdluu.leafline.library.backup
 
-/**
- * Backups written before tags became collections carry a tag list on each book.
- * Restoring one turns every tag into a collection, the same way the database
- * migration did: a tag joins the collection of the same name, ignoring case and a
- * leading `#`, and otherwise becomes a collection named as first spelled.
- */
 internal object LegacyTagCollections {
 
     fun merge(collections: List<CollectionBackup>, books: List<BookBackup>): List<CollectionBackup> {

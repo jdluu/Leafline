@@ -10,14 +10,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * Round-trip and fallback behavior of [AppearanceStore], plus the [themeScheme]
- * mapping from [ThemeMode] to the fixed Leafline color schemes.
- *
- * [AppearanceStore] is exercised against the real Robolectric SharedPreferences
- * (cleared per test), matching the other preference-store tests in the repo.
- * [themeScheme] is a pure function of its arguments, so it is asserted directly.
- */
 @RunWith(RobolectricTestRunner::class)
 class AppearanceStoreTest {
 
@@ -40,8 +32,6 @@ class AppearanceStoreTest {
             .putString("appearance", name)
             .commit()
     }
-
-    // --- AppearanceStore persistence ---
 
     @Test
     fun `load defaults to SYSTEM when nothing saved`() {
@@ -70,8 +60,6 @@ class AppearanceStoreTest {
         store.save(ThemeMode.OLED)
         assertEquals(ThemeMode.OLED, store.load())
     }
-
-    // --- themeScheme mapping ---
 
     @Test
     fun `SYSTEM with dark system resolves to the fixed dark scheme`() {
@@ -143,6 +131,5 @@ class AppearanceStoreTest {
         }
     }
 
-    /** Reduces a Compose color to a comparable value for assertions. */
     private fun colorValue(color: Color): ULong = color.value
 }

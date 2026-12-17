@@ -2,29 +2,13 @@ package com.jdluu.leafline.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Curated highlight tint palette for annotation colors.
- *
- * Each tint is stored as an ARGB hex string for persistent storage and also
- * exposed as a Compose [Color] for the swatch row UI. All tints have 33%
- * alpha (0x55 prefix) so highlights are semi-transparent overlays on text.
- */
 data class HighlightTint(
-    /** Display name shown in the swatch picker. */
     val label: String,
-    /** ARGB hex string (e.g. "#55E65100") used for persistence. */
     val hex: String,
-    /** Opaque Compose color for the swatch chip display. */
     val swatchColor: Color,
-    /** Compose color at annotation alpha for decoration rendering. */
     val tintColor: Color
 )
 
-/**
- * The complete set of highlight tint swatches offered to the user.
- *
- * The first entry is the default and is used when no selection is made.
- */
 val HIGHLIGHT_TINTS: List<HighlightTint> = listOf(
     HighlightTint(
         label = "Amber",
@@ -58,5 +42,4 @@ val HIGHLIGHT_TINTS: List<HighlightTint> = listOf(
     )
 )
 
-/** The default highlight tint used when no swatch is picked. */
 val DEFAULT_HIGHLIGHT_TINT: HighlightTint = HIGHLIGHT_TINTS.first()

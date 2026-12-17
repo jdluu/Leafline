@@ -3,7 +3,6 @@ package com.jdluu.leafline.hardcover
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** In-memory store so the resolver's rules can be tested without Android. */
 private class FakeTrackingStore(
     private val preferences: MutableMap<String, HardcoverBookPreference> = mutableMapOf()
 ) : HardcoverTrackingStore {
@@ -13,10 +12,6 @@ private class FakeTrackingStore(
     }
 }
 
-/**
- * These rules decide which books leave the device once Hardcover is switched on, so
- * each one is pinned separately.
- */
 class HardcoverTrackingPolicyTest {
 
     private val isbn = "urn:isbn:9780141439471"

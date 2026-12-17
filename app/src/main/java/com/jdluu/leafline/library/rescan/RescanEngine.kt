@@ -8,23 +8,6 @@ import com.jdluu.leafline.library.SafStageResult
 import com.jdluu.leafline.library.StageFailure
 import java.io.File
 
-/**
- * Pure reconciliation of scanned files against existing library books.
- *
- * Classifies each successfully imported file as added, updated, or skipped
- * using [ImportedBookReconciler.merge] semantics so stable identity and
- * reading state survive an unchanged file at a new path. Persistence is
- * injected as suspend lambdas, keeping this core plain-JVM testable.
- *
- * When [lookupByStableId] is provided and a content hash has no persisted
- * match but the imported book's [LibraryBook.stableId] already exists in the
- * library, the existing record is updated in place rather than a duplicate
- * being created.  This prevents identical content found in multiple folders
- * from retargeting one existing record and orphaning its prior file.
- *
- * [releaseFile] is handed every private copy a record no longer uses. It must keep a
- * file that some other record still points at.
- */
 class RescanEngine(
     private val loadExisting: suspend (fileHash: String) -> LibraryBook?,
     private val persistAdded: suspend (book: LibraryBook) -> Unit,
@@ -35,11 +18,6 @@ class RescanEngine(
     private val releaseFile: suspend (path: String) -> Unit = {}
 ) {
 
-    /**
-     * Reconciles [imported] files and returns aggregate counts. A failed file
-     * or a persistence/lookup error is counted as failed and the batch
-     * continues; a single failure never aborts the scan.
-     */
     suspend fun reconcile(imported: List<ScannedFile>): RescanCounts {
         var added = 0
         var updated = 0
@@ -96,7 +74,6 @@ class RescanEngine(
         )
     }
 
-    /** A book that was read but could not be saved to the library, named by its file. */
     private fun saveFailure(book: LibraryBook) =
         SafStageResult.Failed(File(book.filePath).name, StageFailure.SAVE_FAILED)
 
@@ -110,11 +87,6 @@ class RescanEngine(
             return when {
                 merged == null -> MergeOutcome.Skipped
                 else -> {
-                    // Same content already exists in the library. Preserve the
-                    // existing record's path so an unchanged file found under a
-                    // different display name/path never retargets (and orphans)
-                    // the file it currently points at. A record whose file has
-                    // gone missing is repaired with the copy just scanned.
                     val reconciled = if (fileExists(existing.filePath)) {
                         merged.copy(filePath = existing.filePath)
                     } else {
@@ -126,14 +98,9 @@ class RescanEngine(
             }
         }
 
-        // No hash match. The same publication may still be in the library under other
-        // bytes: the file was replaced, or the folder holds another edition of it. The
-        // record keeps one row and one reading position either way.
         val prior = lookupByStableId?.invoke(imported.stableId)
             ?: BookIdentity.publicationOf(imported.stableId)?.let { lookupByPublication?.invoke(it) }
         if (prior != null) {
-            // The record's own file is still in the folder, so this is a second edition
-            // rather than a replacement. Repointing would flip the book on every rescan.
             if (prior.fileHash in scannedHashes) return MergeOutcome.OtherEdition(imported.filePath)
             return MergeOutcome.Replaced(
                 book = ImportedBookReconciler.repoint(prior, imported),

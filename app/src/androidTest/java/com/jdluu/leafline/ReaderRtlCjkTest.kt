@@ -13,13 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/**
- * Instrumented tests verifying that ReaderActivity can open and render
- * RTL (Arabic, Hebrew) and CJK (horizontal, vertical Japanese) EPUB 3 fixtures (#154).
- *
- * These tests launch ReaderActivity directly without depending on MainActivity
- * or its initialization flow.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 /**

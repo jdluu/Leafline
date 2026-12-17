@@ -7,10 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 
-/**
- * Manages persistent on-device search history for book searches.
- * Keeps up to [maxHistory] unique recent queries in SharedPreferences.
- */
 class SearchHistoryStore(
     private val preferences: SharedPreferences,
     private val maxHistory: Int = 10
@@ -58,10 +54,6 @@ class SearchHistoryStore(
         _history.value = list
     }
 
-    /**
-     * Records [rawQuery] in recent searches.
-     * Moves existing occurrences to the top, trims to [maxHistory].
-     */
     fun recordQuery(rawQuery: String) {
         val query = rawQuery.trim()
         if (query.isBlank()) return
@@ -72,18 +64,12 @@ class SearchHistoryStore(
         persist(trimmed)
     }
 
-    /**
-     * Removes a single query from search history.
-     */
     fun removeQuery(query: String) {
         val current = loadHistory().toMutableList()
         current.removeAll { it.equals(query, ignoreCase = true) }
         persist(current)
     }
 
-    /**
-     * Clears all search history.
-     */
     fun clear() {
         persist(emptyList())
     }

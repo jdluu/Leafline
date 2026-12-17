@@ -6,19 +6,10 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import android.util.LruCache
 
-/**
- * In-memory LRU cache and downsampled decoder for book covers.
- *
- * Keeps decoded bitmaps in memory to prevent repeated disk reads, allocation
- * churn, and GC jank during library scrolling. Decodes using [Bitmap.Config.RGB_565]
- * and power-of-two [BitmapFactory.Options.inSampleSize] to bound bitmap heap usage.
- * Responds to system memory trim signals to keep overall app memory usage low.
- */
 object BitmapMemoryCache {
 
     private const val TAG = "BitmapMemoryCache"
     private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024).toInt()
-    // Allocate 1/8th of available memory to cover cache, minimum 4MB
     internal val cacheSizeKb = (maxMemoryKb / 8).coerceAtLeast(4 * 1024)
 
     private val lruCache = object : LruCache<String, Bitmap>(cacheSizeKb) {
@@ -61,9 +52,6 @@ object BitmapMemoryCache {
         }
     }
 
-    /**
-     * Responds to system memory trim notifications ([ComponentCallbacks2]).
-     */
     fun onTrimMemory(level: Int) {
         synchronized(lruCache) {
             when {
@@ -83,10 +71,6 @@ object BitmapMemoryCache {
         }
     }
 
-    /**
-     * Decodes a bitmap from disk downsampled to approximately [reqWidth] x [reqHeight].
-     * If already cached in memory, returns the cached instance immediately.
-     */
     fun decodeSampledBitmap(
         path: String,
         reqWidth: Int = 300,

@@ -18,7 +18,6 @@ class FolderRescanViewModelFactory(
     }
 }
 
-/** Builds a SAF-backed [FolderRescanRunner] from the app shell's dependencies. */
 fun createFolderRescanRunner(
     context: Context,
     importer: EpubImporter,

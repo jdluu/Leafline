@@ -123,8 +123,6 @@ class LibraryFolderViewModelTest {
 
             viewModel.remove(uri = "content://archive")
 
-            // The release is attempted unconditionally so a folder whose accessibility query
-            // previously failed still has its persisted grant released defensively.
             assertTrue(metadata.released.contains("content://archive"))
             assertEquals(emptyList<String>(), store.load())
         }
@@ -152,8 +150,6 @@ class LibraryFolderViewModelTest {
         )
         val viewModel = LibraryFolderViewModel(store, metadata)
 
-        // Reselect flow routes through ViewModel.remove so the stale grant is released, then the
-        // replacement is added and the list refreshed.
         viewModel.remove("content://stale")
         store.add("content://fresh")
         viewModel.refresh()

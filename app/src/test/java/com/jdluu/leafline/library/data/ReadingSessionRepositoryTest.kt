@@ -238,13 +238,13 @@ class ReadingSessionRepositoryTest {
     @Test
     fun `getAggregate derives activeMinutes from activeDurationMillis`() = runTest {
         val (repository, _) = newRepository()
-        repository.recordSession(sampleSession(bookId = "b1", startTime = 100L, activeDuration = 120_000L)) // 2 min
-        repository.recordSession(sampleSession(bookId = "b2", startTime = 200L, activeDuration = 90_000L))  // 1.5 min
+        repository.recordSession(sampleSession(bookId = "b1", startTime = 100L, activeDuration = 120_000L))
+        repository.recordSession(sampleSession(bookId = "b2", startTime = 200L, activeDuration = 90_000L))
 
         val aggregate = repository.getAggregate(0L, 500L)
         assertEquals(2, aggregate.sessionCount)
         assertEquals(210_000L, aggregate.activeDurationMillis)
-        assertEquals(3L, aggregate.activeMinutes) // 210_000 / 60_000 = 3
+        assertEquals(3L, aggregate.activeMinutes)
         assertEquals(2, aggregate.booksOpened)
     }
 
@@ -268,7 +268,6 @@ class ReadingSessionRepositoryTest {
     @Test
     fun `getPastSevenDaysAggregate covers the given day and the six before it`() = runTest {
         val zone = ZoneId.of("UTC")
-        // A Wednesday, so a Monday-based week would miss most of these days.
         val today = LocalDate.of(2026, 3, 18)
         val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
 

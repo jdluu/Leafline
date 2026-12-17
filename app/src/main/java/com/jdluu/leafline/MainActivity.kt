@@ -125,7 +125,6 @@ class MainActivity : ComponentActivity() {
 
     private val snackbarMessages = Channel<String>(Channel.BUFFERED)
 
-    /** Asks the shell to show Settings, where a Hardcover sign-in reports how it went. */
     private val settingsRequests = Channel<Unit>(Channel.CONFLATED)
     internal val settingsRequestFlow = settingsRequests.receiveAsFlow()
     internal val snackbarFlow = snackbarMessages.receiveAsFlow()
@@ -134,10 +133,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { LeaflineApp(this as MainActivity) }
-        // The intent this activity was created with, not the `intent` property: on a
-        // warm start getIntent() has not been updated yet at this point.
         handleHardcoverRedirect(getIntent())
-        // A recreated activity was already handed this book before it was recreated.
         if (savedInstanceState == null) handleIncomingEpub(getIntent())
     }
 
@@ -148,28 +144,17 @@ class MainActivity : ComponentActivity() {
         handleIncomingEpub(intent)
     }
 
-    /** Imports a book another app opened or shared with Leafline; the library then opens it. */
     private fun handleIncomingEpub(intent: Intent?) {
         val uri = incomingEpubUri(intent) ?: return
         appContainer.libraryImportRunner.importAndOpen(uri.toString())
     }
 
-    /**
-     * Completes a Hardcover sign-in the browser handed back.
-     *
-     * The scheme is matched in the manifest, but the path is checked here: another app
-     * can send an intent with our scheme, and only this one leads anywhere.
-     */
     private fun handleHardcoverRedirect(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme != HARDCOVER_REDIRECT_SCHEME) return
         if (!data.toString().contains(HARDCOVER_REDIRECT_PATH)) return
 
-        // Said before the exchange starts, so the Settings form never mistakes a sign-in
-        // that is on its way for one the browser never handed back.
         HardcoverSignInProgress.redirectReceived()
-        // The browser can hand the sign-in to a fresh copy of this screen, which would
-        // open on the library, away from the section that shows how it went.
         settingsRequests.trySend(Unit)
         lifecycleScope.launch {
             val coordinator = applicationContext.appContainer.hardcoverOAuth
@@ -190,7 +175,6 @@ class MainActivity : ComponentActivity() {
             } catch (e: Exception) {
                 reportHardcoverFailure(resources.hardcoverFailureText(e, R.string.hardcover_sign_in_try_again))
             } finally {
-                // Re-publish disk state into the reactive store so Settings updates without restart.
                 HardcoverConfigStore.config = applicationContext.appContainer.hardcoverConfigStore.load()
             }
         }
@@ -290,9 +274,6 @@ fun LeaflineApp(activity: MainActivity) {
         activity.settingsRequestFlow.collect { selectedTab = LeaflineTab.Settings.ordinal }
     }
     val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
-    // Library is the start destination: Back from Explore or Settings returns to it
-    // instead of closing the app. Handlers inside each tab are registered later and
-    // still take Back first.
     BackHandler(enabled = selectedTab != LeaflineTab.Library.ordinal) {
         selectedTab = LeaflineTab.Library.ordinal
     }
@@ -311,8 +292,6 @@ fun LeaflineApp(activity: MainActivity) {
     val importProblems by importRunner.problems.collectAsStateWithLifecycle()
     val backupState by activity.appContainer.backupRunner.state.collectAsStateWithLifecycle()
 
-    // A restore can finish after its sheet has closed, so the reload watches the runner,
-    // not the sheet. Each restore is a new Restored, so a second identical one reloads too.
     LaunchedEffect(backupState as? BackupRestoreState.Restored) {
         if (backupState is BackupRestoreState.Restored) {
             appearance = appearanceStore.load()
@@ -340,9 +319,6 @@ fun LeaflineApp(activity: MainActivity) {
 
     var pendingReplaceFolderUri by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // A book the reader has not yet decided about, held by id while the prompt is open so
-    // a rotation keeps the question on screen.
-
     val addLibraryFolderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
@@ -350,14 +326,11 @@ fun LeaflineApp(activity: MainActivity) {
         pendingReplaceFolderUri = null
         uri?.let { selectedUri ->
             if (replaceUri != null) {
-                // Reselect: drop the stale stored entry (releasing any held grant) before adding
-                // the replacement so the new grant is the only one held for this location.
                 libraryFolderViewModel.remove(replaceUri)
             }
             activity.saveLibraryFolder(selectedUri, context)
             importRunner.importFolder(selectedUri.toString())
         }
-        // Reflect add, reselect, or a cancelled picker in the open folder sheet.
         libraryFolderViewModel.refresh()
     }
 
@@ -372,8 +345,6 @@ fun LeaflineApp(activity: MainActivity) {
             activity.overridePendingTransition(if (reduceMotion) 0 else android.R.anim.fade_in, 0)
         }
 
-        // A book another app handed over opens once it is in the library, the same way a
-        // tap on its cover would.
         LaunchedEffect(activity) {
             importRunner.toOpen.collect { fileHash ->
                 activity.appContainer.libraryRepository.getBookByFileHash(fileHash)?.let(launchReader)
@@ -382,9 +353,6 @@ fun LeaflineApp(activity: MainActivity) {
 
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            // The library's import button lives here rather than inside the tab, so the
-            // Scaffold lifts it above a snackbar instead of letting the snackbar cover it.
-            // Hidden on an empty library: the empty state already offers the same action.
             floatingActionButton = {
                 if (selectedTab == LeaflineTab.Library.ordinal && libraryBooks.isNotEmpty()) {
                     FloatingActionButton(
@@ -394,8 +362,6 @@ fun LeaflineApp(activity: MainActivity) {
                     }
                 }
             },
-            // Each tab's top app bar applies the status-bar inset itself. Letting the
-            // Scaffold pad the top as well put an empty band above every tab's title.
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets
                 .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             bottomBar = {
@@ -429,12 +395,8 @@ fun LeaflineApp(activity: MainActivity) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        // The banner already sits below the status bar; stop the tab's
-                        // top bar from adding the inset a second time beneath it.
                         .consumeWindowInsets(if (showingImportBanner) WindowInsets.statusBars else WindowInsets(0))
                 ) {
-                    // A tab keeps what was typed or opened in it, such as a sync address not yet
-                    // saved, while another tab is showing.
                     tabStates.SaveableStateProvider(selectedTab) {
                         when (LeaflineTab.entries.getOrNull(selectedTab)) {
                             LeaflineTab.Library -> LibraryScreen(

@@ -7,6 +7,5 @@ package com.jdluu.leafline.sync
  */
 object KoreaderPosition {
 
-    /** The start of the chapter at [index] in the reading order, counted from zero. */
     fun chapterStart(index: Int): String = "/body/DocFragment[${index + 1}].0"
 }

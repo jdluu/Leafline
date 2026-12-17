@@ -2,22 +2,10 @@ package com.jdluu.leafline.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Leafline brand palette centered on the accent green-teal #315C52.
- *
- * These values are used to build the light, dark, OLED, and e-ink high-contrast
- * Material 3 color schemes; colors outside the scheme (e.g. the highlight
- * annotation tint) live in their owning packages.
- */
 object LeaflineColors {
 
-    // -- Core accent --
-    /** Primary brand green-teal used across light and dark themes. */
     val GreenTeal = Color(0xFF315C52)
 
-    // ========================================================================
-    // Light theme (standard)
-    // ========================================================================
     val LightPrimary = GreenTeal
     val LightOnPrimary = Color(0xFFFFFFFF)
     val LightPrimaryContainer = Color(0xFFB7DFD2)
@@ -38,7 +26,7 @@ object LeaflineColors {
     val LightErrorContainer = Color(0xFFFFDAD6)
     val LightOnErrorContainer = Color(0xFF410002)
 
-    val LightBackground = Color(0xFFF9F8F4) // warm off-white (paper)
+    val LightBackground = Color(0xFFF9F8F4)
     val LightOnBackground = Color(0xFF191C1A)
     val LightSurface = Color(0xFFF9F8F4)
     val LightOnSurface = Color(0xFF191C1A)
@@ -47,9 +35,6 @@ object LeaflineColors {
     val LightOutline = Color(0xFF717974)
     val LightOutlineVariant = Color(0xFFC0C9C3)
 
-    // Surface container ramp. Material 3 components (navigation bar, sheets,
-    // dialogs, menus) read these roles; leaving them unset falls back to the
-    // baseline palette, which is a lilac neutral this design does not use.
     val LightSurfaceDim = Color(0xFFDFDFD8)
     val LightSurfaceBright = Color(0xFFFCFBF7)
     val LightSurfaceContainerLowest = Color(0xFFFFFFFF)
@@ -59,12 +44,8 @@ object LeaflineColors {
     val LightSurfaceContainerHighest = Color(0xFFE4E5DC)
     val LightInverseSurface = Color(0xFF2E312E)
     val LightInverseOnSurface = Color(0xFFF1F1EB)
-    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): dark primary, on the dark inverse surface. */
     val LightInversePrimary = Color(0xFF9CCCC0)
 
-    // ========================================================================
-    // Dark theme (standard, dark gray background)
-    // ========================================================================
     val DarkPrimary = Color(0xFF9CCCC0)
     val DarkOnPrimary = Color(0xFF00382D)
     val DarkPrimaryContainer = Color(0xFF195146)
@@ -103,17 +84,8 @@ object LeaflineColors {
     val DarkSurfaceContainerHighest = Color(0xFF363937)
     val DarkInverseSurface = Color(0xFFE1E3DF)
     val DarkInverseOnSurface = Color(0xFF2E312E)
-    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): light primary, on the light inverse surface. */
     val DarkInversePrimary = Color(0xFF315C52)
 
-    // ========================================================================
-    // OLED / Pure-black theme
-    //
-    // Identical to the standard dark theme except surface and background are
-    // true black (#000000) so OLED pixels are fully off, saving battery and
-    // producing deeper blacks. Non-surface tones keep their dark values.
-    // ========================================================================
-    /** True black for OLED panel power savings and deeper contrast. */
     private val TrueBlack = Color(0xFF000000)
 
     val OledBackground = TrueBlack
@@ -123,7 +95,6 @@ object LeaflineColors {
     val OledSurfaceVariant = Color(0xFF292E2B)
     val OledOnSurfaceVariant = Color(0xFFC0C9C3)
 
-    // Containers stay near black so OLED panels keep most pixels off.
     val OledSurfaceDim = TrueBlack
     val OledSurfaceBright = Color(0xFF2A2B2A)
     val OledSurfaceContainerLowest = TrueBlack
@@ -133,16 +104,8 @@ object LeaflineColors {
     val OledSurfaceContainerHighest = Color(0xFF242524)
     val OledInverseSurface = Color(0xFFE1E3DF)
     val OledInverseOnSurface = Color(0xFF2E312E)
-    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): light primary, on the light inverse surface. */
     val OledInversePrimary = Color(0xFF315C52)
 
-    // ========================================================================
-    // E-ink high-contrast theme
-    //
-    // Monochrome palette for readability on e-ink displays. Uses pure black
-    // text on pure white backgrounds with no color tint. Accent colors are
-    // rendered as dark grays. All pairs exceed 10:1 contrast.
-    // ========================================================================
     val EinkPrimary = Color(0xFF1A1A1A)
     val EinkOnPrimary = Color(0xFFFFFFFF)
     val EinkPrimaryContainer = Color(0xFFD9D9D9)
@@ -181,6 +144,5 @@ object LeaflineColors {
     val EinkSurfaceContainerHighest = Color(0xFFDDDDDD)
     val EinkInverseSurface = Color(0xFF1A1A1A)
     val EinkInverseOnSurface = Color(0xFFFFFFFF)
-    /** Accent for actions on inverse surfaces (snackbars, the reader's return capsule): white, on the near-black inverse surface. */
     val EinkInversePrimary = Color(0xFFFFFFFF)
 }

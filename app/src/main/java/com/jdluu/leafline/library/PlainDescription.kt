@@ -7,11 +7,6 @@ import org.jsoup.nodes.TextNode
 import org.jsoup.select.NodeTraversor
 import org.jsoup.select.NodeVisitor
 
-/**
- * A book description as plain paragraphs. EPUBs and catalogs often write descriptions
- * as HTML (`<p>`, `<br>`, `<b>`, entities), which reads as raw markup in a text view.
- * Paragraphs and line breaks are kept; every tag and entity is turned into text.
- */
 object PlainDescription {
 
     private val PARAGRAPHS = setOf(

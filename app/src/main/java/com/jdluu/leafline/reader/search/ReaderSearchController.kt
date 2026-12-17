@@ -8,13 +8,6 @@ import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Search in the open book: starting and clearing a search, opening a result, and
- * highlighting the matches on the page.
- *
- * @param onJump called with a result's place just before the reader goes there.
- * @param onResultHandled called after a result is opened, or with false when it could not be.
- */
 class ReaderSearchController(
     private val scope: CoroutineScope,
     val searcher: BookSearcher,
@@ -53,7 +46,6 @@ class ReaderSearchController(
         onResultHandled(true)
     }
 
-    /** Highlights the matches each time a search finishes. Runs until [scope] ends. */
     suspend fun decorateCompletedSearches() {
         searcher.state.collect { state ->
             if (state.status is BookSearchStatus.Completed) applyDecorations()

@@ -12,10 +12,6 @@ import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
-/**
- * Turns a bare status code into something a reader can act on. OkHttp reports an empty
- * message for HTTP/2 responses, which used to surface as a trailing "HTTP 401:".
- */
 internal fun opdsHttpErrorMessage(
     code: Int,
     serverMessage: String,
@@ -27,7 +23,6 @@ internal fun opdsHttpErrorMessage(
             "The catalog didn't accept your sign-in. Edit the catalog to check it."
         code == 401 || code == 403 ->
             "This catalog needs a sign-in. Edit the catalog to add your username and password."
-        // The catalog loaded, so a missing download is the book's file, not the catalog.
         code == 404 && download -> "The catalog doesn't have this book's file anymore. Refresh the catalog and try again."
         code == 404 -> "Catalog not found. The feed address may have moved."
         code in 500..599 -> "The catalog server had a problem. Try again later."
@@ -37,27 +32,13 @@ internal fun opdsHttpErrorMessage(
     return "$detail (HTTP $code)"
 }
 
-/**
- * The sentence a reader sees when a catalog request fails: a common network failure
- * or a full phone in plain words, or else the error's own text, which for HTTP errors is written above.
- */
 internal fun opdsFailureMessage(error: Throwable): String? =
     com.jdluu.leafline.knownNetworkFailure(error)
         ?: com.jdluu.leafline.knownStorageFailure(error)
         ?: (error as? OpdsReadableException)?.message
 
-/**
- * A catalog failure whose message Leafline wrote for the reader. Any other exception's text is
- * a library's, such as OkHttp's "unexpected end of stream on" followed by the whole address, and
- * a catalog address can carry an API key, so only these messages are ever shown.
- */
 internal open class OpdsReadableException(message: String) : IllegalStateException(message)
 
-/**
- * The sentence for a failed catalog search. A search that is not found means the catalog's
- * search address is broken, not the catalog, which the reader can still browse; the general
- * "catalog not found" sentence would send them to re-add a catalog that works.
- */
 internal fun opdsSearchFailureMessage(error: Throwable): String? {
     val message = opdsFailureMessage(error) ?: return null
     val (_, status) = splitHttpStatus(message)
@@ -68,11 +49,6 @@ internal fun opdsSearchFailureMessage(error: Throwable): String? {
     }
 }
 
-/**
- * Splits the trailing "(HTTP nnn)" off a message. The code is real information for a
- * bug report, but it is not the sentence a reader needs first, so the UI shows the
- * detail as the message and the code as a caption under the actions.
- */
 internal fun splitHttpStatus(message: String): Pair<String, String?> {
     val match = HTTP_SUFFIX.find(message.trim())
         ?: return message.trim() to null
@@ -82,12 +58,8 @@ internal fun splitHttpStatus(message: String): Pair<String, String?> {
 
 private val HTTP_SUFFIX = Regex("""\s*\(HTTP (\d{3})\)$""")
 
-/** Marks a catalog download in progress; [com.jdluu.leafline.library.StagingFileSweep] removes abandoned ones. */
 const val DOWNLOADING_SUFFIX = ".downloading"
 
-/**
- * HTTP client for fetching OPDS catalog feeds, searching feeds, and downloading EPUB publications.
- */
 open class OpdsClient(
     internal val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -97,9 +69,6 @@ open class OpdsClient(
     private val userAgent: String = "Leafline (Android; OPDS Client)"
 ) {
 
-    /**
-     * Fetches and parses an OPDS catalog feed from the given [url].
-     */
     open suspend fun fetchFeed(
         url: String,
         authHeader: String? = null
@@ -136,7 +105,6 @@ open class OpdsClient(
         }
     }
 
-    /** Reads the search template from the OpenSearch description at [descriptionUrl], if it is one. */
     private suspend fun fetchSearchTemplate(descriptionUrl: String, authHeader: String?): String? =
         withContext(Dispatchers.IO) {
             try {
@@ -158,13 +126,6 @@ open class OpdsClient(
             }
         }
 
-    /**
-     * Searches a catalog. [searchTemplateUrl] is a template, or the address of an OpenSearch
-     * description that holds one.
-     *
-     * [authHeader] belongs to the origin of [searchTemplateUrl]. A search description can name
-     * a results address on any host, so the header is dropped when the search leaves that origin.
-     */
     open suspend fun searchFeed(
         searchTemplateUrl: String,
         query: String,
@@ -179,10 +140,6 @@ open class OpdsClient(
         return fetchFeed(targetUrl, OpdsAuthScope.headerFor(targetUrl, searchTemplateUrl, authHeader))
     }
 
-    /**
-     * Downloads an EPUB file from [downloadUrl] directly to [destinationFile],
-     * invoking [onProgress] with values from 0.0 to 1.0.
-     */
     open suspend fun downloadEpubFile(
         downloadUrl: String,
         destinationFile: File,
@@ -230,12 +187,10 @@ open class OpdsClient(
                         while (inputStream.read(buffer).also { read = it } != -1) {
                             coroutineContext.ensureActive()
                             bytesCopied += read
-                            // A server that never stops sending would otherwise fill the phone.
                             if (bytesCopied > maxBytes) throw OpdsReadableException(TOO_LARGE_TO_DOWNLOAD)
                             outputStream.write(buffer, 0, read)
                             if (totalBytes > 0) {
                                 val fraction = (bytesCopied.toFloat() / totalBytes).coerceIn(0f, 1f)
-                                // Each report redraws the catalog; a whole percent is as fine as a bar shows.
                                 val percent = (fraction * 100).toInt()
                                 if (percent != reportedPercent) {
                                     reportedPercent = percent
@@ -272,21 +227,14 @@ open class OpdsClient(
     }
 }
 
-/** Far past any EPUB, even one full of illustrations. */
 internal const val MAX_DOWNLOAD_BYTES = 1L * 1024 * 1024 * 1024
 
 private const val TOO_LARGE_TO_DOWNLOAD = "This file is too large to download as a book."
 
-/** A catalog page past this is not a feed Leafline can show; Calibre and Kavita page theirs. */
 internal const val MAX_FEED_BYTES = 32L * 1024 * 1024
 
-/** An OpenSearch description is a few hundred bytes. */
 internal const val MAX_SEARCH_DESCRIPTION_BYTES = 1L * 1024 * 1024
 
-/**
- * Reads [input] whole, or returns null once more than [maxBytes] have arrived, so a
- * huge or endless response never fills memory.
- */
 internal fun readAtMost(input: java.io.InputStream, maxBytes: Long): ByteArray? {
     val out = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(8 * 1024)

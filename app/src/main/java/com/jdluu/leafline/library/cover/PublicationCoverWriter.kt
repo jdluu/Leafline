@@ -8,17 +8,12 @@ import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.coverFitting
 
-/**
- * Extracts a cover bitmap from an already opened Readium publication and
- * stores it through a [CoverCache], keyed by book id.
- */
 object PublicationCoverWriter {
 
     val maxCoverSize = Size(600, 900)
 
     private const val JPEG_QUALITY = 85
 
-    /** Far above any real cover; a larger image named as one is skipped. */
     private const val MAX_FALLBACK_BYTES = 16L * 1024 * 1024
 
     suspend fun extractAndStore(
@@ -36,7 +31,6 @@ object PublicationCoverWriter {
         }
     }
 
-    /** Stores [bitmap] as the cover of [bookId]; null when it could not be written. */
     fun storeBitmap(bitmap: Bitmap, bookId: String, cache: CoverCache): String? {
         val bytes = ByteArrayOutputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
@@ -63,7 +57,6 @@ object PublicationCoverWriter {
         return decodeFitting(bytes, maxCoverSize)
     }
 
-    /** The first bitmap whose file name says it is the cover, such as `images/Cover.jpg`. */
     internal fun coverNamedImage(links: List<Link>): Link? = links.firstOrNull { link ->
         val isImage = link.mediaType?.isBitmap == true ||
             link.href.toString().substringBefore('?').substringAfterLast('.').lowercase() in IMAGE_EXTENSIONS

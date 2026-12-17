@@ -231,7 +231,6 @@ class BookSearcherTest {
     fun `a replaced search that finishes late does not overwrite the new one`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val releaseOld = CompletableDeferred<Unit>()
-        // Stands in for an engine that does not notice it was cancelled.
         val slowIterator = object : SearchIterator {
             private val pages = FakeSearchIterator(listOf(listOf(makeLocator("old.xhtml", "old"))))
             override val resultCount: Int? = null

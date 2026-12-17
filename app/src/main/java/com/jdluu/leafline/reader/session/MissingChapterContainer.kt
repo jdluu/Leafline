@@ -25,7 +25,6 @@ internal class MissingChapterContainer(
         inner[url] ?: if (url.removeFragment() in readingOrder) StringResource(page) else null
 }
 
-/** A chapter-sized page holding only [message], for a chapter the reader cannot show. */
 internal fun chapterNoticePage(message: String): String {
     val text = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return """<?xml version="1.0" encoding="utf-8"?>

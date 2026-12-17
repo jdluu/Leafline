@@ -115,10 +115,6 @@ class HardcoverClientTest {
         assertNull(client().userBookRead("tok", userId = 42, bookId = 19))
     }
 
-    // The three mutations were written against the wrong payload shape and every
-    // one was rejected by the live API with "field not found in type". These bodies
-    // are the real responses, so the shape cannot silently regress again.
-
     @Test
     fun `insert reads the library entry through the payload's user_book`() = runBlocking {
         server.enqueue(

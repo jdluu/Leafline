@@ -8,12 +8,6 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/**
- * The three network steps of Hardcover's OAuth flow: redeem a code, refresh, revoke.
- *
- * A public client sends no secret — the only proof it is the same app that started
- * the flow is the PKCE verifier presented at exchange time.
- */
 open class HardcoverOAuthClient(
     private val clientId: String,
     private val tokenEndpoint: String = HardcoverOAuth.TOKEN_ENDPOINT,
@@ -27,7 +21,6 @@ open class HardcoverOAuthClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 
-    /** Redeems the authorization code for tokens. */
     open suspend fun exchangeCode(
         code: String,
         verifier: String,
@@ -45,13 +38,6 @@ open class HardcoverOAuthClient(
         )
     }
 
-    /**
-     * Trades a refresh token for a new access token.
-     *
-     * A server may or may not return a new refresh token; when it does not, the
-     * caller must keep the old one, which is why [HardcoverTokens.refreshToken] is
-     * nullable here and the caller does the merge.
-     */
     open suspend fun refresh(refreshToken: String): HardcoverTokens = withContext(dispatcher) {
         post(
             tokenEndpoint,
@@ -63,10 +49,6 @@ open class HardcoverOAuthClient(
         )
     }
 
-    /**
-     * Revokes a token at the server. Best effort: a revocation that fails still gets
-     * forgotten locally, so disconnecting always disconnects on this device.
-     */
     open suspend fun revoke(token: String): Boolean = withContext(dispatcher) {
         runCatching {
             val request = Request.Builder()
@@ -102,7 +84,6 @@ open class HardcoverOAuthClient(
             val tokens = try {
                 HardcoverOAuth.parseTokens(body, clock())
             } catch (e: HardcoverOAuthException) {
-                // Keep the server's status alongside its error code.
                 throw HardcoverOAuthException(
                     e.message ?: "Hardcover refused the token request",
                     errorCode = e.errorCode,

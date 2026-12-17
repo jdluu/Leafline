@@ -9,7 +9,6 @@ import org.readium.r2.shared.util.use
 import org.readium.r2.shared.util.resource.InMemoryResource
 import org.readium.r2.shared.util.resource.content.HtmlResourceContentExtractor
 
-/** Search section titles for [publication], measured with Readium's own text extraction. */
 fun Publication.searchSectionTitles(): suspend (Locator) -> String? {
     val titles = SearchSectionTitles(
         entries = tableOfContents.flatten().map { it.href.toString() to it.title },

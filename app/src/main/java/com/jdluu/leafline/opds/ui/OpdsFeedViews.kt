@@ -91,10 +91,7 @@ internal fun FeedContentView(
         else -> 4
     }
 
-    // Catalogs sometimes expose a "Home" link that points back at the feed itself; treat
-    // those as noise so the reader is not sent in a loop and the empty state can appear.
     val navigationLinks = feed.navigationLinks.filterNot { it.href == feed.feedUrl }
-    // Grouped digits in the reader's locale: "50 of 1,234".
     val countFormat = remember { java.text.NumberFormat.getIntegerInstance() }
     val arrangement by viewModel.arrangement.collectAsState()
     val isLoadingAll by viewModel.isLoadingAll.collectAsState()
@@ -110,8 +107,6 @@ internal fun FeedContentView(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier.fillMaxSize()
     ) {
-        // Navigation subsections (e.g. Categories, Genres). Each shelf gets its own full-width
-        // row: some catalogs list every book as a shelf, and one sideways strip hid all but two.
         if (navigationLinks.isNotEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 Text(
@@ -130,7 +125,6 @@ internal fun FeedContentView(
             }
         }
 
-        // Direct books
         if (feed.books.isNotEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 Text(
@@ -144,7 +138,6 @@ internal fun FeedContentView(
                 )
             }
 
-            // A lone book has nothing to sort or narrow.
             if (feed.books.size > 1) {
                 item(span = { GridItemSpan(columns) }) {
                     OpdsShelfControls(
@@ -201,7 +194,6 @@ internal fun FeedContentView(
             }
         }
 
-        // Groups / Collections in feed
         feed.groups.forEach { group ->
             if (group.books.isNotEmpty()) {
                 item(span = { GridItemSpan(columns) }) {
@@ -230,7 +222,6 @@ internal fun FeedContentView(
             }
         }
 
-        // Pagination footer
         if (!feed.nextPageUrl.isNullOrBlank()) {
             item(span = { GridItemSpan(columns) }) {
                 Column(
@@ -277,7 +268,6 @@ internal fun FeedContentView(
             }
         }
 
-        // Empty state when nothing returned
         if (feed.books.isEmpty() && feed.groups.isEmpty() && navigationLinks.isEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 Box(
@@ -363,7 +353,6 @@ private fun OpdsBookTile(
                     }
                 }
 
-                // In-library badge
                 if (isInLibrary) {
                     Box(
                         modifier = Modifier
@@ -459,8 +448,6 @@ private fun OpdsBookTile(
                 }
                 DownloadStatus.Idle -> {
                     if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {
-                        // Every card has this button, so TalkBack names the book it gets.
-                        // The author too: catalogs often hold several books with one title.
                         val getLabel = if (book.author.isNullOrBlank()) {
                             stringResource(R.string.opds_feed_get_epub_for, book.title)
                         } else {
@@ -482,7 +469,6 @@ private fun OpdsBookTile(
                             Text(
                                 stringResource(R.string.opds_feed_get_epub),
                                 style = MaterialTheme.typography.labelSmall,
-                                // The button's label already says this, with the title.
                                 modifier = Modifier.clearAndSetSemantics {}
                             )
                         }

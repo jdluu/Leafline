@@ -20,11 +20,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 
-/**
- * A form field in the Leafline style: a paper-toned inset on a mist panel, carrying the
- * app's single 12dp radius with no outline or underline. Material's outlined field brings
- * its own 4dp radius and a border, neither of which belongs to this design.
- */
 @Composable
 internal fun LeaflineTextField(
     value: String,
@@ -39,8 +34,6 @@ internal fun LeaflineTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    // Fields normally sit on a mist panel, where paper reads as an inset. On a paper
-    // surface (a toolbar, say) callers pass the mist tone so the field stays visible.
     containerColor: Color? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
@@ -68,10 +61,6 @@ internal fun LeaflineTextField(
     )
 }
 
-/**
- * The same field holding a [TextFieldValue], for callers that place the cursor themselves:
- * a field opened with text already in it starts with the cursor at the start otherwise.
- */
 @Composable
 internal fun LeaflineTextField(
     value: TextFieldValue,
@@ -110,10 +99,6 @@ private fun leaflineFieldColors(containerColor: Color?) = TextFieldDefaults.colo
     errorIndicatorColor = Color.Transparent
 )
 
-/**
- * Groups related fields on a quiet mist panel so they read as one object, the same way
- * cards group content elsewhere. Grouping comes from surface tone, never a border.
- */
 @Composable
 internal fun FormPanel(
     modifier: Modifier = Modifier,

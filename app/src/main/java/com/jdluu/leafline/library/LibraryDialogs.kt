@@ -101,7 +101,6 @@ internal fun BatchDeleteBooksDialog(
     )
 }
 
-/** Names every file an import could not add, with the reason for each. */
 @Composable
 internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
     FileProblemsDialog(
@@ -112,7 +111,6 @@ internal fun ImportProblemsDialog(report: ImportReport, onDismiss: () -> Unit) {
     )
 }
 
-/** Names each file in [failures] with the reason it was not added, below a one-line [summary]. */
 @Composable
 internal fun FileProblemsDialog(
     title: String,

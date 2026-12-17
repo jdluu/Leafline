@@ -10,12 +10,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * In-memory data source for LibraryBook.
- *
- * Duplicate Semantics: When inserting a book with an existing stableId,
- * the new book replaces the existing one (upsert behavior).
- */
 class InMemoryBookDataSource : BookDataSource {
     private val books = mutableMapOf<String, LibraryBook>()
     private var idCounter = 0L
@@ -56,7 +50,6 @@ class InMemoryBookDataSource : BookDataSource {
     }
 
     override suspend fun saveLastLocator(stableId: String, locatorJson: String?, readAtEpochMillis: Long?) {
-        // No-op for the in-memory interim source; locator persistence is Room-only.
     }
 
     override suspend fun setKoreaderHash(stableId: String, koreaderHash: String?) {

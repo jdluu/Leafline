@@ -15,11 +15,6 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.regex.Pattern
 
-/**
- * Some EPUBs list the same contents entry twice. The contents list is keyed by entry,
- * and it is built as soon as a book opens, so a repeated key once crashed the reader
- * before the first page. The fixture's contents read "Chapter 1", "Chapter 1", "Chapter 2".
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class ReaderRepeatedContentsTest {

@@ -6,13 +6,6 @@ import org.readium.r2.navigator.preferences.ColumnCount
 import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.shared.ExperimentalReadiumApi
 
-/**
- * Selectable EPUB font families offered by the reader settings sheet, backed by
- * the generic font stacks Readium maps inside publications. A null family keeps
- * the publisher font untouched ("Original"); the accessible stacks (OpenDyslexic,
- * Accessible DfA, iA Writer Duospace) are bundled by Readium itself. The CSS cursive
- * and fantasy stacks are left out: each phone maps them to a different font.
- */
 val READER_FONT_FAMILIES: List<Pair<FontFamily?, String>> = listOf(
     null to "Original",
     FontFamily.SERIF to "Serif",
@@ -23,62 +16,45 @@ val READER_FONT_FAMILIES: List<Pair<FontFamily?, String>> = listOf(
     FontFamily.IA_WRITER_DUOSPACE to "iA Writer Duospace"
 )
 
-/**
- * Resolves a persisted font family name against [READER_FONT_FAMILIES] or custom fonts.
- * Returns null for unknown names so stale stored values fall back to the original font.
- */
 fun fontFamilyFromStoredName(name: String, isCustomFont: (String) -> Boolean = { false }): FontFamily? {
     return READER_FONT_FAMILIES.firstOrNull { it.first?.name == name }?.first
         ?: if (isCustomFont(name)) FontFamily(name) else null
 }
 
-/** Default page margin fraction applied around the reading surface. */
 const val PAGE_MARGINS_DEFAULT = 0.5
 
-/** Lowest page margin fraction allowed by the reader stepper. */
 const val PAGE_MARGINS_MIN = 0.5
 
-/** Highest page margin fraction allowed by the reader stepper. */
 const val PAGE_MARGINS_MAX = 1.5
 
-/** Increment used by the reader margin stepper. */
 const val PAGE_MARGINS_STEP = 0.25
 
-/** Clamps a page margin into the supported range. */
 fun clampPageMargins(value: Double): Double {
     return value.coerceIn(PAGE_MARGINS_MIN, PAGE_MARGINS_MAX)
 }
 
-/** Snaps a page margin to the nearest stepper increment inside the supported range. */
 fun snapPageMargins(value: Double): Double {
     val snapped = kotlin.math.round(value / PAGE_MARGINS_STEP) * PAGE_MARGINS_STEP
     return clampPageMargins(snapped)
 }
 
-/** Default reading text scale, matching Readium's own default. */
 const val FONT_SIZE_DEFAULT = 1.0
 
-/** Smallest reading text scale allowed by the reader stepper. */
 const val FONT_SIZE_MIN = 0.8
 
-/** Largest reading text scale allowed by the reader stepper. */
 const val FONT_SIZE_MAX = 1.6
 
-/** Increment used by the reader text size stepper. */
 const val FONT_SIZE_STEP = 0.1
 
-/** Clamps a reading text scale into the supported range. */
 fun clampFontSize(value: Double): Double {
     return value.coerceIn(FONT_SIZE_MIN, FONT_SIZE_MAX)
 }
 
-/** Snaps a reading text scale to the nearest stepper increment inside the supported range. */
 fun snapFontSize(value: Double): Double {
     val snapped = kotlin.math.round(value / FONT_SIZE_STEP) * FONT_SIZE_STEP
     return clampFontSize(kotlin.math.round(snapped * 100) / 100)
 }
 
-/** Whether a publication renders with its publisher styles or reader overrides. */
 enum class StyleMode {
     PUBLISHER,
     CUSTOM
@@ -93,11 +69,6 @@ fun styleModeFor(publisherStyles: Boolean?): StyleMode {
     return if (publisherStyles == false) StyleMode.CUSTOM else StyleMode.PUBLISHER
 }
 
-/**
- * Rebuilds these EPUB preferences for [mode]. Publisher mode clears the custom
- * typography overrides so Readium renders the publication's own styles;
- * custom mode keeps the reader-controlled values and disables publisher styles.
- */
 @OptIn(ExperimentalReadiumApi::class)
 fun EpubPreferences.withStyleMode(mode: StyleMode): EpubPreferences {
     return when (mode) {
@@ -112,22 +83,14 @@ fun EpubPreferences.withStyleMode(mode: StyleMode): EpubPreferences {
     }
 }
 
-/**
- * Per-zone configuration of what a tap does over the reading surface: each of
- * the three horizontal zones maps to one [TapZoneAction]. DEFAULT mirrors the
- * conventional left-back, right-forward layout; REVERSED swaps the sides for
- * left-handed use or right-to-left publications.
- */
 data class TapZoneConfig(
     val leftZone: TapZoneAction = TapZoneAction.PREVIOUS_PAGE,
     val centerZone: TapZoneAction = TapZoneAction.TOGGLE_MENU,
     val rightZone: TapZoneAction = TapZoneAction.NEXT_PAGE
 ) {
     companion object {
-        /** Conventional mapping: left turns back, right turns forward. */
         val DEFAULT = TapZoneConfig()
 
-        /** Swapped side zones for left-handed use or right-to-left publications. */
         val REVERSED = TapZoneConfig(
             leftZone = TapZoneAction.NEXT_PAGE,
             rightZone = TapZoneAction.PREVIOUS_PAGE
@@ -135,22 +98,11 @@ data class TapZoneConfig(
     }
 }
 
-/**
- * Page turn animation used when navigating through tap zones. SLIDE animates
- * the turn; NONE jumps straight to the target page.
- */
 enum class PageTurnAnimation(val animated: Boolean) {
     NONE(false),
     SLIDE(true)
 }
 
-/**
- * Resolves whether a page turn may animate. The stored choice only applies
- * while the OS runs animations: when the system removes them (animator
- * duration scale zeroed out, e.g. via the Remove Animations accessibility
- * toggle or developer options), page turns snap instantly regardless of the
- * preference. Any nonzero scale keeps animations available.
- */
 fun pageTurnIsAnimated(
     animation: PageTurnAnimation,
     systemAnimatorDurationScale: Float
@@ -158,132 +110,62 @@ fun pageTurnIsAnimated(
     return animation.animated && systemAnimatorDurationScale != 0f
 }
 
-/**
- * Lowest window brightness override allowed by the reader slider. Keeping the
- * floor slightly above zero prevents a fully black screen on devices where an
- * absolute zero override is unusable.
- */
 const val BRIGHTNESS_MIN = 0.05f
 
-/** Highest window brightness override allowed by the reader slider. */
 const val BRIGHTNESS_MAX = 1.0f
 
-/** Clamps a raw brightness value into the range allowed by the reader slider. */
 fun clampBrightness(value: Float): Float {
     return value.coerceIn(BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 }
 
-/** Slowest read aloud speed the speed control offers. */
 const val TTS_RATE_MIN = 0.5f
 
-/** Fastest read aloud speed the speed control offers. */
 const val TTS_RATE_MAX = 3.0f
 
-/** Clamps a read aloud speed into [TTS_RATE_MIN]..[TTS_RATE_MAX]; a value that is not a number reads as 1.0. */
 fun clampTtsRate(value: Float): Float = if (value.isNaN()) 1.0f else value.coerceIn(TTS_RATE_MIN, TTS_RATE_MAX)
 
-/**
- * Returns a copy of these settings with the brightness override replaced by
- * [value], clamped into [BRIGHTNESS_MIN]..[BRIGHTNESS_MAX]. A null value
- * restores the system default; the system-wide brightness setting is never
- * modified.
- */
 fun ReaderSettings.withBrightness(value: Float?): ReaderSettings {
     return copy(brightness = value?.let(::clampBrightness))
 }
 
-/**
- * Display format modes for the minimal reading footer shown when menus are hidden.
- */
 enum class MinimalHudMode {
-    /** Both chapter title and percentage (e.g. "Chapter 3 • 42%"). */
     CHAPTER_AND_PERCENT,
-    /** Reading percentage only (e.g. "42%"). */
     PERCENT_ONLY,
-    /** Estimated remaining reading time (e.g. "~25 min left"). */
     TIME_REMAINING,
-    /** Chapter title only (e.g. "Chapter 3"). */
     CHAPTER_ONLY
 }
 
-/**
- * Everything persisted by [ReaderPreferencesStore]: the Readium EPUB
- * preferences plus the Leafline-specific interaction settings. The theme is
- * held as a [ReaderTheme] outside [epub] so the domain stays independent of
- * Readium; it is converted at the Android boundary where preferences are
- * submitted to the navigator.
- */
 @OptIn(ExperimentalReadiumApi::class)
 data class ReaderSettings(
     val epub: EpubPreferences = EpubPreferences(),
-    /**
-     * Selected reading theme, or null to keep the Readium default.
-     */
     val theme: ReaderTheme? = null,
     val tapZoneConfig: TapZoneConfig = TapZoneConfig.DEFAULT,
     val pageTurnAnimation: PageTurnAnimation = PageTurnAnimation.SLIDE,
-    /**
-     * Per-app window brightness override in [BRIGHTNESS_MIN]..[BRIGHTNESS_MAX],
-     * or null to follow the system brightness setting.
-     */
     val brightness: Float? = null,
-    /**
-     * When true, tapping an internal footnote/endnote link displays a modal
-     * preview sheet instead of immediately navigating away from the reading position.
-     */
     val previewFootnotes: Boolean = true,
-    /**
-     * When true, keeps the display awake while the reader activity is in foreground.
-     */
     val keepScreenOn: Boolean = true,
-    /**
-     * Screen orientation policy inside the reading view.
-     */
     val orientation: ReaderOrientation = ReaderOrientation.AUTO,
-    /**
-     * When true, displays an unobtrusive minimal footer with current chapter and
-     * progress at the bottom of the reading view when menus are hidden.
-     */
     val showMinimalHud: Boolean = true,
     val minimalHudMode: MinimalHudMode = MinimalHudMode.CHAPTER_AND_PERCENT,
-    /**
-     * When true, emits subtle haptic feedback when turning pages via edge taps
-     * or volume keys.
-     */
     val hapticFeedback: Boolean = false,
-    /**
-     * When true, physical volume buttons can be used to navigate pages.
-     */
     val volumeKeyNavigation: Boolean = true,
-    /**
-     * When true, inverts volume button navigation (Volume Up advances, Volume Down goes back).
-     */
     val invertVolumeKeys: Boolean = false,
-    /**
-     * When true, hides the status and navigation bars while the page has the screen.
-     */
     val fullScreen: Boolean = false,
-    /**
-     * Read aloud speed, kept between books: a listener rarely changes it once chosen.
-     */
     val ttsRate: Float = 1.0f
 )
 
-/** Screen orientation policy inside the reading view. */
 enum class ReaderOrientation {
     AUTO,
     PORTRAIT,
     LANDSCAPE
 }
 
-/** Horizontal tap zones spanning the reader screen from left to right. */
 enum class TapZone {
     LEFT,
     CENTER,
     RIGHT
 }
 
-/** Action triggered by a tap zone. */
 enum class TapZoneAction {
     PREVIOUS_PAGE,
     NEXT_PAGE,
@@ -291,7 +173,6 @@ enum class TapZoneAction {
     NONE
 }
 
-/** Maps a horizontal position (0..1 across the screen) to its third of the screen. */
 fun tapZoneAt(fraction: Float): TapZone {
     val clamped = fraction.coerceIn(0f, 1f)
     return when {
@@ -301,7 +182,6 @@ fun tapZoneAt(fraction: Float): TapZone {
     }
 }
 
-/** Resolves the action configured for a tap zone under the given configuration. */
 fun tapZoneAction(zone: TapZone, config: TapZoneConfig): TapZoneAction {
     return when (zone) {
         TapZone.LEFT -> config.leftZone

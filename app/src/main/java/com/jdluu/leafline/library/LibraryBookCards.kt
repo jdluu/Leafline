@@ -71,13 +71,6 @@ import kotlinx.coroutines.withContext
 
 internal const val COVER_ASPECT_RATIO = 0.7f
 
-/**
- * Grid columns for a window [widthDp] wide at a system [fontScale].
- *
- * A phone fits three covers across, which shows a shelf rather than two posters per
- * screen. Large system text keeps two columns so titles and authors still fit
- * without clipping to an ellipsis.
- */
 internal fun libraryGridColumnsForWidth(widthDp: Int, fontScale: Float = 1f): Int {
     val roomy = fontScale <= LARGE_TEXT_FONT_SCALE
     return when {
@@ -88,7 +81,6 @@ internal fun libraryGridColumnsForWidth(widthDp: Int, fontScale: Float = 1f): In
     }
 }
 
-/** Above this system font scale the grid drops a column so text has room. */
 private const val LARGE_TEXT_FONT_SCALE = 1.15f
 
 @Composable
@@ -112,8 +104,6 @@ fun BookGridTile(
 ) {
     val reduceMotion = rememberReduceMotion()
     var showCollectionPicker by rememberSaveable { mutableStateOf(false) }
-    // The cover is the tile. A card around it added a second rounded frame and a
-    // tinted band of padding to every book, which DESIGN.md calls decoration.
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -213,8 +203,6 @@ fun BookGridTile(
                 Text(
                     text = book.authors.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall,
-                    // Two lines, like the title: at a large system font scale a single
-                    // line clipped real names to initials plus an ellipsis.
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp)
@@ -277,7 +265,6 @@ fun BookGridTile(
     }
 }
 
-/** Reading status over the cover's corner: a word, not just a color. */
 @Composable
 private fun ReadingStatusPill(status: ReadingStatus, modifier: Modifier = Modifier) {
     val (container, content) = when (status) {
@@ -299,7 +286,6 @@ private fun ReadingStatusPill(status: ReadingStatus, modifier: Modifier = Modifi
 @Composable
 internal fun CoverPlaceholder(title: String, compact: Boolean = false) {
     if (compact) {
-        // A thumbnail is too small for a title; the row beside it already names the book.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -365,8 +351,6 @@ internal fun ContinueReadingTile(book: LibraryBook, onClick: () -> Unit) {
         modifier = Modifier
             .width(120.dp)
             .clickable(onClickLabel = stringResource(R.string.library_book_cards_continue_reading), onClick = onClick)
-            // Replace, not merge: merging kept the visible title and progress as well,
-            // so screen readers announced the book twice.
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(book.title, progressLabel).joinToString(", ")
             }

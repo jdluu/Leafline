@@ -136,7 +136,6 @@ class HardcoverOAuthTest {
             nowEpochMillis = 0L
         )
 
-        // 30 seconds before expiry: refreshing early beats failing a push.
         assertTrue(isAccessTokenExpired(tokens.expiresAtEpochMillis, 3_600_000L - 30_000L))
     }
 

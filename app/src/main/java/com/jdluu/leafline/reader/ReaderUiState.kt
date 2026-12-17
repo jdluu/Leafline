@@ -11,13 +11,9 @@ import com.jdluu.leafline.reader.ui.resolveActiveTocIndex
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Derived chapter navigation state used by the reader scrubber and chapter-skip buttons.
- */
 data class ChapterNavigationState(
     val chapterItems: List<Link> = emptyList(),
     val currentChapterIndex: Int = -1,
-    /** Where the chapter buttons go, or null when there is no chapter that way. */
     val previousChapterIndex: Int? = null,
     val nextChapterIndex: Int? = null
 ) {
@@ -25,9 +21,6 @@ data class ChapterNavigationState(
     val canSkipNext: Boolean get() = nextChapterIndex != null
 }
 
-/**
- * Immutable UI state for [com.jdluu.leafline.ReaderActivity].
- */
 data class ReaderUiState(
     val isLoadingPublication: Boolean = true,
     val bookStableId: String? = null,
@@ -40,12 +33,9 @@ data class ReaderUiState(
     val annotations: List<Annotation> = emptyList(),
     val currentLocation: Locator? = null,
     val currentLocatorJson: String? = null,
-    /** Contents anchor the visible page has reached, in files that hold several chapters. */
     val activeTocFragment: String? = null,
-    /** The contents entry last opened from the contents or the chapter buttons. */
     val chosenTocHref: String? = null,
     val toolbarVisible: Boolean = false,
-    /** True when the open book reads right to left, as the navigator resolved it. */
     val bookIsRightToLeft: Boolean = false,
     val isDrawerOpen: Boolean = false,
     val settingsSheetVisible: Boolean = false,
@@ -58,10 +48,6 @@ data class ReaderUiState(
     val pageAnnouncement: String? = null,
     val customFonts: List<CustomFont> = emptyList()
 ) {
-    /**
-     * True when the Compose overlay must intercept touch events instead of
-     * passing them through to Readium's EPUB viewport.
-     */
     val isOverlayInteractive: Boolean
         get() = isLoadingPublication ||
             toolbarVisible ||
@@ -72,7 +58,6 @@ data class ReaderUiState(
             syncConflict != null ||
             isDrawerOpen
 
-    /** System bars go away only while the page has the screen to itself. */
     fun hidesSystemBars(fullScreen: Boolean): Boolean =
         fullScreen && !isOverlayInteractive && activeFootnote == null
 
@@ -111,7 +96,6 @@ data class ReaderUiState(
                 nextChapterIndex = (index + 1).takeIf { it < items.size }
             )
         }
-        // A page the contents leave out, such as the cover: go by its place in the book.
         val here = filePosition(currentChapterHref)
         if (here < 0) return ChapterNavigationState(chapterItems = items)
         val positions = items.map { filePosition(it.href.toString()) }

@@ -18,7 +18,6 @@ import org.readium.r2.streamer.parser.DefaultPublicationParser
 import java.io.File
 import java.time.Instant
 
-/** [EpubImporter] implementation backed by the Readium Kotlin Toolkit. */
 class ReadiumEpubImporter(private val context: Context) : EpubImporter {
 
     private val coverCache by lazy { CoverCache(CoverCache.coversDirectory(context.filesDir)) }
@@ -50,8 +49,6 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
                 return@withContext null
             }
             val publication = publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
-                // A publication takes the asset over only when it opens; a refusal leaves the
-                // asset, and the zip it holds open, with us.
                 asset.close()
                 return@withContext null
             }
@@ -59,7 +56,6 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
                 runCatching { publication.close() }
                 throw DrmProtectedEpubException()
             }
-            // A spine with no pages opens as a publication but can never be read.
             if (publication.readingOrder.isEmpty()) {
                 runCatching { publication.close() }
                 return@withContext null
@@ -90,7 +86,6 @@ class ReadiumEpubImporter(private val context: Context) : EpubImporter {
         } catch (_: Exception) {
             null
         } catch (_: StackOverflowError) {
-            // Nesting the check above missed: refuse the book rather than crash the app.
             null
         }
     }

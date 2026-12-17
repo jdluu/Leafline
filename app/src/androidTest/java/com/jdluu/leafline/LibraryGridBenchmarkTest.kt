@@ -21,14 +21,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * Library grid performance benchmarks (#25).
- *
- * Pre-populates an in-memory Room DB with 100 book records and generated
- * cover files, then asserts database query latency and verifies cover
- * decoding does not leak memory. UI scroll smoothness belongs in a future
- * :benchmark macrobenchmark module; this covers the data-layer contract.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 @RequiresPhysicalDevice
@@ -61,7 +53,6 @@ class LibraryGridBenchmarkTest {
             assets.open("benchmark-books/$name").use { input ->
                 dest.outputStream().use { out -> input.copyTo(out) }
             }
-            // Real SHA-256 over file bytes so the bench reflects import cost.
             val sha = MessageDigest.getInstance("SHA-256").digest(dest.readBytes())
                 .joinToString("") { "%02x".format(it) }
             db.bookDao().insert(BookEntity(
@@ -83,7 +74,6 @@ class LibraryGridBenchmarkTest {
         Log.i(TAG, "Imported+hashed+inserted $bookCount books in ${importMs}ms " +
             "(%.2f ms/book)".format(importMs.toDouble() / bookCount))
 
-        // Generate a few cover files (300x200 JPEG) for decode benchmarks.
         val startCover = System.nanoTime()
         for (i in 1..10) {
             val stableId = "bench-%04d".format(i)
@@ -107,16 +97,8 @@ class LibraryGridBenchmarkTest {
 
     @Test
     fun queryAllBooks_under100ms() = runBlocking {
-        // Warm-up pass: compiles the SQL statement and initializes the Flow
-        // pipeline. Cold-start cost is dominated by one-time setup.
         db.bookDao().getAllBooks().first()
 
-        // Sample the live queries several times and gate on the median rather
-        // than a single measurement. A lone sample can exceed the budget on a
-        // transient (GC, scheduler, thermal), which flakes the gate even when
-        // the query itself is healthy (observed once at 154ms during #96). The
-        // median is robust to such outliers and reports the representative
-        // warm latency. Nine samples neutralizes one transient at worst.
         val samples = DoubleArray(QUERY_SAMPLES)
         var lastBooks: List<BookEntity> = emptyList()
         for (i in samples.indices) {
@@ -140,7 +122,7 @@ class LibraryGridBenchmarkTest {
     @Test
     fun coverDecoding_memoryBounded() {
         val coverFile = cache.coverFileFor("bench-0001")
-        if (!coverFile.isFile) return // no cover fixture; nothing to assert
+        if (!coverFile.isFile) return
 
         Runtime.getRuntime().gc()
         val memBefore = usedMemory()
@@ -164,8 +146,6 @@ class LibraryGridBenchmarkTest {
     private companion object {
         const val TAG = "LibraryBench"
 
-        // Number of warm query samples whose median backs the latency budget.
-        // Odd count so the median is a real observed sample.
         const val QUERY_SAMPLES = 9
     }
 }

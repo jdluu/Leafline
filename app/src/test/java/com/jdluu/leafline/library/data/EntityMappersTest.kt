@@ -10,8 +10,6 @@ import org.junit.Test
 
 class EntityMappersTest {
 
-    // -- Bookmark --
-
     @Test
     fun `bookmark maps all fields`() {
         val entity = BookmarkEntity(
@@ -52,8 +50,6 @@ class EntityMappersTest {
         assertEquals("""{"href": "/OEBPS/ch2.xhtml"}""", bookmark.locatorJson)
         assertEquals(999L, bookmark.createdAt)
     }
-
-    // -- Annotation --
 
     @Test
     fun `annotation maps all fields`() {
@@ -100,8 +96,6 @@ class EntityMappersTest {
         assertEquals(777L, annotation.createdAt)
     }
 
-    // -- Collection --
-
     @Test
     fun `collection maps all fields`() {
         val entity = CollectionEntity(
@@ -115,8 +109,6 @@ class EntityMappersTest {
             entity.toCollection()
         )
     }
-
-    // -- ReadingSession --
 
     @Test
     fun `reading session maps all fields`() {

@@ -29,9 +29,6 @@ class MainActivityTest {
     @Before
     fun setUp() {
         uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        // The instrumentation's accessibility view of the app is empty while the
-        // screen is off or a keyguard is up, which makes every findObject return
-        // null (#96). Bring the device to a ready state before querying.
         if (!uiDevice.isScreenOn) {
             uiDevice.wakeUp()
         }
@@ -41,10 +38,6 @@ class MainActivityTest {
     private fun waitForAny(timeoutMillis: Long, vararg selectors: BySelector): UiObject2? =
         ReaderTestHelper.waitForAny(uiDevice, timeoutMillis, *selectors)
 
-    /**
-     * The library always shows an Import EPUB affordance: a labeled button in the
-     * empty state and a FAB with a matching content description once books exist.
-     */
     private fun importControlSelector(): Array<BySelector> = arrayOf(
         By.text("Import EPUB"),
         By.desc("Import EPUB")
@@ -66,7 +59,6 @@ class MainActivityTest {
 
         assertTrue("Settings title should be visible after tapping Settings tab",
             uiDevice.wait(Until.hasObject(By.text("Settings")), 5000L))
-        // Real Settings-screen content proves the tab switch rendered.
         assertTrue("Progress sync section should be visible on Settings tab",
             uiDevice.wait(Until.hasObject(By.text("Progress sync")), 5000L))
     }

@@ -7,12 +7,6 @@ import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.Looper
 
-/**
- * Whether another app's sound starting should pause read aloud: a ringtone, a call, an
- * alarm, a voice message, music, a navigation prompt or the assistant. Speech in the
- * media stream is read aloud itself (and the engine speaking it), and short notification
- * sounds, game audio and accessibility speech are left to play alongside.
- */
 internal fun interruptsReadAloud(usage: Int, contentType: Int): Boolean = when (usage) {
     AudioAttributes.USAGE_MEDIA,
     AudioAttributes.USAGE_UNKNOWN -> contentType != AudioAttributes.CONTENT_TYPE_SPEECH
@@ -42,7 +36,6 @@ internal class OtherAudioWatcher(
 
     fun start() {
         if (callback != null) return
-        // Sound already playing when read aloud starts is what the reader chose to hear over.
         interrupters = countInterrupters(audioManager.activePlaybackConfigurations)
         val watching = object : AudioManager.AudioPlaybackCallback() {
             override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {

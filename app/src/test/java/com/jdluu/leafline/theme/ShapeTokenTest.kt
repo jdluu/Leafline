@@ -5,10 +5,6 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Shape token invariants from the design contract: one 12dp container radius
- * everywhere, with the pill reserved for compact single-action controls.
- */
 class ShapeTokenTest {
 
     @Test

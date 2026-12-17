@@ -25,9 +25,7 @@ class HardcoverTokenProvider(
 
     private val refreshLock = Mutex()
 
-    /** Returns a token, refreshing if needed. Null when nothing usable is stored. */
     suspend fun accessToken(): String? = refreshLock.withLock {
-        // Read inside the lock, so a caller that waited sees the token the first one saved.
         val config = store.load() ?: return null
         if (config.token.isBlank()) return null
 
@@ -40,8 +38,6 @@ class HardcoverTokenProvider(
             val fresh = client.refresh(refreshToken)
             val merged = config.copy(
                 token = fresh.accessToken,
-                // A server that rotates refresh tokens sends a new one; one that does
-                // not sends none, and keeping the old one is what keeps us connected.
                 refreshToken = fresh.refreshToken ?: refreshToken,
                 accessExpiresAtEpochMillis = fresh.expiresAtEpochMillis
             )
@@ -54,7 +50,6 @@ class HardcoverTokenProvider(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // A transient network failure must not destroy a working connection.
             null
         }
     }

@@ -23,20 +23,6 @@ import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 import java.io.File
 
-/**
- * On-device verification of the text-to-speech integration (#153).
- *
- * Opens a real bundled EPUB through the same Readium stack the reader uses, then
- * checks that the Readium 3.3.0 TTS navigator accepts it and that playback
- * actually starts. This is the riskiest part of the feature: the reader only
- * offers TTS controls when the factory accepts the publication
- * ([com.jdluu.leafline.reader.tts.ReaderTtsController] would otherwise report
- * UNAVAILABLE), so a passing run proves the integration works on device rather
- * than merely compiling.
- *
- * Audible output is not asserted; the controller's lifecycle and
- * unavailable-engine behaviour are covered by the JVM unit tests.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 @RequiresPhysicalDevice
@@ -102,9 +88,6 @@ class ReaderTtsEngineTest {
 
             navigator.play()
 
-            // Playback must settle into Ready with playback requested, or fail
-            // with a typed engine error. Reaching Ready proves the system TTS
-            // engine accepted the utterance and the navigator is driving it.
             val settled = runBlocking {
                 withTimeoutOrNull(30_000) {
                     navigator.playback.first { playback ->

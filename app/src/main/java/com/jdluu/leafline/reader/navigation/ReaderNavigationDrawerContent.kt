@@ -107,16 +107,13 @@ import com.jdluu.leafline.library.percentReadLabel
 fun ReaderNavigationDrawerContent(
     selectedTab: ReaderNavigationTab,
     onTabSelected: (ReaderNavigationTab) -> Unit,
-    // TOC
     tocLinks: List<Pair<Link, Int>>,
     currentChapterHref: String?,
     currentChapterTitle: String? = null,
     onTocClick: (Link) -> Unit,
-    // Bookmarks
     bookmarks: List<Bookmark>,
     onBookmarkClick: (Bookmark) -> Unit,
     onDeleteBookmark: (Bookmark) -> Unit,
-    // Highlights
     annotations: List<Annotation>,
     onAnnotationClick: (Annotation) -> Unit,
     onDeleteAnnotation: (Annotation) -> Unit,
@@ -127,15 +124,10 @@ fun ReaderNavigationDrawerContent(
     modifier: Modifier = Modifier
 ) {
     Column(
-        // An open drawer pulls focus into itself, a drawer restored after rotation or a theme
-        // change included. In touch mode tabs and rows cannot take it, so it would land on the
-        // highlights search field and open the keyboard unasked. Let the pane hold it instead.
         modifier = modifier
             .fillMaxSize()
             .focusTarget()
     ) {
-        // Scrollable rather than fixed: a fixed row splits the width three ways and
-        // ellipsises the longest label ("Bookma…"). Tabs now size to their text.
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedTab.ordinal,
             edgePadding = 0.dp,
@@ -146,8 +138,6 @@ fun ReaderNavigationDrawerContent(
                     selected = selectedTab == tab,
                     onClick = { onTabSelected(tab) },
                     text = {
-                        // Counts live inside each pane; appending them to the title only
-                        // widened the labels.
                         Text(
                             text = stringResource(tab.titleRes),
                             maxLines = 1,
@@ -489,8 +479,6 @@ private fun HighlightTabContent(
     excerptFor: (Annotation) -> String = { annotationExcerpt(it) }
 ) {
     val stringRes = LocalResources.current
-    // Saved, so a rotation or theme change mid-note keeps the dialog and what was typed.
-    // Annotations are saved by id and looked up again in the live list.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedTint by remember { mutableStateOf<HighlightTint?>(null) }
     var editDialogAnnotationId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -525,8 +513,6 @@ private fun HighlightTabContent(
         }
     }
 
-    // The search, filters and export scroll with the list: pinned, they took over half
-    // the drawer at large text sizes and left room for about one highlight.
     val header: @Composable () -> Unit = {
         Column {
             LeaflineTextField(
@@ -758,8 +744,6 @@ private fun HighlightTabContent(
                                 bottom = Padding.compact,
                                 end = 4.dp
                             )
-                            // At large text sizes three icons beside the excerpt left it a
-                            // few words a line, cut off before the highlight; put them below.
                             if (LocalDensity.current.fontScale > STACKED_ACTIONS_FONT_SCALE) {
                                 Column(modifier = padding) {
                                     details()
@@ -825,10 +809,6 @@ private fun HighlightTabContent(
     }
 }
 
-/**
- * The excerpt with the highlighted words stressed and their quoted context softened, so
- * a one-word highlight reads as that word rather than as the sentence around it.
- */
 private fun highlightedExcerpt(annotation: Annotation, excerpt: String, contextColor: Color): AnnotatedString {
     val parts = annotationExcerptParts(annotation)
     val range = parts.highlight?.takeIf { parts.text == excerpt } ?: return AnnotatedString(excerpt)

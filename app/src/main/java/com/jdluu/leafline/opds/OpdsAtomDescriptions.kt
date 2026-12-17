@@ -43,11 +43,9 @@ internal class OpdsAtomDescriptions private constructor(
     fun findCategories(identifier: String?, downloadUrl: String?, feedUrl: String): List<String> =
         identifier?.let { categoriesByKey[idKey(it)] } ?: downloadUrl?.let { categoriesByKey[hrefKey(it, feedUrl)] } ?: emptyList()
 
-    /** The entry's cover address, resolved against the feed, full image before thumbnail. */
     fun findCover(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
         identifier?.let { coversByKey[idKey(it)] } ?: downloadUrl?.let { coversByKey[hrefKey(it, feedUrl)] }
 
-    /** The description of the shelf that opens [href], such as its author on Gutenberg. */
     fun findShelf(href: String, feedUrl: String): String? = byKey[shelfKey(href, feedUrl)]
 
     companion object {
@@ -71,7 +69,6 @@ internal class OpdsAtomDescriptions private constructor(
 
         private fun shelfKey(href: String, feedUrl: String) = "shelf:${resolve(href, feedUrl)}"
 
-        /** Reads [xml] up to the first place it stops being well formed. */
         fun fromAtomFeed(xml: ByteArray, feedUrl: String): OpdsAtomDescriptions {
             val byKey = mutableMapOf<String, String>()
             val coversByKey = mutableMapOf<String, String>()
@@ -141,7 +138,6 @@ internal class OpdsAtomDescriptions private constructor(
                         val property = parser.getAttributeValue(null, "property")
                         val metaId = parser.getAttributeValue(null, "id")
                         val refines = parser.getAttributeValue(null, "refines")?.removePrefix("#")
-                        // Not nextText: markup inside would throw and end the whole read.
                         val text = readText(parser)
                         when {
                             text.isEmpty() -> Unit
@@ -173,7 +169,6 @@ internal class OpdsAtomDescriptions private constructor(
             shelfHrefs.forEach { byKey[shelfKey(it, feedUrl)] = description }
         }
 
-        /** The text inside the current element, one paragraph per block element. */
         private fun readText(parser: XmlPullParser): String {
             val depth = parser.depth
             val text = StringBuilder()

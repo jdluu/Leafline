@@ -5,13 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/**
- * [FolderMetadata] backed by the Storage Access Framework.
- *
- * It resolves a folder's display name from the tree document and inspects or
- * releases the persisted read grant the app holds on the URI. Requires a live
- * [ContentResolver], so it is exercised on the device rather than in JVM tests.
- */
 class SafFolderMetadata(private val contentResolver: ContentResolver) : FolderMetadata {
 
     override fun labelFor(uri: String): String? = providerLabel(uri)

@@ -6,17 +6,6 @@ import com.jdluu.leafline.storage.FallbackSecretCipher
 import com.jdluu.leafline.storage.KeystoreSecretCipher
 import com.jdluu.leafline.storage.SecretCipher
 
-/**
- * Stores the Hardcover credentials on device, encrypted with an Android Keystore
- * key, so a backup of the preference file does not expose an account credential.
- *
- * Both the access token and the refresh token go through the cipher: the
- * refresh token is the more dangerous of the two, since it mints new access tokens
- * without the reader present.
- *
- * A token written before encryption existed is recognised by the missing prefix,
- * still loads, and is re-encrypted on the next save.
- */
 class HardcoverConfigStorage internal constructor(
     private val prefs: SharedPreferences,
     private val cipher: SecretCipher = defaultCipher()
@@ -35,14 +24,9 @@ class HardcoverConfigStorage internal constructor(
 
         if (method != HardcoverAuthMethod.OAUTH) {
             if (token.isBlank()) return null
-            // A pasted personal token from an earlier version, which no longer
-            // signs in. It is forgotten and the connection waits, switched off, for
-            // the reader to sign in again.
             return HardcoverConfig(authMethod = HardcoverAuthMethod.OAUTH).also(::save)
         }
 
-        // An OAuth link with no access token is kept: it is a connection the reader
-        // has to re-authorize, and forgetting it would silently drop the switch.
         return HardcoverConfig(
             token = token,
             enabled = prefs.getBoolean(KEY_ENABLED, false),
@@ -87,10 +71,6 @@ class HardcoverConfigStorage internal constructor(
             .apply()
     }
 
-    /**
-     * Reads the pending authorization and forgets it in the same step, so a redirect
-     * replayed by the browser cannot be exchanged twice.
-     */
     override fun takePendingAuth(): HardcoverPendingAuth? {
         val verifier = prefs.getString(KEY_PENDING_VERIFIER, null)?.let { decrypt(it) }
         val state = prefs.getString(KEY_PENDING_STATE, null)
@@ -112,7 +92,6 @@ class HardcoverConfigStorage internal constructor(
         if (stored.startsWith(ENC_PREFIX)) {
             cipher.decrypt(stored.removePrefix(ENC_PREFIX))
         } else {
-            // A value written before encryption existed.
             stored
         }
 

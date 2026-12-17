@@ -13,18 +13,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Encrypts a single value at rest. Injected so the storage logic is testable off-device. */
 internal interface SecretCipher {
     fun encrypt(value: String): String
 
-    /** Returns null when the stored value cannot be decrypted (for example after a key reset). */
     fun decrypt(stored: String): String?
 }
 
-/**
- * Stores KOReader sync settings on device, keeping the password encrypted with an
- * Android Keystore key so a device backup of the preference file does not expose it.
- */
 class KoreaderSyncConfigStorage internal constructor(
     private val prefs: SharedPreferences,
     private val cipher: SecretCipher = KeystoreSecretCipher()
@@ -71,10 +65,6 @@ class KoreaderSyncConfigStorage internal constructor(
     }
 }
 
-/**
- * Tries [primary] first for decryption and falls back to [fallback] for values
- * encrypted under an earlier Keystore alias. New values always encrypt with [primary].
- */
 internal class FallbackSecretCipher(
     internal val primary: SecretCipher,
     internal val fallback: SecretCipher
@@ -85,7 +75,6 @@ internal class FallbackSecretCipher(
         primary.decrypt(stored) ?: fallback.decrypt(stored)
 }
 
-/** AES/GCM backed by a non-exportable Android Keystore key created on first use. */
 internal class KeystoreSecretCipher(
     internal val keyAlias: String = DEFAULT_KEY_ALIAS
 ) : SecretCipher {

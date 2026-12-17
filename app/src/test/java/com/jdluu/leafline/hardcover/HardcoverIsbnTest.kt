@@ -23,7 +23,6 @@ class HardcoverIsbnTest {
 
     @Test
     fun `accepts an isbn10 with an X check digit`() {
-        // 043942089X is a valid ISBN-10; its ISBN-13 form is 9780439420891.
         assertEquals("9780439420891", HardcoverIsbn.isbn13From("URN:ISBN:043942089X"))
     }
 
