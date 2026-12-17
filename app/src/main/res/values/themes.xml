@@ -8,7 +8,6 @@
         <item name="android:colorBackground">@color/window_background</item>
     </style>
 
-    <!-- Splash screen used by SplashScreen API on Android 12+. -->
     <style name="Theme.Leafline.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_leaf</item>

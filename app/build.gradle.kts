@@ -5,10 +5,6 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
-// The release tag is the version; nothing in the tree has to be bumped. The release
-// workflow passes the tag as -Pleafline.versionName. Every other build takes the newest
-// release tag reachable from HEAD and marks itself "+dev", and a checkout without tags
-// (shallow CI clones) builds as 0.0.0+dev.
 val appVersionName: String = providers.gradleProperty("leafline.versionName").orNull
     ?: run {
         val tag = runCatching {
@@ -20,8 +16,6 @@ val appVersionName: String = providers.gradleProperty("leafline.versionName").or
         tag.removePrefix("v").ifBlank { "0.0.0" } + "+dev"
     }
 
-// MAJOR * 10000 + MINOR * 100 + PATCH, so every later tag installs over an earlier one.
-// 0.5.0 is 500, above the hand-kept 27 it replaced.
 fun versionCodeFor(name: String): Int {
     val (major, minor, patch) = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(name)?.destructured
         ?: error("Version \"$name\" is not MAJOR.MINOR.PATCH")
@@ -42,9 +36,6 @@ android {
 
     defaultConfig {
         applicationId = "com.jdluu.leafline"
-        // SDK pinning decision (#31): min 26 covers Android 8.0+ (the README's
-        // stated floor, including most e-ink readers); target 36 tracks the
-        // current platform. Revisit only with a concrete device requirement.
         minSdk = 26
         targetSdk = 36
         versionCode = versionCodeFor(appVersionName)
@@ -53,11 +44,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        // Hardcover OAuth client id. It is not a secret (PKCE carries the proof), so it
-        // comes from a Gradle property or CI variable rather than being hardcoded here:
-        // set leafline.hardcoverClientId in ~/.gradle/gradle.properties, or the repo
-        // variable HARDCOVER_CLIENT_ID for CI. Blank means the OAuth button is hidden
-        // and only the pasted-token path is offered.
         val hardcoverClientId = (project.findProperty("leafline.hardcoverClientId") as String?)
             ?: System.getenv("HARDCOVER_CLIENT_ID")
             ?: ""
@@ -71,15 +57,6 @@ android {
 
     signingConfigs {
         create("release") {
-            // Release signing (#32): credentials never live in this repo. Set
-            // them in ~/.gradle/gradle.properties (or CI secrets):
-            //   LEAFLINE_STORE_FILE=/absolute/path/to/leafline-release.jks
-            //   LEAFLINE_STORE_PASSWORD=...
-            //   LEAFLINE_KEY_ALIAS=leafline
-            //   LEAFLINE_KEY_PASSWORD=...
-            // When the properties are absent the release build stays unsigned,
-            // which is what F-Droid/Acres recipe builds produce anyway (they
-            // sign with their own keys at packaging time).
             val storeFile = (project.findProperty("LEAFLINE_STORE_FILE") as? String)
                 ?.takeIf { it.isNotBlank() }
             if (storeFile != null) {
@@ -99,9 +76,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Only attach the signing config once it has actually been
-            // populated, so a credential-less environment still builds an
-            // unsigned release APK instead of failing.
             signingConfigs.findByName("release")
                 ?.takeIf { it.storeFile != null }
                 ?.let { signingConfig = it }
@@ -118,20 +92,14 @@ android {
         buildConfig = true
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
-    // Readium bundles a player for Divina comics; Leafline opens only EPUB, so it never runs.
-    // Leafline is written in English only. Libraries ship strings in dozens of languages, which
-    // would make a mixed-language UI and add weight, so only English resources are packaged.
+    // Readium bundles a Divina comics player that EPUB never uses; libraries' non-English strings would mix into the English UI.
     androidResources {
         ignoreAssetsPatterns += "<dir>divina"
         localeFilters += "en"
     }
-    // Robolectric tests read the app's strings, so messages are checked as the reader sees them.
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
-// The profile is generated on a phone by :baselineprofile and checked in, so release
-// builds and F-Droid never need a device. Regenerate with
-// ./gradlew :app:generateBaselineProfile after a change to startup or the reader.
 baselineProfile {
     mergeIntoMain = true
     saveInSrc = true
