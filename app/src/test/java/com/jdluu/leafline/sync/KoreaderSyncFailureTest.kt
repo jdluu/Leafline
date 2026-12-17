@@ -24,6 +24,14 @@ class KoreaderSyncFailureTest {
     }
 
     @Test
+    fun `a book the server does not hold keeps its place on the phone`() {
+        assertEquals(
+            "The sync server doesn't have this book, so its place stays on this phone.",
+            koreaderSyncFailure(KoreaderUnknownBookException())
+        )
+    }
+
+    @Test
     fun `a missing endpoint says the address is not a sync server`() {
         assertEquals(
             "The server answered, but not as a KOReader sync server. Check the full address.",

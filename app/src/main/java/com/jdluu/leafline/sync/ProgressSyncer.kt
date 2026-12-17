@@ -49,6 +49,9 @@ sealed interface PushOutcome {
     data object Disabled : PushOutcome
     data object Skipped : PushOutcome
     data object Pushed : PushOutcome
+
+    /** The server keeps no place for this book's file, so trying again will not help. */
+    data object NotOnServer : PushOutcome
     data class Failure(val message: String) : PushOutcome
 }
 
@@ -104,6 +107,8 @@ class ProgressSyncer(
             PushOutcome.Pushed
         } catch (e: CancellationException) {
             throw e
+        } catch (e: KoreaderUnknownBookException) {
+            PushOutcome.NotOnServer
         } catch (e: Exception) {
             PushOutcome.Failure(koreaderSyncFailure(e))
         }

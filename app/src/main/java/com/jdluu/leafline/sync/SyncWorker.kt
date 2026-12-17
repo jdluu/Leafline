@@ -108,7 +108,7 @@ class SyncWorker(
                     Log.w(TAG, "Failed to push progress for ${book.title}: ${outcome.message}")
                     failed++
                 }
-                PushOutcome.Disabled, PushOutcome.Skipped -> Unit
+                PushOutcome.Disabled, PushOutcome.Skipped, PushOutcome.NotOnServer -> Unit
             }
         }
         return pushed to failed
