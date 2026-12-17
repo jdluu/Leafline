@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import com.jdluu.leafline.sendsCredentialsInTheClear
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,13 @@ internal fun bookFacts(book: OpdsBook, locale: java.util.Locale = java.util.Loca
             ?.replaceFirstChar { it.titlecase(locale) }
     }
 ).joinToString(" · ")
+
+/** Catalogs such as Grimmory tag a book with a dozen or more genres; a few say enough. */
+internal const val PREVIEW_GENRE_LIMIT = 6
+
+/** The genres the preview names, and how many it leaves out. */
+internal fun previewGenres(categories: List<String>): Pair<List<String>, Int> =
+    categories.take(PREVIEW_GENRE_LIMIT) to (categories.size - PREVIEW_GENRE_LIMIT).coerceAtLeast(0)
 
 @Composable
 internal fun OpdsBookDetailDialog(
@@ -141,8 +149,14 @@ internal fun OpdsBookDetailDialog(
                 // Subjects are information, not actions, so they read as text that wraps
                 // instead of chips that look tappable and clip a long subject.
                 if (book.categories.isNotEmpty()) {
+                    val (shown, hidden) = previewGenres(book.categories)
+                    val genres = shown.joinToString(" · ")
                     Text(
-                        text = book.categories.joinToString(" · "),
+                        text = if (hidden == 0) {
+                            genres
+                        } else {
+                            pluralStringResource(R.plurals.opds_genres_more, hidden, genres, hidden)
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

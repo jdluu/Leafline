@@ -283,6 +283,10 @@
     <string name="opds_downloading">Downloading… %1$s%%</string>
     <string name="opds_failed_to_load_catalog">Failed to load catalog</string>
     <string name="opds_feed_books">Books (%1$s)</string>
+    <plurals name="opds_genres_more">
+        <item quantity="one">%1$s · +%2$d more</item>
+        <item quantity="other">%1$s · +%2$d more</item>
+    </plurals>
     <string name="opds_feed_books_of_total">Books (%1$s of %2$s)</string>
     <string name="opds_sort_by">Sort: %1$s</string>
     <string name="opds_sort_catalog">Catalog order</string>
