@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -284,6 +285,7 @@ fun LeaflineApp(activity: MainActivity) {
     )
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabStates = rememberSaveableStateHolder()
     LaunchedEffect(activity) {
         activity.settingsRequestFlow.collect { selectedTab = LeaflineTab.Settings.ordinal }
     }
@@ -431,43 +433,47 @@ fun LeaflineApp(activity: MainActivity) {
                         // top bar from adding the inset a second time beneath it.
                         .consumeWindowInsets(if (showingImportBanner) WindowInsets.statusBars else WindowInsets(0))
                 ) {
-                    when (LeaflineTab.entries.getOrNull(selectedTab)) {
-                        LeaflineTab.Library -> LibraryScreen(
-                            viewModel = libraryViewModel,
-                            foldersViewModel = libraryFolderViewModel,
-                            folderRescanViewModel = folderRescanViewModel,
-                            notesExporter = activity.appContainer.notesExporter,
-                            listState = libraryListState,
-                            gridState = libraryGridState,
-                            searchActive = librarySearchActive,
-                            onSearchActiveChange = { librarySearchActive = it },
-                            onImportEpub = { importEpubLauncher.launchOrElse(arrayOf(MainActivity.EPUB_MIME_TYPE)) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
-                            onAddLibraryFolder = { addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
-                            onReselectFolder = { uri ->
-                                pendingReplaceFolderUri = uri
-                                addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) }
-                            },
-                            onOpenBook = launchReader
-                        )
-                        LeaflineTab.Explore -> OpdsScreen(
-                            viewModel = opdsViewModel,
-                            gridState = opdsGridState,
-                            searchActive = opdsSearchActive,
-                            onSearchActiveChange = { opdsSearchActive = it },
-                            onOpenBook = launchReader
-                        )
-                        LeaflineTab.Settings -> SettingsTab(
-                            appearance = appearance,
-                            onAppearanceChange = { selected ->
-                                appearance = selected
-                                appearanceStore.save(selected)
-                            },
-                            notesExporter = activity.appContainer.notesExporter,
-                            backupRunner = activity.appContainer.backupRunner,
-                            scrollState = settingsScrollState,
-                            onMessage = activity::showMessage
-                        )
-                        null -> {}
+                    // A tab keeps what was typed or opened in it, such as a sync address not yet
+                    // saved, while another tab is showing.
+                    tabStates.SaveableStateProvider(selectedTab) {
+                        when (LeaflineTab.entries.getOrNull(selectedTab)) {
+                            LeaflineTab.Library -> LibraryScreen(
+                                viewModel = libraryViewModel,
+                                foldersViewModel = libraryFolderViewModel,
+                                folderRescanViewModel = folderRescanViewModel,
+                                notesExporter = activity.appContainer.notesExporter,
+                                listState = libraryListState,
+                                gridState = libraryGridState,
+                                searchActive = librarySearchActive,
+                                onSearchActiveChange = { librarySearchActive = it },
+                                onImportEpub = { importEpubLauncher.launchOrElse(arrayOf(MainActivity.EPUB_MIME_TYPE)) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
+                                onAddLibraryFolder = { addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) } },
+                                onReselectFolder = { uri ->
+                                    pendingReplaceFolderUri = uri
+                                    addLibraryFolderLauncher.launchOrElse(null) { activity.showMessage(activity.getString(R.string.no_files_app)) }
+                                },
+                                onOpenBook = launchReader
+                            )
+                            LeaflineTab.Explore -> OpdsScreen(
+                                viewModel = opdsViewModel,
+                                gridState = opdsGridState,
+                                searchActive = opdsSearchActive,
+                                onSearchActiveChange = { opdsSearchActive = it },
+                                onOpenBook = launchReader
+                            )
+                            LeaflineTab.Settings -> SettingsTab(
+                                appearance = appearance,
+                                onAppearanceChange = { selected ->
+                                    appearance = selected
+                                    appearanceStore.save(selected)
+                                },
+                                notesExporter = activity.appContainer.notesExporter,
+                                backupRunner = activity.appContainer.backupRunner,
+                                scrollState = settingsScrollState,
+                                onMessage = activity::showMessage
+                            )
+                            null -> {}
+                        }
                     }
 
                     importProblems.firstOrNull()?.let { report ->
