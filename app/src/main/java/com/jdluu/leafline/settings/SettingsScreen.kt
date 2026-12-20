@@ -250,7 +250,16 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
 private fun AboutSection(onMessage: (String) -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val noBrowser = stringResource(R.string.settings_report_problem_no_browser)
+    val noBrowser = stringResource(R.string.settings_link_no_browser)
+    fun open(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (_: IllegalArgumentException) {
+            onMessage(noBrowser)
+        } catch (_: ActivityNotFoundException) {
+            onMessage(noBrowser)
+        }
+    }
     val versionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -269,22 +278,14 @@ private fun AboutSection(onMessage: (String) -> Unit) {
         SettingsRow(
             title = stringResource(R.string.settings_report_problem),
             summary = stringResource(R.string.settings_report_problem_summary),
-            onClick = {
-                try {
-                    uriHandler.openUri(problemReportUrl(versionName, Build.VERSION.RELEASE))
-                } catch (_: IllegalArgumentException) {
-                    onMessage(noBrowser)
-                } catch (_: ActivityNotFoundException) {
-                    onMessage(noBrowser)
-                }
-            },
-            trailing = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            onClick = { open(problemReportUrl(versionName, Build.VERSION.RELEASE)) },
+            trailing = { OpensBrowserIcon() }
+        )
+        SettingsRow(
+            title = stringResource(R.string.settings_source_code),
+            summary = stringResource(R.string.settings_source_code_summary),
+            onClick = { open(SOURCE_CODE_URL) },
+            trailing = { OpensBrowserIcon() }
         )
         SettingsRow(
             title = stringResource(R.string.settings_open_source_licences),
@@ -302,4 +303,13 @@ private fun AboutSection(onMessage: (String) -> Unit) {
     if (showLicences) {
         OpenSourceLicencesSheet(onDismiss = { showLicences = false })
     }
+}
+
+@Composable
+private fun OpensBrowserIcon() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
