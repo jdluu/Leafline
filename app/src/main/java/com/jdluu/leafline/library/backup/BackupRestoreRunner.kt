@@ -23,14 +23,23 @@ sealed interface BackupRestoreState {
 class BackupRestoreRunner(
     private val scope: CoroutineScope,
     private val export: suspend (OutputStream) -> Unit,
-    private val restore: suspend (InputStream) -> BackupRestoreSummary
+    private val restore: suspend (InputStream) -> BackupRestoreSummary,
+    lastBackupAt: Long? = null,
+    private val saveLastBackupAt: (Long) -> Unit = {},
+    private val now: () -> Long = System::currentTimeMillis
 ) {
     private val _state = MutableStateFlow<BackupRestoreState>(BackupRestoreState.Idle)
     val state: StateFlow<BackupRestoreState> = _state.asStateFlow()
 
+    private val _lastBackupAt = MutableStateFlow(lastBackupAt)
+    val lastBackupAt: StateFlow<Long?> = _lastBackupAt.asStateFlow()
+
     fun exportTo(open: () -> OutputStream?) = launchWork({ BackupRestoreState.ExportFailed(it) }) {
         val stream = open() ?: throw FileNotFoundException("No location to write the backup")
         stream.use { export(it) }
+        val finishedAt = now()
+        saveLastBackupAt(finishedAt)
+        _lastBackupAt.value = finishedAt
         BackupRestoreState.Exported
     }
 

@@ -80,7 +80,8 @@ on-device reading statistics, estimated time remaining, and a history by week, m
 highlights, notes, bookmarks, dictionary lookup through an installed app, and full-text in-book
 search; notes and highlights export to Markdown, Obsidian vault ZIP, Readwise
 CSV, and JSON; JSON backup and restore of library metadata, reading positions,
-annotations, saved OPDS feeds, and non-secret preferences; typography and accessibility
+annotations, saved OPDS feeds, and non-secret preferences, with the date of the last
+backup in settings; typography and accessibility
 presets that one book can keep for itself, themes including sepia, margins, line height, reader brightness, edge tap
 zones, volume-key page turning, and page-turn animation; text-to-speech with a sleep timer;
 a continue-reading app shortcut.
