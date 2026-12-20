@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: Build and unit test
@@ -25,26 +29,28 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      # Robolectric downloads its android-all jar from Maven during the test run, and
-      # that download times out often enough to turn a green suite red for reasons
-      # unrelated to the change. Caching the directory makes the download a cache hit;
-      # the key includes the Gradle files so a Robolectric upgrade re-fetches.
-      - name: Cache Robolectric artifacts
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A dropped download of Robolectric's Android jars fails the suite. Only main saves
+      # the 600 MB directory, so pull requests do not push other caches over GitHub's quota.
+      - name: Read the Robolectric version
+        id: robolectric
+        run: echo "version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric artifacts
+        id: robolectric-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('**/libs.versions.toml', '**/build.gradle.kts') }}
-          restore-keys: |
-            robolectric-${{ runner.os }}-
-
-      - name: Compile debug sources
-        run: ./gradlew :app:compileDebugKotlin
+          key: robolectric-${{ runner.os }}-${{ steps.robolectric.outputs.version }}
 
       - name: Run unit tests
-        # The Readium Theme JVM class-init failures were fixed at the root by
-        # isolating the theme behind a pure Kotlin type (#90). The gate is now
-        # strict: any test failure fails CI.
         run: ./scripts/verify.sh --tests
+
+      - name: Save Robolectric artifacts
+        if: github.ref == 'refs/heads/main' && steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ steps.robolectric.outputs.version }}
 
       - name: Upload test reports
         if: always()
