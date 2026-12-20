@@ -194,6 +194,9 @@ jobs:
           case "$TAG" in
             v0.*) prerelease="--prerelease" ;;
           esac
+          # The mapping decodes a crash trace from this release, however long after it ships.
+          mapping="leafline-$TAG-r8-mapping.txt.gz"
+          gzip -9 -c app/build/outputs/mapping/release/mapping.txt > "$mapping"
           # --verify-tag refuses to invent a release for a tag that does not exist.
           gh release create "$TAG" \
             --verify-tag \
@@ -201,13 +204,5 @@ jobs:
             --title "Leafline $TAG" \
             --generate-notes \
             ${previous:+--notes-start-tag "$previous"} \
-            app/build/outputs/apk/release/app-release.apk
-
-      - name: Keep the R8 mapping
-        # The mapping decodes a crash trace someone pastes into an issue. It is
-        # for maintainers, not readers, so it stays with the run, not the release.
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: r8-mapping-${{ github.ref_name }}
-          path: app/build/outputs/mapping/release/mapping.txt
-          retention-days: 90
+            app/build/outputs/apk/release/app-release.apk \
+            "$mapping"
