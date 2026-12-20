@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.leafline.export.BookExportData
 import com.jdluu.leafline.export.NotesExporter
 import com.jdluu.leafline.export.ui.NotesExportSheet
@@ -49,6 +50,8 @@ import com.jdluu.leafline.library.backup.BackupRestoreRunner
 import com.jdluu.leafline.theme.Spacing
 import com.jdluu.leafline.theme.ThemeMode
 import kotlinx.coroutines.CancellationException
+import java.text.DateFormat
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,9 +154,12 @@ private fun YourDataSection(
             ExportNotesRow(notesExporter = notesExporter)
         }
         if (backupRunner != null) {
+            val lastBackupAt by backupRunner.lastBackupAt.collectAsStateWithLifecycle()
             SettingsRow(
                 title = stringResource(R.string.library_top_backup_restore),
-                summary = stringResource(R.string.settings_backup_summary),
+                summary = lastBackupAt?.let {
+                    stringResource(R.string.settings_last_backed_up, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)))
+                } ?: stringResource(R.string.settings_never_backed_up),
                 onClick = { showBackupSheet = true },
                 trailing = {
                     Icon(

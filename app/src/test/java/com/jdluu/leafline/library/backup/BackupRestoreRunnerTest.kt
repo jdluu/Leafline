@@ -38,6 +38,37 @@ class BackupRestoreRunnerTest {
     }
 
     @Test
+    fun aSavedBackupRecordsItsDate() = scope.runTest {
+        val saved = mutableListOf<Long>()
+        val runner = BackupRestoreRunner(
+            scope, { it.write(1) }, { BackupRestoreSummary() }, lastBackupAt = 5L, saveLastBackupAt = { saved += it }, now = { 42L }
+        )
+        assertEquals(5L, runner.lastBackupAt.value)
+
+        runner.exportTo { ByteArrayOutputStream() }
+        advanceUntilIdle()
+
+        assertEquals(42L, runner.lastBackupAt.value)
+        assertEquals(listOf(42L), saved)
+    }
+
+    @Test
+    fun aFailedBackupOrARestoreKeepsTheOldDate() = scope.runTest {
+        val saved = mutableListOf<Long>()
+        val runner = BackupRestoreRunner(
+            scope, { throw java.io.IOException("full") }, { BackupRestoreSummary() }, lastBackupAt = 5L, saveLastBackupAt = { saved += it }, now = { 42L }
+        )
+
+        runner.exportTo { ByteArrayOutputStream() }
+        advanceUntilIdle()
+        runner.restoreFrom { ByteArrayInputStream(ByteArray(0)) }
+        advanceUntilIdle()
+
+        assertEquals(5L, runner.lastBackupAt.value)
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
     fun aRestoreKeepsItsSummary() = scope.runTest {
         val runner = runner()
 
