@@ -8,6 +8,9 @@ name: Instrumented
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'screenshots/**'
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
