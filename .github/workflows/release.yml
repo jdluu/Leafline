@@ -137,9 +137,9 @@ jobs:
           # A tag push builds as the tag's version; a dry run builds as the newest
           # tag plus "+dev", which the build derives on its own.
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            ./gradlew :app:assembleRelease "-Pleafline.versionName=${GITHUB_REF_NAME#v}"
+            ./gradlew --no-build-cache :app:assembleRelease "-Pleafline.versionName=${GITHUB_REF_NAME#v}"
           else
-            ./gradlew :app:assembleRelease
+            ./gradlew --no-build-cache :app:assembleRelease
           fi
 
       - name: Remove the keystore

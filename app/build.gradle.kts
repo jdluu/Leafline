@@ -100,6 +100,11 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+// Read from disk by unit tests; undeclared, a changed book would reuse a cached pass.
+tasks.withType<Test>().configureEach {
+    inputs.file("src/androidTest/assets/test-book.epub").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 baselineProfile {
     mergeIntoMain = true
     saveInSrc = true
