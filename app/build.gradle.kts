@@ -100,9 +100,10 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
-// Read from disk by unit tests; undeclared, a changed book would reuse a cached pass.
+// Read from disk by unit tests; undeclared, a changed file would reuse a cached pass.
 tasks.withType<Test>().configureEach {
-    inputs.file("src/androidTest/assets/test-book.epub").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files("src/androidTest/assets/test-book.epub", "../.github/ISSUE_TEMPLATE/problem.yml")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 baselineProfile {

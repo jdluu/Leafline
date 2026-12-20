@@ -1,5 +1,7 @@
 package com.jdluu.leafline.settings
 
+import android.content.ActivityNotFoundException
+import android.os.Build
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -18,6 +20,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.SaveAlt
@@ -37,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +94,7 @@ fun SettingsTab(
                 )
                 Spacer(Modifier.height(Spacing.lg))
             }
-            AboutSection()
+            AboutSection(onMessage = onMessage)
             Spacer(Modifier.height(Spacing.xl))
         }
     }
@@ -243,8 +247,10 @@ private fun ExportNotesRow(notesExporter: NotesExporter) {
 }
 
 @Composable
-private fun AboutSection() {
+private fun AboutSection(onMessage: (String) -> Unit) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val noBrowser = stringResource(R.string.settings_report_problem_no_browser)
     val versionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -259,6 +265,26 @@ private fun AboutSection() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.xs)
+        )
+        SettingsRow(
+            title = stringResource(R.string.settings_report_problem),
+            summary = stringResource(R.string.settings_report_problem_summary),
+            onClick = {
+                try {
+                    uriHandler.openUri(problemReportUrl(versionName, Build.VERSION.RELEASE))
+                } catch (_: IllegalArgumentException) {
+                    onMessage(noBrowser)
+                } catch (_: ActivityNotFoundException) {
+                    onMessage(noBrowser)
+                }
+            },
+            trailing = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         )
         SettingsRow(
             title = stringResource(R.string.settings_open_source_licences),
