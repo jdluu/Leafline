@@ -84,8 +84,8 @@ annotations, saved OPDS feeds, and non-secret preferences, with the date of the 
 backup in settings; typography and accessibility
 presets that one book can keep for itself, themes including sepia, margins, line height, reader brightness, edge tap
 zones, volume-key page turning, and page-turn animation; text-to-speech with a sleep timer;
-a continue-reading app shortcut; a link in settings to report a problem on GitHub, which sends
-nothing until a reader opens it.
+a continue-reading app shortcut; links in settings to the source code and to report a problem on
+GitHub, which send nothing until a reader opens them.
 
 Technical constraints that bind any design work:
 
