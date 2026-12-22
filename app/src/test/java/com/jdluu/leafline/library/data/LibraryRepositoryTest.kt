@@ -15,7 +15,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `addBook stores book and returns id`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "test-id",
@@ -39,7 +39,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getBookByStableId retrieves book`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "stable-id-1",
@@ -66,7 +66,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getBookByStableId returns null for non-existent id`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val result = repository.getBookByStableId("non-existent-id")
         assertNull(result)
@@ -75,7 +75,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getAllBooks returns all books ordered by addedAt descending`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book1 = LibraryBook(
             stableId = "id1",
@@ -132,7 +132,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getAllBooks returns empty list initially`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val books = repository.getAllBooks().first()
         assertTrue(books.isEmpty())
@@ -141,7 +141,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `updateBook modifies existing book`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "update-id",
@@ -168,7 +168,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `deleteBook removes book from database`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "delete-id",
@@ -194,7 +194,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getBookByFileHash retrieves book`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "hash-id",
@@ -221,7 +221,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `addBook with same stableId replaces existing book`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book1 = LibraryBook(
             stableId = "replace-id",
@@ -261,7 +261,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `addBook returns incrementing unique ids`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book1 = LibraryBook(
             stableId = "id1",
@@ -315,7 +315,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getAllBooks emits updated list on insert`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val booksBefore = repository.getAllBooks().first()
         assertTrue(booksBefore.isEmpty())
@@ -343,7 +343,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getAllBooks emits updated list on delete`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "to-delete",
@@ -370,7 +370,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `getAllBooks emits updated list on update`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book = LibraryBook(
             stableId = "update-test",
@@ -398,7 +398,7 @@ class LibraryRepositoryTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `searchBooks matches books by author`() = runTest {
-        val repository = LibraryRepositoryImpl()
+        val repository = LibraryRepositoryImpl(InMemoryBookDataSource())
 
         val book1 = LibraryBook(
             stableId = "book-1",
