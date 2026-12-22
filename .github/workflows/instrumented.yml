@@ -10,7 +10,7 @@ on:
     branches: [main]
     paths-ignore:
       - '**/*.md'
-      - 'screenshots/**'
+      - 'fastlane/**'
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:

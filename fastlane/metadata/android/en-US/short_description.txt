@@ -1,0 +1,1 @@
+Offline EPUB reader with highlights, read-aloud, OPDS catalogs, KOReader sync
