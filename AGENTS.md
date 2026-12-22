@@ -10,9 +10,9 @@ Read this before your first change. The loop below is not optional, even when sm
 
 1. Branch from `main` (`feat/`, `fix/`, `docs/`, `refactor/`, `chore/`, `test/`).
 2. Commit atomically on that branch.
-3. Open the PR: the title states the change, because that title becomes the line
-   in the release notes. `.github/PULL_REQUEST_TEMPLATE.md` asks what a reader
-   gains, which is the same test the notes apply.
+3. Open the PR with a conventional commit title (`feat: ...`): it becomes the squash
+   commit on `main` and the line in the release notes, so it states what a reader
+   gains, as `.github/PULL_REQUEST_TEMPLATE.md` asks.
 4. Let every check pass, squash-merge, delete the branch.
 
 `main` is protected: every check is required, force-push and deletion are
@@ -146,4 +146,4 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 
 ## Git workflow
 
-- Conventional commits, imperative, no emoji, no emdash: `feat: add readium tts (#153)`.
+- Conventional commits, for every commit and PR title: imperative, no emoji, no emdash: `feat: add readium tts (#153)`.

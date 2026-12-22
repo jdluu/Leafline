@@ -29,7 +29,7 @@ themes you looked at. "Looks fine" is not a check.
 
 ## Checklist
 
-- [ ] Title reads as a release-note line, not as a file name
+- [ ] Title is a conventional commit (`feat: ...`) that reads as a release-note line, not as a file name
 - [ ] Unit tests and lint pass, and both contract guards pass
 - [ ] Visual changes checked on a device at font scale 1.3, light and dark
 - [ ] `DESIGN.md` updated if the visual contract changed
