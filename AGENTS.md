@@ -99,7 +99,8 @@ release's versionCode), signs it, and runs `gh release create --generate-notes`:
 linked line per PR title since the previous tag, with its author, so notes cannot drift.
 Every `v0.*` tag publishes a pre-release; `v1.0.0` is the first full release.
 
-The line in the notes is the PR title, so it must state what a reader gains.
+The line in the notes is the PR title, so it must state what a reader gains. Keep release APKs
+reproducible for F-Droid (no timestamps, paths, or `dependenciesInfo`); store listing in `fastlane/`.
 
 ## Project structure
 
@@ -131,7 +132,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 - Room: `Migration(n, n + 1)` objects only, never `fallbackToDestructiveMigration`. SQLite types are `TEXT`, `INTEGER`, and `REAL`; there is no `BOOLEAN`.
 - Substitute through the existing seams, never new ones: `KoreaderSyncApi`, `HardcoverApi`, `EpubImporter`, `OpdsClient`, `NotesExporter`, all wired in `AppContainer`.
 - Credentials go through `SecretCipher` into SharedPreferences, never plaintext JSON, never a log line. Catalog auth headers go only to the catalog's own origin (`OpdsAuthScope`).
-- The Hardcover client id (`leafline.hardcoverClientId` or `HARDCOVER_CLIENT_ID`) is public; the PKCE verifier stays encrypted.
+- The Hardcover client id is public and committed in `gradle.properties` so any source build, F-Droid's included, matches the release; the PKCE verifier stays encrypted.
 - Push progress and save state inside `withContext(NonCancellable)` during teardown.
 - R8 shrinks release builds: anything Gson or reflection reads needs a rule in `app/proguard-rules.pro`.
 
@@ -141,8 +142,7 @@ PRODUCT.md               product record: audiences and their precedence, purpose
 - HTTP: MockWebServer against the real client. Never call a real server.
 - Prefer hand-rolled fakes over mocking frameworks; put pure logic behind injected lambdas so it tests without a device.
 - Instrumented: Compose UI test plus uiautomator via `ReaderTestHelper`; assert semantics and text, never pixels, because the Readium navigator is a WebView. With several devices attached, pin `adb -s <serial>`. CI runs them on an emulator after each merge to `main`; mark tests that need real hardware `@RequiresPhysicalDevice`.
-- Keep tests deterministic: inject clocks and identifiers, never wall time.
-- No coverage threshold; every new domain behaviour needs a test.
+- Keep tests deterministic: inject clocks and identifiers, never wall time. Every new domain behaviour needs a test; there is no coverage threshold.
 
 ## Git workflow
 
