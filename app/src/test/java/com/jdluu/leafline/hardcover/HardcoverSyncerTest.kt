@@ -14,6 +14,7 @@ private class FakeHardcoverApi(
     val calls = mutableListOf<String>()
     var lastProgressPages: Int? = null
     var lastStatusId: Int? = null
+    var insertedEdition: HardcoverEdition? = null
 
     private fun record(name: String) {
         calls += name
@@ -32,8 +33,9 @@ private class FakeHardcoverApi(
         return existing
     }
 
-    override suspend fun insertUserBook(token: String, bookId: Int, statusId: Int): HardcoverRead? {
+    override suspend fun insertUserBook(token: String, edition: HardcoverEdition, statusId: Int): HardcoverRead? {
         record("insertUserBook")
+        insertedEdition = edition
         lastStatusId = statusId
         return HardcoverRead(userBookId = 456, openReadId = 123, edition = edition)
     }
@@ -65,6 +67,16 @@ class HardcoverSyncerTest {
 
         assertEquals(HardcoverPushOutcome.Disabled, outcome)
         assertTrue("no request may be made while disabled: ${api.calls}", api.calls.isEmpty())
+    }
+
+    @Test
+    fun `a new book is filed under the edition its ISBN matched`() = runBlocking {
+        val matched = HardcoverEdition(bookId = 19, pages = 532, id = 7001)
+        val api = FakeHardcoverApi(edition = matched)
+
+        syncer(api).push("urn:isbn:9780141439471", ReadingStatus.READING, 0.5)
+
+        assertEquals(matched, api.insertedEdition)
     }
 
     @Test

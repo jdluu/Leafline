@@ -68,7 +68,7 @@ class HardcoverSyncer(
             }
 
             val read = existing
-                ?: api.insertUserBook(token, edition.bookId, statusId)
+                ?: api.insertUserBook(token, edition, statusId)
                 ?: return@withContext HardcoverPushOutcome.Failure("Hardcover did not return the new library entry")
 
             if (existing != null && HardcoverStatus.shouldChange(existing.statusId, status)) {
