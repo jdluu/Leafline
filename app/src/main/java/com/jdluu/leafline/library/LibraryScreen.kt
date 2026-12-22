@@ -600,12 +600,23 @@ private fun ContinueReadingSection(
     books: List<LibraryBook>,
     onOpenBook: (LibraryBook) -> Unit
 ) {
+    val rowState = rememberLazyListState()
+    val latestId = books.firstOrNull()?.stableId
+    var shownLatestId by rememberSaveable { mutableStateOf(latestId) }
+    LaunchedEffect(latestId) {
+        if (latestId != shownLatestId) {
+            shownLatestId = latestId
+            rowState.scrollToItem(0)
+        }
+    }
+
     Column(modifier = Modifier.padding(top = Spacing.xs)) {
         Text(
             stringResource(R.string.library_book_cards_continue_reading),
             style = MaterialTheme.typography.titleMedium
         )
         LazyRow(
+            state = rowState,
             modifier = Modifier.padding(vertical = Spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(Padding.compact)
         ) {
