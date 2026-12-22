@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class LibraryRepositoryImpl(
-    private val dataSource: BookDataSource = InMemoryBookDataSource(),
+    private val dataSource: BookDataSource,
     private val collectionDao: CollectionDao? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : LibraryRepository {

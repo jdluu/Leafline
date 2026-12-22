@@ -4,6 +4,7 @@ import com.jdluu.leafline.library.LibraryBook
 import com.jdluu.leafline.library.ReadingStatus
 import com.jdluu.leafline.library.data.Annotation
 import com.jdluu.leafline.library.data.AnnotationRepository
+import com.jdluu.leafline.library.data.InMemoryBookDataSource
 import com.jdluu.leafline.library.data.LibraryRepositoryImpl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -55,7 +56,7 @@ class NotesExporterTest {
 
     @Test
     fun getExportDataForBookCollectsBookAndAnnotations() = runTest {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 
@@ -80,7 +81,7 @@ class NotesExporterTest {
 
     @Test
     fun getAllExportDataFiltersEmptyBooksWhenRequested() = runTest {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 
@@ -101,7 +102,7 @@ class NotesExporterTest {
 
     @Test
     fun exportSingleProducesExpectedFormats() {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 
@@ -131,7 +132,7 @@ class NotesExporterTest {
 
     @Test
     fun exportBatchProducesVaultZip() {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 
@@ -155,7 +156,7 @@ class NotesExporterTest {
 
     @Test
     fun writeSingleToStreamWritesExpectedBytes() = runTest {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 
@@ -175,7 +176,7 @@ class NotesExporterTest {
 
     @Test
     fun writeBatchToStreamWritesBinaryPayload() = runTest {
-        val libraryRepo = LibraryRepositoryImpl()
+        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
 

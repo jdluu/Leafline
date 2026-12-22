@@ -31,17 +31,10 @@ output-metadata.json
 Thumbs.db
 .vscode/
 
-# OpenCode local project state
-.opencode/
-
-# Local helper copy with credentials resolved at runtime
-scripts/opencode-bws.local
-
 # Test/runtime data
 *.log
 
 # Local scratch space for build experiments
-/build-tmp/
 .kotlin
 .build-tmp/
 
