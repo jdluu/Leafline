@@ -98,6 +98,11 @@ android {
         localeFilters += "en"
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // F-Droid rejects this signing block: it is encrypted with a Google Play key.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 // Read from disk by unit tests; undeclared, a changed file would reuse a cached pass.
