@@ -120,10 +120,12 @@ Technical constraints that bind any design work:
 
 ## Evidence on Hand
 
-- Two product screenshots committed under
-  `fastlane/metadata/android/en-US/images/phoneScreenshots/` (phone, light
-  theme), shared by the README and the store listings. They are the only visual
-  evidence in the repository and go stale when the UI changes.
+- Five product screenshots committed under
+  `fastlane/metadata/android/en-US/images/phoneScreenshots/` (Pixel 7; library,
+  reader with a highlight, Sepia, Dark, reader settings), shared by the README
+  and the store listings. The books are public-domain Standard Ebooks editions.
+  They are the only visual evidence in the repository and go stale when the UI
+  changes.
 - `DESIGN.md` holds the token tables, type roles, shape, spacing, motion, and
   component guidance. `AGENTS.md` holds build, test, and quality-gate commands.
 - Real EPUB fixtures live in `app/src/androidTest/assets/benchmark-books`.
