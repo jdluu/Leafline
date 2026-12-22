@@ -66,10 +66,8 @@ data class ReadingHistory(
             val sessionsByBook = sessions.groupBy { it.bookId }
             val booksFinished = books.count { book ->
                 if (!book.finished) return@count false
-                val reachedEnd = sessionsByBook[book.stableId].orEmpty()
-                    .filter { (it.endProgression ?: 0.0) >= FINISHED_PROGRESSION }
-                    .minOfOrNull { it.endTimeEpochMillis }
-                val finishedAt = reachedEnd ?: book.lastReadAtEpochMillis ?: return@count false
+                val finishedAt = finishedAt(sessionsByBook[book.stableId].orEmpty(), book.lastReadAtEpochMillis)
+                    ?: return@count false
                 val date = dateOf(finishedAt)
                 !date.isBefore(rangeStart) && !date.isAfter(today)
             }
@@ -82,6 +80,12 @@ data class ReadingHistory(
                 booksFinished = booksFinished
             )
         }
+
+        fun finishedAt(sessionsForBook: List<ReadingSession>, lastReadAtEpochMillis: Long?): Long? =
+            sessionsForBook
+                .filter { (it.endProgression ?: 0.0) >= FINISHED_PROGRESSION }
+                .minOfOrNull { it.endTimeEpochMillis }
+                ?: lastReadAtEpochMillis
 
         private fun aggregate(sessions: List<ReadingSession>): ReadingAggregate {
             if (sessions.isEmpty()) return ReadingAggregate.EMPTY
