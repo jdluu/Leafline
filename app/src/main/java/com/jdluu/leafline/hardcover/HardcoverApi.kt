@@ -11,7 +11,8 @@ class HardcoverException(
 
 data class HardcoverEdition(
     val bookId: Int,
-    val pages: Int?
+    val pages: Int?,
+    val id: Int? = null
 )
 
 data class HardcoverRead(
@@ -29,7 +30,7 @@ interface HardcoverApi {
 
     suspend fun userBookRead(token: String, userId: Int, bookId: Int): HardcoverRead?
 
-    suspend fun insertUserBook(token: String, bookId: Int, statusId: Int): HardcoverRead?
+    suspend fun insertUserBook(token: String, edition: HardcoverEdition, statusId: Int): HardcoverRead?
 
     suspend fun updateStatus(token: String, userBookId: Int, statusId: Int)
 

@@ -1,5 +1,6 @@
 package com.jdluu.leafline.hardcover
 
+import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.util.concurrent.TimeUnit
@@ -43,7 +44,8 @@ class HardcoverClient(
             val row = editions[0].asJsonObject
             HardcoverEdition(
                 bookId = row.requiredInt("book_id", "book id"),
-                pages = row.optionalInt("pages")
+                pages = row.optionalInt("pages"),
+                id = row.optionalInt("id")
             )
         }
 
@@ -74,10 +76,14 @@ class HardcoverClient(
 
     override suspend fun insertUserBook(
         token: String,
-        bookId: Int,
+        edition: HardcoverEdition,
         statusId: Int
     ): HardcoverRead? = withContext(dispatcher) {
-        val data = post(token, MUTATION_INSERT_USER_BOOK, mapOf("bookId" to bookId, "statusId" to statusId))
+        val data = post(
+            token,
+            MUTATION_INSERT_USER_BOOK,
+            mapOf("bookId" to edition.bookId, "editionId" to edition.id, "statusId" to statusId)
+        )
         val payload = data.requireMutation("insert_user_book")
         val inserted = payload.getAsJsonObject("user_book") ?: return@withContext null
         val reads = inserted.getAsJsonArray("user_book_reads")
@@ -85,10 +91,10 @@ class HardcoverClient(
         HardcoverRead(
             userBookId = inserted.requiredInt("id", "library entry id"),
             openReadId = openRead?.optionalInt("id"),
-            edition = openRead?.getAsJsonObject("edition")?.let { edition ->
+            edition = openRead?.getAsJsonObject("edition")?.let { readEdition ->
                 HardcoverEdition(
-                    bookId = bookId,
-                    pages = edition.optionalInt("pages")
+                    bookId = edition.bookId,
+                    pages = readEdition.optionalInt("pages")
                 )
             }
         )
@@ -108,7 +114,7 @@ class HardcoverClient(
             Unit
         }
 
-    private fun post(token: String, query: String, variables: Map<String, Any>): JsonObject {
+    private fun post(token: String, query: String, variables: Map<String, Any?>): JsonObject {
         val payload = JsonObject().apply {
             addProperty("query", query)
             add(
@@ -116,6 +122,7 @@ class HardcoverClient(
                 JsonObject().apply {
                     variables.forEach { (key, value) ->
                         when (value) {
+                            null -> add(key, JsonNull.INSTANCE)
                             is Int -> addProperty(key, value)
                             else -> addProperty(key, value.toString())
                         }
@@ -210,8 +217,8 @@ class HardcoverClient(
         """
 
         internal const val MUTATION_INSERT_USER_BOOK = """
-            mutation InsertUserBook(${'$'}bookId: Int!, ${'$'}statusId: Int!) {
-              insert_user_book(object: {book_id: ${'$'}bookId, status_id: ${'$'}statusId}) {
+            mutation InsertUserBook(${'$'}bookId: Int!, ${'$'}editionId: Int, ${'$'}statusId: Int!) {
+              insert_user_book(object: {book_id: ${'$'}bookId, edition_id: ${'$'}editionId, status_id: ${'$'}statusId}) {
                 error
                 id
                 user_book {
