@@ -5,9 +5,10 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
 
-An EPUB reader for Android that works offline, with no account and no analytics
-or telemetry. Your books, notes, and reading history are stored on your phone, and
-Leafline only connects to catalogs and sync services you set up yourself.
+An EPUB reader for Android built for long, comfortable reading. It works offline and
+needs no account. Your books, highlights, and reading history stay on your phone, with
+no analytics or telemetry, and Leafline only goes online for catalogs and sync servers
+you add yourself.
 
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_library.png" alt="Leafline library: a Continue reading row of three classics with progress bars above a grid of painted book covers" width="160" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_reader.png" alt="Pride and Prejudice open at Chapter I, with the first sentence highlighted in yellow" width="160" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_sepia.png" alt="Frankenstein, Chapter V, in the Sepia theme" width="160" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_dark.png" alt="The Great Gatsby in the Dark theme with the reader toolbar, Read aloud button, and progress slider showing" width="160" /> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_settings.png" alt="Reader settings sheet with theme, brightness, preset, font, and text size options" width="160" />
 
@@ -21,6 +22,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 - Turn pages with taps, volume keys, a keyboard, or a gamepad, and choose what each tap zone does.
 - Footnote previews, and a Return button after you follow a link.
 - Read aloud with your phone's text-to-speech, with lock-screen controls and a sleep timer.
+- Designed for screen readers and large system font sizes.
 
 ### Notes and search
 
