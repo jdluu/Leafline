@@ -1,1 +1,1 @@
-Offline EPUB reader with highlights, read-aloud, OPDS catalogs, KOReader sync
+Private, offline EPUB reader with highlights, read-aloud, and KOReader sync
