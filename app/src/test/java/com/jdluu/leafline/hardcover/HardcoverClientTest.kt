@@ -1,5 +1,6 @@
 package com.jdluu.leafline.hardcover
 
+import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -81,6 +82,7 @@ class HardcoverClientTest {
 
         assertEquals(19, edition.bookId)
         assertEquals(284, edition.pages)
+        assertEquals(7, edition.id)
     }
 
     @Test
@@ -123,7 +125,15 @@ class HardcoverClientTest {
             )
         )
 
-        val read = client().insertUserBook("tok", bookId = 28722, statusId = 2)!!
+        val read = client().insertUserBook(
+            "tok",
+            edition = HardcoverEdition(bookId = 28722, pages = 532, id = 7001),
+            statusId = 2
+        )!!
+        val sent = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+
+        assertEquals(7001, sent.getAsJsonObject("variables").get("editionId").asInt)
+        assertTrue(sent.get("query").asString.contains("edition_id: \$editionId"))
 
         assertEquals(21080821, read.userBookId)
         assertEquals(7813975, read.openReadId)
@@ -138,7 +148,7 @@ class HardcoverClientTest {
             )
         )
 
-        val failure = runCatching { client().insertUserBook("tok", bookId = 1, statusId = 2) }
+        val failure = runCatching { client().insertUserBook("tok", HardcoverEdition(bookId = 1, pages = null), statusId = 2) }
             .exceptionOrNull()
 
         assertTrue("a refused insert must not read as success: $failure", failure is HardcoverException)

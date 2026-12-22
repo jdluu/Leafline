@@ -45,7 +45,7 @@ private class StubApi(private val userId: Int = 4242, private val fail: Boolean 
     }
     override suspend fun editionByIsbn13(token: String, isbn13: String) = null as HardcoverEdition?
     override suspend fun userBookRead(token: String, userId: Int, bookId: Int): HardcoverRead? = null
-    override suspend fun insertUserBook(token: String, bookId: Int, statusId: Int): HardcoverRead? = null
+    override suspend fun insertUserBook(token: String, edition: HardcoverEdition, statusId: Int): HardcoverRead? = null
     override suspend fun updateStatus(token: String, userBookId: Int, statusId: Int) = Unit
     override suspend fun updateProgress(token: String, userBookReadId: Int, pages: Int) = Unit
 }
