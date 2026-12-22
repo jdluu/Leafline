@@ -8,6 +8,7 @@ import com.jdluu.leafline.EpubImporter
 import com.jdluu.leafline.LeaflineApplication
 import com.jdluu.leafline.ReadiumEpubImporter
 import com.jdluu.leafline.export.NotesExporter
+import com.jdluu.leafline.export.ReadingListExporter
 import com.jdluu.leafline.hardcover.HardcoverApi
 import com.jdluu.leafline.hardcover.HardcoverClient
 import com.jdluu.leafline.hardcover.HardcoverConfigStore
@@ -276,6 +277,13 @@ class AppContainer(private val context: Context) {
             api = hardcoverApi,
             config = { HardcoverConfigStore.config },
             accessToken = { hardcoverTokenProvider.accessToken() }
+        )
+    }
+
+    val readingListExporter: ReadingListExporter by lazy {
+        ReadingListExporter(
+            libraryRepository = libraryRepository,
+            sessionRepository = readingSessionRepository
         )
     }
 

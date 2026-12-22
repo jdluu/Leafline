@@ -1,7 +1,16 @@
 package com.jdluu.leafline.settings
 
 import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.runtime.rememberCoroutineScope
+import com.jdluu.leafline.export.ReadingListExporter
+import com.jdluu.leafline.fileFailureText
+import com.jdluu.leafline.launchOrElse
+import kotlinx.coroutines.launch
 import com.jdluu.leafline.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -64,6 +73,7 @@ fun SettingsTab(
     onAppearanceChange: (ThemeMode) -> Unit,
     notesExporter: NotesExporter? = null,
     backupRunner: BackupRestoreRunner? = null,
+    readingListExporter: ReadingListExporter? = null,
     scrollState: ScrollState = rememberScrollState(),
     onMessage: (String) -> Unit = {}
 ) {
@@ -87,10 +97,12 @@ fun SettingsTab(
             Spacer(Modifier.height(Spacing.lg))
             HardcoverSection(onMessage = onMessage)
             Spacer(Modifier.height(Spacing.lg))
-            if (notesExporter != null || backupRunner != null) {
+            if (notesExporter != null || backupRunner != null || readingListExporter != null) {
                 YourDataSection(
                     notesExporter = notesExporter,
                     backupRunner = backupRunner,
+                    readingListExporter = readingListExporter,
+                    onMessage = onMessage,
                 )
                 Spacer(Modifier.height(Spacing.lg))
             }
@@ -150,12 +162,17 @@ internal fun SettingsRow(
 private fun YourDataSection(
     notesExporter: NotesExporter?,
     backupRunner: BackupRestoreRunner?,
+    readingListExporter: ReadingListExporter?,
+    onMessage: (String) -> Unit,
 ) {
     var showBackupSheet by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingsSectionHeading(stringResource(R.string.settings_your_data))
         if (notesExporter != null) {
             ExportNotesRow(notesExporter = notesExporter)
+        }
+        if (readingListExporter != null) {
+            ExportReadingListRow(exporter = readingListExporter, onMessage = onMessage)
         }
         if (backupRunner != null) {
             val lastBackupAt by backupRunner.lastBackupAt.collectAsStateWithLifecycle()
@@ -181,6 +198,56 @@ private fun YourDataSection(
             onDismiss = { showBackupSheet = false },
         )
     }
+}
+
+@Composable
+private fun ExportReadingListRow(exporter: ReadingListExporter, onMessage: (String) -> Unit) {
+    val resources = LocalResources.current
+    val contentResolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var isSaving by remember { mutableStateOf(false) }
+    val createDocument = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ReadingListExporter.MIME_TYPE)
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isSaving = true
+        scope.launch {
+            try {
+                val export = exporter.buildCsv()
+                exporter.write(export.csv) { contentResolver.openOutputStream(uri, "wt") }
+                onMessage(resources.getQuantityString(R.plurals.settings_reading_list_saved, export.bookCount, export.bookCount))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onMessage(resources.getString(R.string.settings_reading_list_failed, resources.fileFailureText(error)))
+            } finally {
+                isSaving = false
+            }
+        }
+    }
+    SettingsRow(
+        title = stringResource(R.string.settings_export_reading_list),
+        summary = if (isSaving) stringResource(R.string.settings_preparing_u2026) else stringResource(R.string.settings_export_reading_list_summary),
+        onClick = {
+            if (!isSaving) {
+                createDocument.launchOrElse(ReadingListExporter.FILE_NAME) { onMessage(resources.getString(R.string.no_files_app)) }
+            }
+        },
+        trailing = {
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp), // touch-target-ok: status indicator inside the row's 56dp target
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ListAlt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    )
 }
 
 @Composable

@@ -592,6 +592,13 @@
     <string name="settings_leafline">Leafline %1$s</string>
     <string name="settings_export_formats_summary">Markdown, Obsidian vault, Readwise, JSON</string>
     <string name="settings_preparing_u2026">Preparing\u2026</string>
+    <string name="settings_export_reading_list">Export reading list</string>
+    <string name="settings_export_reading_list_summary">A CSV of titles, ratings, shelves, and dates to import into Goodreads or StoryGraph</string>
+    <plurals name="settings_reading_list_saved">
+        <item quantity="one">Saved %1$d book to your reading list file</item>
+        <item quantity="other">Saved %1$d books to your reading list file</item>
+    </plurals>
+    <string name="settings_reading_list_failed">Could not save the reading list: %1$s</string>
     <string name="settings_last_backed_up">Last backed up %1$s</string>
     <string name="settings_never_backed_up">Not backed up yet. Saves your notes, positions, collections, and settings.</string>
     <string name="settings_settings">Settings</string>
