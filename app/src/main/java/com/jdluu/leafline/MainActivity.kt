@@ -431,6 +431,7 @@ fun LeaflineApp(activity: MainActivity) {
                                 },
                                 notesExporter = activity.appContainer.notesExporter,
                                 backupRunner = activity.appContainer.backupRunner,
+                                readingListExporter = activity.appContainer.readingListExporter,
                                 scrollState = settingsScrollState,
                                 onMessage = activity::showMessage
                             )

@@ -33,6 +33,7 @@ Leafline only connects to catalogs and sync services you set up yourself.
 
 - Import files one at a time, several at once, or a whole folder, which you can rescan later. Opening or sharing an EPUB from another app adds it and opens it.
 - Collections, ratings, reading status, series, and batch actions.
+- Export your reading list, with ratings, shelves, and dates, as a CSV to import into Goodreads or StoryGraph.
 - Search by title, author, or series, ignoring case and accents.
 - Long-press the app icon to continue the book you read last, and reading stats with an estimate of the time left in a book.
 - Back up notes, positions, ratings, collections, and settings to a JSON file. Books, passwords, and tokens aren't included, and Android's own backup doesn't copy Leafline.
