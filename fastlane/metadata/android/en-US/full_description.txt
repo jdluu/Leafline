@@ -15,7 +15,7 @@
 <ul>
 <li>Highlights in five colours, with notes, and bookmarks.</li>
 <li>Search the whole book or one chapter. Look up words in your dictionary app.</li>
-<li>Export notes as Markdown, an Obsidian vault, Readwise CSV, or JSON.</li>
+<li>Export notes as Markdown, Readwise CSV, or JSON.</li>
 <li>Export your reading list, with ratings, shelves, and dates, as a CSV for Goodreads or StoryGraph.</li>
 <li>Reading statistics and an estimate of the time left in a book.</li>
 </ul>

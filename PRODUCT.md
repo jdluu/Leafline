@@ -78,8 +78,7 @@ progress sync with KOReader and other Leafline installs through a KOReader-compa
 server, by chapter and overall percentage, with encrypted stored credentials;
 on-device reading statistics, estimated time remaining, and a history by week, month, or year; multi-color
 highlights, notes, bookmarks, dictionary lookup through an installed app, and full-text in-book
-search; notes and highlights export to Markdown, Obsidian vault ZIP, Readwise
-CSV, and JSON; a reading list CSV in Goodreads' export layout (shelf, rating, dates, ISBN)
+search; notes and highlights export to Markdown, Readwise CSV, and JSON; a reading list CSV in Goodreads' export layout (shelf, rating, dates, ISBN)
 for import into Goodreads or StoryGraph, since Goodreads offers no API; JSON backup and restore of library metadata, reading positions,
 annotations, saved OPDS feeds, and non-secret preferences, with the date of the last
 backup in settings; typography and accessibility

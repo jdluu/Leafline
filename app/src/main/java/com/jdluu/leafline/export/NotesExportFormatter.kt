@@ -8,13 +8,10 @@ import com.jdluu.leafline.library.data.LocatorIdentity
 import com.jdluu.leafline.sync.ReadingProgressMath
 import com.jdluu.leafline.theme.HIGHLIGHT_TINTS
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 object NotesExportFormatter {
 
@@ -300,68 +297,6 @@ object NotesExportFormatter {
                 appendLine()
             }
         }
-    }
-
-    fun buildVaultZip(booksData: List<BookExportData>): ByteArray {
-        val byteOut = ByteArrayOutputStream()
-        ZipOutputStream(byteOut).use { zip ->
-            val usedFilenames = mutableSetOf("index.md")
-
-            val bookEntries = mutableListOf<Pair<String, BookExportData>>()
-            booksData.forEach { data ->
-                val baseName = sanitizeFileName(
-                    if (data.book.authors.isNotEmpty()) {
-                        "${data.book.title} - ${data.book.authors.first()}"
-                    } else {
-                        data.book.title
-                    }
-                )
-
-                var finalName = "$baseName.md"
-                var counter = 2
-                while (usedFilenames.contains(finalName.lowercase(Locale.US))) {
-                    finalName = "$baseName ($counter).md"
-                    counter++
-                }
-                usedFilenames.add(finalName.lowercase(Locale.US))
-                bookEntries.add(finalName to data)
-
-                val markdownContent = formatSingleBookMarkdown(data)
-                zip.putNextEntry(ZipEntry(finalName))
-                zip.write(markdownContent.toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
-            }
-
-            val indexContent = buildString {
-                val now = Date()
-                val totalHighlights = booksData.sumOf { it.annotations.size }
-
-                appendLine("---")
-                appendLine("title: \"Leafline Reading Vault\"")
-                appendLine("books_count: ${booksData.size}")
-                appendLine("highlights_count: $totalHighlights")
-                appendLine("exported_at: ${isoDateFormat.format(now)}")
-                appendLine("---")
-                appendLine()
-                appendLine("# Leafline Reading Vault")
-                appendLine("*Exported on ${humanDateFormat.format(now)} • ${booksData.size} books, $totalHighlights highlights*")
-                appendLine()
-                appendLine("## Books")
-                appendLine()
-                bookEntries.forEach { (fileName, data) ->
-                    val noteName = fileName.removeSuffix(".md")
-                    val authors = if (data.book.authors.isNotEmpty()) " by ${data.book.authors.joinToString(", ")}" else ""
-                    val count = data.annotations.size
-                    appendLine("- [[$noteName]]$authors — $count highlights")
-                }
-            }
-
-            zip.putNextEntry(ZipEntry("Index.md"))
-            zip.write(indexContent.toByteArray(Charsets.UTF_8))
-            zip.closeEntry()
-        }
-
-        return byteOut.toByteArray()
     }
 
     fun sanitizeFileName(name: String): String {

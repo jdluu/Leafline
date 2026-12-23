@@ -29,7 +29,7 @@ you add yourself.
 - Bookmarks, and highlights in five colors with notes.
 - Search the book or the current chapter, with match-case and whole-word options. A search lists up to 500 matches.
 - Look up words in a dictionary app or on the web.
-- Export notes as Markdown, an Obsidian vault, Readwise CSV, or JSON.
+- Export notes as Markdown, Readwise CSV, or JSON.
 
 ### Library
 

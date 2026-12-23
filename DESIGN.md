@@ -281,7 +281,7 @@ These are non-negotiable, same as the quality bar for the app:
   and carries one trailing control: a chevron when it opens in place, an icon
   when it launches something. The whole row is the touch target, never just the
   trailing icon. The value answers "is it on, and to what" without opening
-  anything ("On · server", "Not set up", "Markdown, JSON, Obsidian vault"). A
+  anything ("On · server", "Not set up", "Markdown, Readwise, JSON"). A
   setting that needs a form stays collapsed behind its row until opened. Rows do
   not end in filled buttons: one emphasized button per screen would outrank
   every other decision sharing the screen.
