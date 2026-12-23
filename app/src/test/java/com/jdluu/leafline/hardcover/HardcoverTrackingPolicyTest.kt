@@ -1,6 +1,8 @@
 package com.jdluu.leafline.hardcover
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private class FakeTrackingStore(
@@ -9,6 +11,11 @@ private class FakeTrackingStore(
     override fun preferenceFor(stableId: String) = preferences[stableId]
     override fun setPreference(stableId: String, preference: HardcoverBookPreference) {
         preferences[stableId] = preference
+    }
+    private val missing = mutableSetOf<String>()
+    override fun isEditionMissing(stableId: String) = stableId in missing
+    override fun setEditionMissing(stableId: String, missing: Boolean) {
+        if (missing) this.missing += stableId else this.missing -= stableId
     }
 }
 
@@ -60,6 +67,20 @@ class HardcoverTrackingPolicyTest {
 
         resolver.remember("book-1", HardcoverBookPreference.TRACK)
         assertEquals(HardcoverTrackingDecision.Track, resolver.decide("book-1", isbn))
+    }
+
+    @Test
+    fun `a book Hardcover lacks is remembered until a send works`() {
+        val resolver = HardcoverTrackingResolver(FakeTrackingStore())
+        resolver.rememberOutcome("book-1", HardcoverPushOutcome.NoMatchingEdition)
+        assertTrue(resolver.isEditionMissing("book-1"))
+        assertFalse(resolver.isEditionMissing("book-2"))
+
+        resolver.rememberOutcome("book-1", HardcoverPushOutcome.Failure("offline"))
+        assertTrue("a failed send says nothing about the edition", resolver.isEditionMissing("book-1"))
+
+        resolver.rememberOutcome("book-1", HardcoverPushOutcome.Pushed)
+        assertFalse(resolver.isEditionMissing("book-1"))
     }
 
     @Test

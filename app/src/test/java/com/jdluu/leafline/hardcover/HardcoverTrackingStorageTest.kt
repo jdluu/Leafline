@@ -36,6 +36,20 @@ class HardcoverTrackingStorageTest {
     }
 
     @Test
+    fun `a missing edition is kept apart from the book's answer`() {
+        val storage = HardcoverTrackingStorage(prefs)
+        storage.setPreference("a", HardcoverBookPreference.TRACK)
+        storage.setEditionMissing("a", true)
+
+        assertTrue(HardcoverTrackingStorage(prefs).isEditionMissing("a"))
+        assertFalse(storage.isEditionMissing("b"))
+        assertEquals(HardcoverBookPreference.TRACK, storage.preferenceFor("a"))
+
+        storage.setEditionMissing("a", false)
+        assertFalse(HardcoverTrackingStorage(prefs).isEditionMissing("a"))
+    }
+
+    @Test
     fun `only a stored Off mode from an earlier version reads as off`() {
         assertFalse(HardcoverTrackingStorage(prefs).legacyModeWasOff())
         listOf("ALL_BOOKS", "ASK_EACH_BOOK", "NOT_A_MODE").forEach { mode ->

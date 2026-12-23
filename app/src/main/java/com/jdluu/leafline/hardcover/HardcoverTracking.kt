@@ -35,4 +35,11 @@ class HardcoverTrackingResolver(
     fun remember(stableId: String, preference: HardcoverBookPreference) {
         store.setPreference(stableId, preference)
     }
+
+    fun rememberOutcome(stableId: String, outcome: HardcoverPushOutcome) {
+        when {
+            outcome == HardcoverPushOutcome.NoMatchingEdition -> store.setEditionMissing(stableId, true)
+            outcome.isSettled -> store.setEditionMissing(stableId, false)
+        }
+    }
 }
