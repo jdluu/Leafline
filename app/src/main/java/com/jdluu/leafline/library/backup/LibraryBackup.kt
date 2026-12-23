@@ -112,6 +112,7 @@ data class LibraryBackup(
 
 data class BackupRestoreSummary(
     val booksMatched: Int = 0,
+    val booksNotInLibrary: Int = 0,
     val collectionsRestored: Int = 0,
     val bookmarksRestored: Int = 0,
     val annotationsRestored: Int = 0,

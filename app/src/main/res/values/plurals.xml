@@ -52,6 +52,10 @@
         <item quantity="one">%d book matched</item>
         <item quantity="other">%d books matched</item>
     </plurals>
+    <plurals name="backup_summary_books_not_in_library">
+        <item quantity="one">%d book in this backup isn\'t in your library. Import it, then restore this file again to bring back its place, notes, and rating.</item>
+        <item quantity="other">%d books in this backup aren\'t in your library. Import them, then restore this file again to bring back their places, notes, and ratings.</item>
+    </plurals>
     <plurals name="backup_summary_collections_restored">
         <item quantity="one">%d collection restored</item>
         <item quantity="other">%d collections restored</item>

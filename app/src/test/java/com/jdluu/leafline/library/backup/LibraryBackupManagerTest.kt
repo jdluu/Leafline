@@ -246,6 +246,28 @@ class LibraryBackupManagerTest {
     }
 
     @Test
+    fun `restoring before the books are imported says how many are missing`() = runTest {
+        val backup = LibraryBackup(
+            books = listOf("Persuasion", "Emma").map {
+                BookBackup(stableId = "hash:$it", title = it, authors = listOf("Jane Austen"))
+            }
+        )
+        val manager = LibraryBackupManager(
+            bookDao = targetDb.bookDao(),
+            collectionDao = targetDb.collectionDao(),
+            bookmarkDao = targetDb.bookmarkDao(),
+            annotationDao = targetDb.annotationDao(),
+            readingSessionDao = targetDb.readingSessionDao(),
+            inTransaction = { block -> targetDb.withTransaction { block() } }
+        )
+
+        val summary = manager.restoreBackup(backup)
+
+        assertEquals(0, summary.booksMatched)
+        assertEquals(2, summary.booksNotInLibrary)
+    }
+
+    @Test
     fun `a book matched by title keeps its read time and receives its sessions`() = runTest {
         targetDb.bookDao().insert(
             BookEntity(

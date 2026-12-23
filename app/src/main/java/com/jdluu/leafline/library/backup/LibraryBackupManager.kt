@@ -413,6 +413,7 @@ class LibraryBackupManager(
 
         return BackupRestoreSummary(
             booksMatched = booksMatched,
+            booksNotInLibrary = backup.books.size - booksMatched,
             collectionsRestored = collectionsRestored,
             bookmarksRestored = bookmarksRestored,
             annotationsRestored = annotationsRestored,
