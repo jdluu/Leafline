@@ -26,6 +26,30 @@ object PublicationChapters {
         spine.indexOfFirst { it.isEquivalent(href) }.takeIf { it >= 0 }
     }
 
+    /** The place to send KOReader: the element at the top of the page, or the chapter's start. */
+    suspend fun koreaderPositionOf(file: File, locatorJson: String): String? = withContext(Dispatchers.IO) {
+        val index = chapterIndexOf(file, locatorJson) ?: return@withContext null
+        val path = KoreaderPosition.pathFromLocator(locatorJson)
+        val chapter = path?.let { spineOf(file)?.getOrNull(index) }?.let { chapterBytes(file, it) }
+        if (path != null && chapter != null && KoreaderPosition.exists(path, chapter)) {
+            KoreaderPosition.inChapter(index, path)
+        } else {
+            KoreaderPosition.chapterStart(index)
+        }
+    }
+
+    private fun chapterBytes(file: File, chapter: Url): ByteArray? = try {
+        ZipFile(file).use { zip ->
+            val entry = chapter.path?.let(zip::getEntry)
+            if (entry == null || entry.size > MAX_CHAPTER_BYTES) return null
+            zip.getInputStream(entry).use { it.readBytes() }.takeUnless(XmlEntityGuard::declaresEntities)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private const val MAX_CHAPTER_BYTES = 4L * 1024 * 1024
+
     fun spineOf(file: File): List<Url>? = try {
         ZipFile(file).use { zip ->
             val packagePath = zip.elements("META-INF/container.xml")

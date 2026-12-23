@@ -179,7 +179,7 @@ class ProgressSyncerTest {
             clock = { nowMillis },
             deviceName = "Test Device",
             deviceId = "device-uuid",
-            chapterIndexOf = { _, _ -> chapterIndex }
+            positionOf = { _, _ -> chapterIndex?.let(KoreaderPosition::chapterStart) }
         )
     }
 
@@ -379,7 +379,7 @@ class ProgressSyncerTest {
             clock = { 0L },
             deviceName = "d",
             deviceId = "id",
-            chapterIndexOf = { _, _ -> null }
+            positionOf = { _, _ -> null }
         )
 
         val remoteSeconds = KoreaderRemoteProgress(

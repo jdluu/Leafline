@@ -53,8 +53,8 @@ class ProgressSyncer(
     private val clock: () -> Long = System::currentTimeMillis,
     private val deviceName: String,
     private val deviceId: String,
-    private val chapterIndexOf: suspend (book: BookRef, locatorJson: String) -> Int? = { book, locatorJson ->
-        PublicationChapters.chapterIndexOf(File(book.filePath), locatorJson)
+    private val positionOf: suspend (book: BookRef, locatorJson: String) -> String? = { book, locatorJson ->
+        PublicationChapters.koreaderPositionOf(File(book.filePath), locatorJson)
     },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -71,7 +71,7 @@ class ProgressSyncer(
             ?: return PushOutcome.Skipped
         val hash = resolveKoreaderHash(book) ?: return PushOutcome.Skipped
         return try {
-            val chapter = chapterIndexOf(book, locatorJson) ?: return PushOutcome.Skipped
+            val position = positionOf(book, locatorJson) ?: return PushOutcome.Skipped
             api.putProgress(
                 config.serverUrl,
                 config.username,
@@ -79,7 +79,7 @@ class ProgressSyncer(
                 KoreaderPushProgress(
                     document = hash,
                     percentage = percentage,
-                    progress = KoreaderPosition.chapterStart(chapter),
+                    progress = position,
                     device = deviceName,
                     deviceId = deviceId,
                     timestamp = readAtEpochMillis

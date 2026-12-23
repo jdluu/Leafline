@@ -1,5 +1,6 @@
 package com.jdluu.leafline
 
+import com.jdluu.leafline.sync.KoreaderPosition
 import com.jdluu.leafline.sync.ReadingPace
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -452,7 +453,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
             libraryRepository = libraryRepository,
             syncApi = appContainer.koreaderSyncApi,
             currentBookProvider = { currentBook },
-            currentLocatorProvider = { viewModel.uiState.value.currentLocation },
+            currentLocatorProvider = { viewModel.uiState.value.currentLocation?.let(::withPagePath) },
             goToLocator = goToLocator,
             locatorForProgression = { progression -> locatorForProgression(progression) },
             onConflictState = { viewModel.setSyncConflict(it) },
@@ -763,6 +764,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                     }
                     var lastFontInjectedHref: String? = null
                     var saveLocatorJob: Job? = null
+                    var pagePathJob: Job? = null
                     launch {
                         activeNavigator.currentLocator.collect { locator ->
                             val href = locator.href.toString()
@@ -775,6 +777,11 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
                             maybeOfferFinish(activeNavigator, locator)
+                            pagePathJob?.cancel()
+                            pagePathJob = launch {
+                                val path = activeNavigator.evaluateJavascript(KoreaderPosition.PATH_SCRIPT)
+                                pagePath = KoreaderPosition.pathFromScript(path)?.let { locator to it }
+                            }
                             if (stableId != null) {
                                 val progression = locator.locations.totalProgression
                                     ?: locator.locations.progression
@@ -785,7 +792,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                     try {
                                         libraryRepository.saveLastLocator(
                                             stableId,
-                                            locatorJson,
+                                            withPagePath(locator).toJSON().toString(),
                                             readTimeToSave()
                                         )
                                     } catch (e: CancellationException) {
@@ -960,7 +967,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         if (this::idleTimer.isInitialized) idleTimer.stop()
         val state = viewModel.uiState.value
         val stableId = state.bookStableId
-        val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
+        val locJson = state.currentLocation?.let(::withPagePath)?.toJSON()?.toString() ?: state.currentLocatorJson
         val readAt = readTimeToSave()
         if (stableId != null && locJson != null) {
             lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
@@ -1467,6 +1474,15 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 sessionToken = ttsMediaSessionManager?.sessionToken
             )
         }
+    }
+
+    private var pagePath: Pair<Locator, String>? = null
+
+    private fun withPagePath(locator: Locator): Locator {
+        val path = pagePath?.takeIf { it.first == locator }?.second ?: return locator
+        return locator.copyWithLocations(
+            otherLocations = locator.locations.otherLocations + (KoreaderPosition.LOCATION_KEY to path)
+        )
     }
 
     private var finishOffered = false
