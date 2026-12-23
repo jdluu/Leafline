@@ -202,6 +202,18 @@ fun BackupRestoreSheet(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
+                                    if (summary.booksNotInLibrary > 0) {
+                                        Spacer(Modifier.height(Spacing.xs))
+                                        Text(
+                                            text = pluralStringResource(
+                                                R.plurals.backup_summary_books_not_in_library,
+                                                summary.booksNotInLibrary,
+                                                summary.booksNotInLibrary
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
                                 }
                             }
                         }
