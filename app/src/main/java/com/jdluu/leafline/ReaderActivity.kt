@@ -466,6 +466,9 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
 
         setContentView(R.layout.activity_reader)
         windowController.keepInsetsFromPages()
+        // Before the book loads: Readium restores a place as a page number, so space taken
+        // from the page afterwards leaves that number on earlier text.
+        windowController.applyReadingFooterInset(savedSettings.showMinimalHud)
         addReaderOverlay()
 
         val targetFile = epubFile!!
