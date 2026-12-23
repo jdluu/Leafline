@@ -42,6 +42,14 @@ class PublicationChaptersTest {
     }
 
     @Test
+    fun `names the element at the top of the page, or the chapter start when it is not there`() {
+        assertEquals("/body/DocFragment[2]/body[1]/p[1]", positionOf(fixture, "OEBPS/ch2.xhtml", "/p[1]"))
+        assertEquals("/body/DocFragment[2].0", positionOf(fixture, "OEBPS/ch2.xhtml", "/p[9999]"))
+        assertEquals("/body/DocFragment[2].0", positionOf(fixture, "OEBPS/ch2.xhtml", null))
+        assertNull(positionOf(fixture, "OEBPS/other.xhtml", "/p[1]"))
+    }
+
+    @Test
     fun `an unknown chapter, position or file has no index`() {
         assertNull(indexOf(fixture, "OEBPS/other.xhtml"))
         assertNull(runBlocking { PublicationChapters.chapterIndexOf(fixture, "not a locator") })
@@ -63,6 +71,14 @@ class PublicationChaptersTest {
         )
 
         assertNull(indexOf(book, "OPS/one.xhtml"))
+    }
+
+    private fun positionOf(file: File, href: String, path: String?): String? = runBlocking {
+        val place = path?.let { ""","koreaderPath":"$it"""" }.orEmpty()
+        PublicationChapters.koreaderPositionOf(
+            file,
+            """{"href":"$href","type":"application/xhtml+xml","locations":{"progression":0.5$place}}"""
+        )
     }
 
     private fun indexOf(file: File, href: String): Int? = runBlocking {

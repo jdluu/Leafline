@@ -59,10 +59,17 @@ class SyncOnExitTest {
 
             ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, epub.absolutePath)).use {
                 assertTrue(uiDevice.wait(Until.hasObject(By.textContains("Chapter One")), 20000L))
+                assertTrue(
+                    "The place on the page should be saved",
+                    ReaderTestHelper.waitUntil(8000L) {
+                        runBlocking { context.appContainer.libraryRepository.getBookByStableId(book.stableId) }
+                            ?.lastLocatorJson.orEmpty().contains("koreaderPath")
+                    }
+                )
             }
 
             assertTrue("Nothing was sent", ReaderTestHelper.waitUntil(5000L) { server.received.isNotEmpty() })
-            assertEquals("/body/DocFragment[1].0", server.received.first()["progress"].asString)
+            assertEquals("/body/DocFragment[1]/body[1]/h1[1]", server.received.first()["progress"].asString)
             assertTrue(
                 "The push succeeded but was not remembered",
                 ReaderTestHelper.waitUntil(6000L) {
