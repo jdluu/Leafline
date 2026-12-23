@@ -8,7 +8,10 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-class FakeKoreaderServer(private val putDelayMillis: Long = 0) : AutoCloseable {
+class FakeKoreaderServer(
+    private val putDelayMillis: Long = 0,
+    private val stored: String? = null
+) : AutoCloseable {
 
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     val url = "http://127.0.0.1:${socket.localPort}"
@@ -36,9 +39,10 @@ class FakeKoreaderServer(private val putDelayMillis: Long = 0) : AutoCloseable {
             received += JsonParser.parseString(String(body)).asJsonObject
             Thread.sleep(putDelayMillis)
         }
-        val status = if (isPut) "200 OK" else "404 Not Found"
+        val status = if (isPut || stored != null) "200 OK" else "404 Not Found"
+        val answer = stored?.takeUnless { isPut } ?: "{}"
         client.getOutputStream().write(
-            "HTTP/1.1 $status\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}".toByteArray()
+            "HTTP/1.1 $status\r\nContent-Length: ${answer.length}\r\nConnection: close\r\n\r\n$answer".toByteArray()
         )
     }
 
