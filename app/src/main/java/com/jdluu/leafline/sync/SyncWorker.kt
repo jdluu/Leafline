@@ -124,6 +124,7 @@ class SyncWorker(
                 status = book.readingStatus,
                 progression = percentage?.div(100.0)
             )
+            tracking.rememberOutcome(book.stableId, outcome)
             when (outcome) {
                 HardcoverPushOutcome.Pushed,
                 HardcoverPushOutcome.StatusOnly,

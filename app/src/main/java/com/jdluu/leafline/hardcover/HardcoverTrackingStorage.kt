@@ -26,15 +26,27 @@ class HardcoverTrackingStorage internal constructor(
         prefs.edit().putString(KEY_PREFIX + stableId, preference.name).apply()
     }
 
+    override fun isEditionMissing(stableId: String): Boolean = prefs.getBoolean(KEY_MISSING_PREFIX + stableId, false)
+
+    override fun setEditionMissing(stableId: String, missing: Boolean) {
+        if (missing == isEditionMissing(stableId)) return
+        prefs.edit().apply {
+            if (missing) putBoolean(KEY_MISSING_PREFIX + stableId, true) else remove(KEY_MISSING_PREFIX + stableId)
+        }.apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "leafline_hardcover_tracking"
         private const val KEY_LEGACY_MODE = "mode"
         private const val LEGACY_MODE_OFF = "OFF"
         private const val KEY_PREFIX = "book:"
+        private const val KEY_MISSING_PREFIX = "missing:"
     }
 }
 
 interface HardcoverTrackingStore {
     fun preferenceFor(stableId: String): HardcoverBookPreference?
     fun setPreference(stableId: String, preference: HardcoverBookPreference)
+    fun isEditionMissing(stableId: String): Boolean
+    fun setEditionMissing(stableId: String, missing: Boolean)
 }
