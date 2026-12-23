@@ -72,6 +72,7 @@ import com.jdluu.leafline.reader.search.ReaderSearchController
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import com.jdluu.leafline.reader.search.searchSectionTitles
 import com.jdluu.leafline.reader.selection.TextSelectionManager
+import com.jdluu.leafline.reader.session.FinishOffer
 import com.jdluu.leafline.reader.session.ReaderIdleTimer
 import com.jdluu.leafline.reader.session.ReadingSessionRecorder
 import com.jdluu.leafline.reader.styleModeFor
@@ -163,7 +164,6 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         private const val TOC_FRAGMENT_ANSWERS = 4
         private const val TOC_FRAGMENT_RETRY_MILLIS = 200L
 
-        private const val FINISH_OFFER_PROGRESSION = 0.98
 
         fun newIntent(context: Context, filePath: String, showToolbar: Boolean = false): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
@@ -683,7 +683,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                 // created. Readium keeps the positions once computed, so work both out here,
                 // where a book with thousands of chapters cannot freeze the reader.
                 val tocTitles = withContext(Dispatchers.Default) {
-                    pub.positionsByReadingOrder()
+                    positionCount = pub.positionsByReadingOrder().sumOf { it.size }
                     NavigatorTocTitles.titlesByHref(pub.tableOfContents)
                 }
                 val startLocator = initialLocator?.let { placeInBook(it) }
@@ -1466,13 +1466,13 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     private var finishOffered = false
+    private var positionCount = 0
 
     private fun maybeOfferFinish(locator: Locator) {
         if (finishOffered) return
         val book = currentBook ?: return
         if (book.readingStatus != ReadingStatus.READING) return
-        val progression = locator.locations.totalProgression ?: return
-        if (progression < FINISH_OFFER_PROGRESSION) return
+        if (!FinishOffer.isDue(locator.locations.totalProgression, locator.locations.position, positionCount)) return
         finishOffered = true
         lifecycleScope.launch {
             val next = syncManager.nextInSeries(book)
