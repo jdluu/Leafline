@@ -1,5 +1,6 @@
 package com.jdluu.leafline.sync
 
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,6 +69,27 @@ class SyncOnExitTest {
                     context.getSharedPreferences("sync_push_watermarks", 0).contains(WATERMARK)
                 }
             )
+        }
+    }
+
+    @Test
+    fun leavingWithoutAnsweringKeepsTheOtherDevicesPlace() {
+        val elsewhere = """{"percentage":0.6,"progress":"/body/DocFragment[1].0","device":"Kobo",""" +
+            """"device_id":"other","timestamp":${System.currentTimeMillis() / 1000}}"""
+        FakeKoreaderServer(stored = elsewhere).use { server ->
+            KoreaderSyncConfigStore.config = KoreaderSyncConfig(server.url, "reader", "secret", enabled = true)
+
+            repeat(2) { opening ->
+                ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, epub.absolutePath)).use {
+                    assertTrue(
+                        "Opening ${opening + 1} should offer the other device's place",
+                        uiDevice.wait(Until.hasObject(By.text("Jump to remote")), 20000L)
+                    )
+                }
+            }
+
+            SystemClock.sleep(2000L)
+            assertTrue("The other device's place was overwritten: ${server.received}", server.received.isEmpty())
         }
     }
 

@@ -951,13 +951,20 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         val state = viewModel.uiState.value
         val stableId = state.bookStableId
         val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
+        // An unanswered offer keeps the old read time, or the other device's place would look
+        // older than this one and never be offered again.
+        val readAt = if (state.syncConflict != null) {
+            currentBook?.lastReadAtEpochMillis
+        } else {
+            System.currentTimeMillis()
+        }
         if (stableId != null && locJson != null) {
             lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
                 try {
                     libraryRepository.saveLastLocator(
                         stableId,
                         locJson,
-                        System.currentTimeMillis()
+                        readAt
                     )
                 } catch (e: Exception) {
                     Log.w(TAG, "Could not flush reading position on pause", e)
@@ -1490,7 +1497,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         if (this::ttsController.isInitialized && isFinishing) {
             ttsController.stop()
         }
-        if (this::syncManager.isInitialized) {
+        if (this::syncManager.isInitialized && viewModel.uiState.value.syncConflict == null) {
             syncManager.pushProgressOnExit()
         }
     }
