@@ -141,6 +141,7 @@ class ReaderSyncManager(
                         status = book.readingStatus,
                         progression = progress?.div(100.0)
                     )
+                    tracking.rememberOutcome(book.stableId, hardcoverOutcome)
                     if (hardcoverOutcome.isSettled) {
                         watermarks.markPushed(SyncDestination.HARDCOVER, book.stableId, System.currentTimeMillis())
                     }

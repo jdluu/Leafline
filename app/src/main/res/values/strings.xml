@@ -33,6 +33,7 @@
     <string name="book_detail_last_read">Last read</string>
     <string name="book_detail_metadata">Metadata</string>
     <string name="book_detail_next_in_series">Next in series</string>
+    <string name="book_detail_hardcover_lacks_edition">Hardcover doesn\'t have this edition, so nothing is sent.</string>
     <string name="book_detail_not_synced_turn_on_to_start">Not synced. Turn on to start sending it.</string>
     <string name="book_detail_of_5_stars">%1$s of 5 stars</string>
     <string name="book_detail_open_book">Open book</string>

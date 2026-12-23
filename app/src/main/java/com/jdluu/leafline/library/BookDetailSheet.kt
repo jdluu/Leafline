@@ -128,6 +128,7 @@ internal fun BookDetailSheet(
         tracker?.decide(book.stableId, BookIdentity.publicationOf(book.stableId)) ==
             HardcoverTrackingDecision.Track
     }
+    val hardcoverLacksEdition = remember(book.stableId, tracker) { tracker?.isEditionMissing(book.stableId) == true }
     var sendToHardcover by remember(book.stableId, tracksThisBook) { mutableStateOf(tracksThisBook) }
 
     ModalBottomSheet(
@@ -153,11 +154,13 @@ internal fun BookDetailSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.book_detail_send_to_hardcover), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            if (sendToHardcover) {
-                                stringResource(R.string.book_detail_progress_is_synced_for_this_book)
-                            } else {
-                                stringResource(R.string.book_detail_not_synced_turn_on_to_start)
-                            },
+                            stringResource(
+                                when {
+                                    !sendToHardcover -> R.string.book_detail_not_synced_turn_on_to_start
+                                    hardcoverLacksEdition -> R.string.book_detail_hardcover_lacks_edition
+                                    else -> R.string.book_detail_progress_is_synced_for_this_book
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
