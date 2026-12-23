@@ -9,10 +9,12 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.jdluu.leafline.di.appContainer
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.reader.ReaderPreferencesStore
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -119,6 +121,47 @@ class ReaderChapterControlsTest {
             assertEquals("Every opening should show the same page: $places", 1, places.distinct().size)
         } finally {
             runBlocking { library.deleteBook(saved.stableId) }
+        }
+    }
+
+    @Test
+    fun finishingIsOfferedOnTheLastPageOnly() = eachLayout { scroll ->
+        val offer = By.text(context.getString(R.string.reader_near_end))
+        val saved = LibraryBook(
+            stableId = "hash:finish-offer-test",
+            title = "Finish Offer",
+            filePath = book.absolutePath,
+            fileHash = "finish-offer-test",
+            lastLocatorJson = """{"href":"all.xhtml","type":"application/xhtml+xml","locations":{"progression":0.5}}"""
+        )
+        val library = context.appContainer.libraryRepository
+        runBlocking { library.addBook(saved) }
+        try {
+            ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
+                assertShown(NAMES[2])
+                assertFalse("Half way is too early, scroll=$scroll", uiDevice.wait(Until.hasObject(offer), SAVE_SETTLE_MILLIS))
+                ReaderTestHelper.askPage(
+                    reader,
+                    "var page = document.scrollingElement;" +
+                        "page.scrollTo(page.scrollWidth - innerWidth, page.scrollHeight - innerHeight)"
+                )
+                assertTrue("The last page should offer to finish, scroll=$scroll", uiDevice.wait(Until.hasObject(offer), 8000L))
+            }
+        } finally {
+            runBlocking { library.deleteBook(saved.stableId) }
+        }
+    }
+
+    private fun eachLayout(block: (scroll: Boolean) -> Unit) {
+        val preferences = ReaderPreferencesStore.fromContext(context)
+        val before = preferences.load()
+        try {
+            for (scroll in listOf(false, true)) {
+                preferences.save(before.copy(epub = before.epub.copy(scroll = scroll)))
+                block(scroll)
+            }
+        } finally {
+            preferences.save(before)
         }
     }
 

@@ -774,7 +774,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                             idleTimer.onActivity()
                             val locatorJson = locator.toJSON().toString()
                             viewModel.updateLocation(locator, locatorJson)
-                            maybeOfferFinish(locator)
+                            maybeOfferFinish(activeNavigator, locator)
                             if (stableId != null) {
                                 val progression = locator.locations.totalProgression
                                     ?: locator.locations.progression
@@ -1466,13 +1466,28 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
     }
 
     private var finishOffered = false
+    private var finishCheck: Job? = null
     private var positionCount = 0
 
-    private fun maybeOfferFinish(locator: Locator) {
+    private fun maybeOfferFinish(activeNavigator: EpubNavigatorFragment, locator: Locator) {
+        finishCheck?.cancel()
         if (finishOffered) return
         val book = currentBook ?: return
         if (book.readingStatus != ReadingStatus.READING) return
-        if (!FinishOffer.isDue(locator.locations.totalProgression, locator.locations.position, positionCount)) return
+        finishCheck = lifecycleScope.launch {
+            val due = FinishOffer.isDue(
+                totalProgression = locator.locations.totalProgression,
+                inLastChapter = locator.href.isEquivalent(publication?.readingOrder?.lastOrNull()?.url()),
+                positionCount = positionCount,
+                nothingLeftInChapter = {
+                    fixedLayout || activeNavigator.evaluateJavascript(FinishOffer.NOTHING_LEFT_SCRIPT) == "true"
+                }
+            )
+            if (due) offerFinish(book)
+        }
+    }
+
+    private fun offerFinish(book: LibraryBook) {
         finishOffered = true
         lifecycleScope.launch {
             val next = syncManager.nextInSeries(book)
