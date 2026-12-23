@@ -1,5 +1,6 @@
 package com.jdluu.leafline
 
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,7 +10,9 @@ import androidx.test.uiautomator.Until
 import com.jdluu.leafline.di.appContainer
 import com.jdluu.leafline.library.LibraryBook
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -90,6 +93,35 @@ class ReaderChapterControlsTest {
         }
     }
 
+    @Test
+    fun aBookOpenedAgainAndAgainStaysOnItsPage() {
+        val saved = LibraryBook(
+            stableId = "hash:reopen-test",
+            title = "Reopen",
+            filePath = book.absolutePath,
+            fileHash = "reopen-test",
+            lastLocatorJson = """{"href":"all.xhtml","type":"application/xhtml+xml","locations":{"progression":0.7}}"""
+        )
+        val library = context.appContainer.libraryRepository
+        runBlocking { library.addBook(saved) }
+        try {
+            val places = List(4) {
+                ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
+                    val restored = ReaderTestHelper.waitUntil(20000L) {
+                        ReaderTestHelper.askPage(reader, "window.scrollX > 0") == "true"
+                    }
+                    assertTrue("The book should open at its saved place", restored)
+                    SystemClock.sleep(SAVE_SETTLE_MILLIS)
+                }
+                val locator = runBlocking { library.getBookByStableId(saved.stableId) }!!.lastLocatorJson!!
+                JSONObject(locator).getJSONObject("locations").getDouble("progression")
+            }
+            assertEquals("Every opening should show the same page: $places", 1, places.distinct().size)
+        } finally {
+            runBlocking { library.deleteBook(saved.stableId) }
+        }
+    }
+
     private fun inReader(block: () -> Unit) {
         ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, book.absolutePath)).use { reader ->
             val opened = ReaderTestHelper.waitUntil(20000L) {
@@ -160,6 +192,7 @@ class ReaderChapterControlsTest {
             "<head><title>Test</title></head><body>$body</body></html>"
 
     private companion object {
+        const val SAVE_SETTLE_MILLIS = 2000L
         val NAMES = listOf("Alder", "Birch", "Cedar", "Damson")
         val PERCENT_READ: Pattern = Pattern.compile(".*?(\\d+)% read.*")
     }
