@@ -47,10 +47,9 @@ class NotesExporter(
     fun exportSingle(data: BookExportData, format: ExportFormat): SingleExportResult {
         val filename = NotesExportFormatter.defaultSingleFilename(data.book.title, format)
         val content = when (format) {
-            ExportFormat.OBSIDIAN_MARKDOWN -> NotesExportFormatter.formatSingleBookMarkdown(data)
+            ExportFormat.MARKDOWN -> NotesExportFormatter.formatSingleBookMarkdown(data)
             ExportFormat.READWISE_CSV -> NotesExportFormatter.formatSingleBookReadwiseCsv(data)
             ExportFormat.STRUCTURED_JSON -> NotesExportFormatter.formatSingleBookJson(data)
-            ExportFormat.VAULT_ZIP -> NotesExportFormatter.formatSingleBookMarkdown(data)
         }
         return SingleExportResult(
             format = format,
@@ -62,75 +61,25 @@ class NotesExporter(
     }
 
     fun exportBatch(booksData: List<BookExportData>, format: ExportFormat): BatchExportResult {
-        val filename = NotesExportFormatter.defaultBatchFilename(format)
-        val totalHighlights = booksData.sumOf { it.annotations.size }
-
-        return when (format) {
-            ExportFormat.VAULT_ZIP -> {
-                val zipBytes = NotesExportFormatter.buildVaultZip(booksData)
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    binaryPayload = zipBytes,
-                    mimeType = format.mimeType
-                )
-            }
-            ExportFormat.READWISE_CSV -> {
-                val csv = NotesExportFormatter.formatBatchReadwiseCsv(booksData)
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    textPayload = csv,
-                    mimeType = format.mimeType
-                )
-            }
-            ExportFormat.STRUCTURED_JSON -> {
-                val json = NotesExportFormatter.formatBatchJson(booksData)
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    textPayload = json,
-                    mimeType = format.mimeType
-                )
-            }
-            ExportFormat.OBSIDIAN_MARKDOWN -> {
-                val md = NotesExportFormatter.formatBatchCombinedMarkdown(booksData)
-                BatchExportResult(
-                    format = format,
-                    filename = filename,
-                    bookCount = booksData.size,
-                    highlightCount = totalHighlights,
-                    textPayload = md,
-                    mimeType = format.mimeType
-                )
-            }
+        val content = when (format) {
+            ExportFormat.MARKDOWN -> NotesExportFormatter.formatBatchCombinedMarkdown(booksData)
+            ExportFormat.READWISE_CSV -> NotesExportFormatter.formatBatchReadwiseCsv(booksData)
+            ExportFormat.STRUCTURED_JSON -> NotesExportFormatter.formatBatchJson(booksData)
         }
+        return BatchExportResult(
+            format = format,
+            filename = NotesExportFormatter.defaultBatchFilename(format),
+            bookCount = booksData.size,
+            highlightCount = booksData.sumOf { it.annotations.size },
+            content = content,
+            mimeType = format.mimeType
+        )
     }
 
-    suspend fun writeSingleToStream(result: SingleExportResult, outputStream: OutputStream) = withContext(Dispatchers.IO) {
+    suspend fun writeToStream(content: String, outputStream: OutputStream) = withContext(Dispatchers.IO) {
         outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
-            writer.write(result.content)
+            writer.write(content)
             writer.flush()
-        }
-    }
-
-    suspend fun writeBatchToStream(result: BatchExportResult, outputStream: OutputStream) = withContext(Dispatchers.IO) {
-        if (result.binaryPayload != null) {
-            outputStream.use { out ->
-                out.write(result.binaryPayload)
-                out.flush()
-            }
-        } else if (result.textPayload != null) {
-            outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
-                writer.write(result.textPayload)
-                writer.flush()
-            }
         }
     }
 
@@ -139,12 +88,7 @@ class NotesExporter(
     }
 
     fun shareBatch(context: Context, result: BatchExportResult) {
-        val title = context.getString(R.string.notes_export_export_library_notes)
-        if (result.textPayload != null) {
-            shareText(context, result.filename, result.mimeType, result.textPayload, title)
-        } else if (result.binaryPayload != null) {
-            shareFile(context, result.filename, result.mimeType, result.binaryPayload, title)
-        }
+        shareText(context, result.filename, result.mimeType, result.content, context.getString(R.string.notes_export_export_library_notes))
     }
 
     private fun shareText(context: Context, filename: String, mimeType: String, text: String, title: String) {

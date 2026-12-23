@@ -7,13 +7,11 @@ enum class ExportFormat(
     val id: String,
     val label: String,
     val extension: String,
-    val mimeType: String,
-    val isBatchOnly: Boolean = false
+    val mimeType: String
 ) {
-    OBSIDIAN_MARKDOWN("obsidian_md", "Obsidian Markdown", "md", "text/markdown"),
+    MARKDOWN("markdown", "Markdown", "md", "text/markdown"),
     READWISE_CSV("readwise_csv", "Readwise CSV", "csv", "text/csv"),
-    STRUCTURED_JSON("json", "Structured JSON", "json", "application/json"),
-    VAULT_ZIP("vault_zip", "Obsidian Vault (ZIP)", "zip", "application/zip", isBatchOnly = true)
+    STRUCTURED_JSON("json", "Structured JSON", "json", "application/json")
 }
 
 data class BookExportData(
@@ -35,7 +33,6 @@ data class BatchExportResult(
     val filename: String,
     val bookCount: Int,
     val highlightCount: Int,
-    val textPayload: String? = null,
-    val binaryPayload: ByteArray? = null,
+    val content: String,
     val mimeType: String
 )

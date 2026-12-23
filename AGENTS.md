@@ -113,7 +113,7 @@ app/src/main/java/com/jdluu/leafline/
     data/                repository interfaces and models, free of Room and Android types
   sync/                  KOReader sync logic (pure Kotlin) plus SyncWorker.kt and PublicationChapters.kt
   opds/                  OPDS catalog client, feeds, download manager, and UI
-  export/                notes and highlights export (Markdown, Obsidian vault zip)
+  export/                notes and highlights export (Markdown, Readwise CSV, JSON)
   di/AppContainer.kt     application-scoped wiring, the single construction site
 app/src/androidTest/     instrumented tests, EPUB fixtures under assets/benchmark-books
 scripts/                 guard scripts run by CI

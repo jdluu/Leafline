@@ -8,8 +8,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.util.zip.ZipInputStream
 
 class NotesExportFormatterTest {
 
@@ -176,46 +174,6 @@ class NotesExportFormatterTest {
     }
 
     @Test
-    fun buildVaultZipKeepsABookTitledIndexApartFromTheIndexNote() {
-        val index = bookExportData.copy(book = sampleBook.copy(title = "Index", authors = emptyList()))
-
-        val names = mutableListOf<String>()
-        ZipInputStream(ByteArrayInputStream(NotesExportFormatter.buildVaultZip(listOf(index)))).use { zis ->
-            generateSequence { zis.nextEntry }.forEach { names += it.name }
-        }
-
-        assertEquals(listOf("Index (2).md", "Index.md"), names)
-    }
-
-    @Test
-    fun buildVaultZipGeneratesValidArchiveWithObsidianWikiLinks() {
-        val zipBytes = NotesExportFormatter.buildVaultZip(listOf(bookExportData))
-        assertTrue(zipBytes.isNotEmpty())
-
-        val entries = mutableMapOf<String, String>()
-        ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
-            var entry = zis.nextEntry
-            while (entry != null) {
-                val content = zis.bufferedReader(Charsets.UTF_8).readText()
-                entries[entry.name] = content
-                zis.closeEntry()
-                entry = zis.nextEntry
-            }
-        }
-
-        assertTrue(entries.containsKey("Index.md"))
-        assertTrue(entries.containsKey("Dune - Frank Herbert.md"))
-
-        val indexContent = entries["Index.md"]!!
-        assertTrue(indexContent.contains("# Leafline Reading Vault"))
-        assertTrue(indexContent.contains("[[Dune - Frank Herbert]]"))
-
-        val duneContent = entries["Dune - Frank Herbert.md"]!!
-        assertTrue(duneContent.contains("title: \"Dune\""))
-        assertTrue(duneContent.contains("I must not fear. Fear is the mind-killer."))
-    }
-
-    @Test
     fun sanitizeFileNameRemovesInvalidChars() {
         assertEquals("My Book_ Title_", NotesExportFormatter.sanitizeFileName("My Book: Title?"))
         assertEquals("A_B_C_____", NotesExportFormatter.sanitizeFileName("A/B\\C*<>|\""))
@@ -260,23 +218,6 @@ class NotesExportFormatterTest {
         assertEquals("\"hello, world\"", NotesExportFormatter.escapeCsvField("hello, world"))
         assertEquals("\"he said \"\"hi\"\"\"", NotesExportFormatter.escapeCsvField("he said \"hi\""))
         assertEquals("\"line1\nline2\"", NotesExportFormatter.escapeCsvField("line1\nline2"))
-    }
-
-    @Test
-    fun vaultNoteNamesHoldNoObsidianLinkSyntax() {
-        val book = bookExportData.copy(book = sampleBook.copy(title = "C# in [Depth] ^2", authors = emptyList()))
-
-        val names = mutableListOf<String>()
-        var index = ""
-        ZipInputStream(ByteArrayInputStream(NotesExportFormatter.buildVaultZip(listOf(book)))).use { zis ->
-            generateSequence { zis.nextEntry }.forEach { entry ->
-                names += entry.name
-                if (entry.name == "Index.md") index = zis.bufferedReader(Charsets.UTF_8).readText()
-            }
-        }
-
-        assertEquals(listOf("C_ in _Depth_ _2.md", "Index.md"), names)
-        assertTrue(index.contains("[[C_ in _Depth_ _2]]"))
     }
 
     @Test

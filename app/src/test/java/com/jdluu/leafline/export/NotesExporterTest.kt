@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -114,7 +113,7 @@ class NotesExporterTest {
             collections = listOf("Classics")
         )
 
-        val mdResult = exporter.exportSingle(data, ExportFormat.OBSIDIAN_MARKDOWN)
+        val mdResult = exporter.exportSingle(data, ExportFormat.MARKDOWN)
         assertEquals("Great Book-Notes.md", mdResult.filename)
         assertTrue(mdResult.content.contains("title: \"Great Book\""))
         assertTrue(mdResult.content.contains("hello world"))
@@ -131,7 +130,7 @@ class NotesExporterTest {
     }
 
     @Test
-    fun exportBatchProducesVaultZip() {
+    fun exportBatchPutsEveryBookInOneFile() {
         val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
         val annotationRepo = FakeAnnotationRepository()
         val exporter = NotesExporter(libraryRepo, annotationRepo)
@@ -144,56 +143,23 @@ class NotesExporterTest {
             collections = emptyList()
         )
 
-        val batchResult = exporter.exportBatch(listOf(data), ExportFormat.VAULT_ZIP)
-        assertTrue(batchResult.filename.startsWith("Leafline-Notes-") && batchResult.filename.endsWith(".zip"))
-        assertNotNull(batchResult.binaryPayload)
-        assertTrue(batchResult.binaryPayload!!.isNotEmpty())
+        val batchResult = exporter.exportBatch(listOf(data), ExportFormat.MARKDOWN)
+        assertTrue(batchResult.filename.startsWith("Leafline-Notes-") && batchResult.filename.endsWith(".md"))
+        assertTrue(batchResult.content.contains("quote"))
 
         val batchCsvResult = exporter.exportBatch(listOf(data), ExportFormat.READWISE_CSV)
         assertTrue(batchCsvResult.filename.startsWith("Leafline-Notes-") && batchCsvResult.filename.endsWith(".csv"))
-        assertTrue(batchCsvResult.textPayload!!.contains("Highlight,Book Title,Book Author,URL,Note,Location,Date"))
+        assertTrue(batchCsvResult.content.contains("Highlight,Book Title,Book Author,URL,Note,Location,Date"))
     }
 
     @Test
-    fun writeSingleToStreamWritesExpectedBytes() = runTest {
-        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
-        val annotationRepo = FakeAnnotationRepository()
-        val exporter = NotesExporter(libraryRepo, annotationRepo)
-
-        val singleResult = SingleExportResult(
-            format = ExportFormat.OBSIDIAN_MARKDOWN,
-            filename = "test.md",
-            content = "Sample text content",
-            mimeType = "text/markdown",
-            highlightCount = 1
-        )
+    fun writeToStreamWritesUtf8() = runTest {
+        val exporter = NotesExporter(LibraryRepositoryImpl(InMemoryBookDataSource()), FakeAnnotationRepository())
 
         val stream = ByteArrayOutputStream()
-        exporter.writeSingleToStream(singleResult, stream)
-        val written = stream.toString(Charsets.UTF_8.name())
-        assertEquals("Sample text content", written)
-    }
+        exporter.writeToStream("Sämple “text”", stream)
 
-    @Test
-    fun writeBatchToStreamWritesBinaryPayload() = runTest {
-        val libraryRepo = LibraryRepositoryImpl(InMemoryBookDataSource())
-        val annotationRepo = FakeAnnotationRepository()
-        val exporter = NotesExporter(libraryRepo, annotationRepo)
-
-        val payload = "dummy zip bytes".toByteArray(Charsets.UTF_8)
-        val batchResult = BatchExportResult(
-            format = ExportFormat.VAULT_ZIP,
-            filename = "vault.zip",
-            bookCount = 1,
-            highlightCount = 1,
-            binaryPayload = payload,
-            mimeType = "application/zip"
-        )
-
-        val stream = ByteArrayOutputStream()
-        exporter.writeBatchToStream(batchResult, stream)
-        val written = stream.toByteArray()
-        assertEquals("dummy zip bytes", String(written, Charsets.UTF_8))
+        assertEquals("Sämple “text”", stream.toString(Charsets.UTF_8.name()))
     }
 
     @Test

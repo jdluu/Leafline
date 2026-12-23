@@ -90,26 +90,7 @@ fun NotesExportSheet(
 
     val isBatch = batchBooksData != null
     val hasNothingToExport = isBatch && batchBooksData.isNullOrEmpty()
-    val availableFormats = remember(isBatch) {
-        if (isBatch) {
-            listOf(
-                ExportFormat.VAULT_ZIP,
-                ExportFormat.OBSIDIAN_MARKDOWN,
-                ExportFormat.READWISE_CSV,
-                ExportFormat.STRUCTURED_JSON
-            )
-        } else {
-            listOf(
-                ExportFormat.OBSIDIAN_MARKDOWN,
-                ExportFormat.READWISE_CSV,
-                ExportFormat.STRUCTURED_JSON
-            )
-        }
-    }
-
-    var selectedFormat by rememberSaveable {
-        mutableStateOf(if (isBatch) ExportFormat.VAULT_ZIP else ExportFormat.OBSIDIAN_MARKDOWN)
-    }
+    var selectedFormat by rememberSaveable { mutableStateOf(ExportFormat.MARKDOWN) }
 
     var singleResult by remember { mutableStateOf<SingleExportResult?>(null) }
     var batchResult by remember { mutableStateOf<BatchExportResult?>(null) }
@@ -137,11 +118,7 @@ fun NotesExportSheet(
                         val stream = resolver.openOutputStream(uri, "wt")
                             ?: throw java.io.FileNotFoundException("The chosen location could not be opened")
                         stream.use { out ->
-                            if (single != null) {
-                                notesExporter.writeSingleToStream(single, out)
-                            } else if (batch != null) {
-                                notesExporter.writeBatchToStream(batch, out)
-                            }
+                            (single?.content ?: batch?.content)?.let { notesExporter.writeToStream(it, out) }
                         }
                     }
                     snackbarHostState.showSnackbar(stringRes.getString(R.string.notes_export_file_saved_successfully))
@@ -241,7 +218,7 @@ fun NotesExportSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    availableFormats.forEach { format ->
+                    ExportFormat.entries.forEach { format ->
                         FilterChip(
                             selected = selectedFormat == format,
                             onClick = { selectedFormat = format },
@@ -268,23 +245,9 @@ fun NotesExportSheet(
                 )
                 Spacer(Modifier.height(Spacing.xs))
 
-                val previewText = remember(selectedFormat, singleResult, batchResult) {
-                    when {
-                        singleResult != null -> singleResult!!.content
-                        batchResult?.textPayload != null -> batchResult!!.textPayload!!
-                        selectedFormat == ExportFormat.VAULT_ZIP -> {
-                            val count = batchBooksData?.size ?: 0
-                            val hlCount = batchBooksData?.sumOf { it.annotations.size } ?: 0
-                            listOf(
-                                stringRes.getString(R.string.notes_export_vault_preview_title),
-                                stringRes.getQuantityString(R.plurals.notes_export_vault_preview_books, count, count),
-                                stringRes.getString(R.string.notes_export_vault_preview_index),
-                                stringRes.getQuantityString(R.plurals.notes_export_vault_preview_highlights, hlCount, hlCount)
-                            ).joinToString("\n\n")
-                        }
-                        else -> stringRes.getString(R.string.notes_export_generating_preview)
-                    }
-                }
+                val previewText = singleResult?.content
+                    ?: batchResult?.content
+                    ?: stringResource(R.string.notes_export_generating_preview)
 
                 Box(
                     modifier = Modifier
@@ -321,7 +284,7 @@ fun NotesExportSheet(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val copyableText = singleResult?.content ?: batchResult?.textPayload
+                    val copyableText = singleResult?.content ?: batchResult?.content
                     if (copyableText != null) {
                         OutlinedButton(
                             onClick = {
