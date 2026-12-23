@@ -786,7 +786,7 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
                                         libraryRepository.saveLastLocator(
                                             stableId,
                                             locatorJson,
-                                            System.currentTimeMillis()
+                                            readTimeToSave()
                                         )
                                     } catch (e: CancellationException) {
                                         throw e
@@ -945,19 +945,23 @@ class ReaderActivity : FragmentActivity(), EpubNavigatorFragment.Listener {
         if (this::idleTimer.isInitialized) idleTimer.onActivity()
     }
 
+    /**
+     * An unanswered offer keeps the old read time, or the other device's place would look
+     * older than this one and never be offered again.
+     */
+    private fun readTimeToSave(): Long? = if (viewModel.uiState.value.syncConflict != null) {
+        currentBook?.lastReadAtEpochMillis
+    } else {
+        System.currentTimeMillis()
+    }
+
     override fun onPause() {
         super.onPause()
         if (this::idleTimer.isInitialized) idleTimer.stop()
         val state = viewModel.uiState.value
         val stableId = state.bookStableId
         val locJson = state.currentLocatorJson ?: state.currentLocation?.toJSON()?.toString()
-        // An unanswered offer keeps the old read time, or the other device's place would look
-        // older than this one and never be offered again.
-        val readAt = if (state.syncConflict != null) {
-            currentBook?.lastReadAtEpochMillis
-        } else {
-            System.currentTimeMillis()
-        }
+        val readAt = readTimeToSave()
         if (stableId != null && locJson != null) {
             lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
                 try {

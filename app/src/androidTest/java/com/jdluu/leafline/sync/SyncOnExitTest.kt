@@ -93,6 +93,30 @@ class SyncOnExitTest {
         }
     }
 
+    @Test
+    fun aPageSettlingBehindTheOfferKeepsTheOldReadTime() {
+        val elsewhere = """{"percentage":0.6,"progress":"/body/DocFragment[1].0","device":"Kobo",""" +
+            """"device_id":"other","timestamp":${System.currentTimeMillis() / 1000}}"""
+        FakeKoreaderServer(stored = elsewhere).use { server ->
+            KoreaderSyncConfigStore.config = KoreaderSyncConfig(server.url, "reader", "secret", enabled = true)
+            val library = context.appContainer.libraryRepository
+
+            ActivityScenario.launch<ReaderActivity>(ReaderActivity.newIntent(context, epub.absolutePath)).use { reader ->
+                assertTrue(uiDevice.wait(Until.hasObject(By.text("Jump to remote")), 20000L))
+                SystemClock.sleep(1500L)
+                val before = runBlocking { library.getBookByStableId(book.stableId) }!!.lastLocatorJson
+                ReaderTestHelper.askPage(reader, "document.scrollingElement.scrollTo(innerWidth, 0)")
+                assertTrue(
+                    "The new page should be saved",
+                    ReaderTestHelper.waitUntil(5000L) {
+                        runBlocking { library.getBookByStableId(book.stableId) }!!.lastLocatorJson != before
+                    }
+                )
+                assertEquals(null, runBlocking { library.getBookByStableId(book.stableId) }!!.lastReadAtEpochMillis)
+            }
+        }
+    }
+
     private companion object {
         const val WATERMARK = "koreader:hash:sync-on-exit-test"
     }
