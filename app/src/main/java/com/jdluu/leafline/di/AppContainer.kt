@@ -1,6 +1,8 @@
 package com.jdluu.leafline.di
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.room.withTransaction
@@ -40,8 +42,11 @@ import com.jdluu.leafline.library.data.local.RoomBookDataSource
 import com.jdluu.leafline.library.data.local.RoomBookTextSettingsRepository
 import com.jdluu.leafline.library.cover.CoverLoader
 import com.jdluu.leafline.library.cover.EpubCoverLoader
+import com.jdluu.leafline.opds.CatalogDownloadWorker
+import com.jdluu.leafline.opds.OpdsBookDownloader
 import com.jdluu.leafline.opds.OpdsClient
 import com.jdluu.leafline.opds.OpdsCoverLoader
+import com.jdluu.leafline.opds.OpdsDownloadQueue
 import com.jdluu.leafline.opds.OpdsFeedStore
 import com.jdluu.leafline.reader.ReaderPreferencesStore
 import com.jdluu.leafline.storage.KoreaderSyncConfigStorage
@@ -208,6 +213,28 @@ class AppContainer(private val context: Context) {
             okHttpClient = opdsHttpClient,
             userAgent = "Leafline/${appVersionName()} (Android; OPDS Client)"
         )
+    }
+
+    val downloadQueue: OpdsDownloadQueue by lazy {
+        OpdsDownloadQueue(
+            dao = database.catalogDownloadDao(),
+            downloader = OpdsBookDownloader(
+                context = context,
+                opdsClient = opdsClient,
+                importer = epubImporter,
+                importReconciler = libraryImportReconciler
+            ),
+            scope = applicationScope,
+            catalog = { id -> opdsFeedStore.loadFeeds().firstOrNull { it.id == id } },
+            isOnline = ::isOnline,
+            startWork = { CatalogDownloadWorker.start(context) }
+        )
+    }
+
+    private fun isOnline(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        return connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }
 
     val hardcoverApi: HardcoverApi by lazy {

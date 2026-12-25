@@ -90,7 +90,6 @@ import com.jdluu.leafline.library.cover.BitmapMemoryCache
 import com.jdluu.leafline.library.rescan.FolderRescanViewModel
 import com.jdluu.leafline.library.rescan.FolderRescanViewModelFactory
 import com.jdluu.leafline.library.rescan.createFolderRescanRunner
-import com.jdluu.leafline.opds.OpdsDownloadManager
 import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.OpdsViewModelFactory
 import com.jdluu.leafline.opds.ui.OpdsScreen
@@ -252,15 +251,7 @@ fun LeaflineApp(activity: MainActivity) {
         factory = OpdsViewModelFactory(
             feedStore = activity.appContainer.opdsFeedStore,
             opdsClient = activity.appContainer.opdsClient,
-            downloadManager = remember {
-                OpdsDownloadManager(
-                    context = activity.applicationContext,
-                    opdsClient = activity.appContainer.opdsClient,
-                    importer = activity.appContainer.epubImporter,
-                    importReconciler = activity.appContainer.libraryImportReconciler,
-                    scope = activity.appContainer.applicationScope
-                )
-            },
+            downloadQueue = activity.appContainer.downloadQueue,
             libraryRepository = activity.appContainer.libraryRepository,
             searchHistoryStore = remember {
                 com.jdluu.leafline.reader.search.SearchHistoryStore.createOpds(activity)

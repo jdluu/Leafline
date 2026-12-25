@@ -304,6 +304,24 @@
     <string name="opds_feed_load_more_books">Load more books</string>
     <string name="opds_feed_load_more">Load more</string>
     <string name="opds_feed_loading_more_books">Loading more books…</string>
+    <string name="opds_feed_waiting">Waiting…</string>
+    <string name="opds_feed_try_again">Try again</string>
+    <string name="opds_feed_retry_download_of">Try downloading %1$s again</string>
+    <string name="download_channel_name">Catalog downloads</string>
+    <string name="download_channel_description">Progress while books download from your catalogs</string>
+    <string name="download_cancel_all">Cancel</string>
+    <plurals name="download_notification_progress">
+        <item quantity="one">Downloading a book</item>
+        <item quantity="other">Downloading books: %1$d of %2$d done</item>
+    </plurals>
+    <plurals name="download_notification_added">
+        <item quantity="one">%1$d book added to your library</item>
+        <item quantity="other">%1$d books added to your library</item>
+    </plurals>
+    <plurals name="download_notification_failed">
+        <item quantity="one">%1$d download failed</item>
+        <item quantity="other">%1$d downloads failed</item>
+    </plurals>
     <string name="opds_feed_name">Catalog name</string>
     <string name="opds_feed_no_books_found_in_this_section">No books found in this section</string>
     <string name="opds_feed_retry_loading_more">Retry loading more</string>

@@ -7,8 +7,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
@@ -38,6 +40,8 @@ internal fun opdsFailureMessage(error: Throwable): String? =
         ?: (error as? OpdsReadableException)?.message
 
 internal open class OpdsReadableException(message: String) : IllegalStateException(message)
+
+internal class OpdsHttpException(val code: Int, message: String) : OpdsReadableException(message)
 
 internal fun opdsSearchFailureMessage(error: Throwable): String? {
     val message = opdsFailureMessage(error) ?: return null
@@ -140,27 +144,45 @@ open class OpdsClient(
         return fetchFeed(targetUrl, OpdsAuthScope.headerFor(targetUrl, searchTemplateUrl, authHeader))
     }
 
+    /**
+     * An interrupted transfer keeps [partialFile] only when the server sent a validator, so the
+     * next call can ask for the rest and be told if the book has changed in the meantime.
+     */
     open suspend fun downloadEpubFile(
         downloadUrl: String,
         destinationFile: File,
         authHeader: String? = null,
         maxBytes: Long = MAX_DOWNLOAD_BYTES,
+        partialFile: File = File(destinationFile.parentFile, destinationFile.name + DOWNLOADING_SUFFIX),
         onProgress: (Float) -> Unit = {}
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
+            partialFile.parentFile?.mkdirs()
+            val validatorFile = validatorFileOf(partialFile)
+            val validator = validatorFile.takeIf { it.isFile }?.readText()?.ifBlank { null }
+            val alreadyHave = if (validator != null) partialFile.length() else 0L
+
             val builder = Request.Builder()
                 .url(downloadUrl)
                 .header("User-Agent", userAgent)
-
+                .header("Accept-Encoding", "identity")
             if (!authHeader.isNullOrBlank()) {
                 builder.header("Authorization", authHeader)
             }
+            if (validator != null && alreadyHave > 0) {
+                builder.header("Range", "bytes=$alreadyHave-").header("If-Range", validator)
+            }
 
-            val request = builder.build()
-
-            okHttpClient.newCall(request).executeCancellable { response ->
+            okHttpClient.newCall(builder.build()).executeCancellable { response ->
+                val rangeRefused = response.code == HTTP_RANGE_NOT_SATISFIABLE ||
+                    (response.code == HTTP_PARTIAL && !continuesAt(response.header("Content-Range"), alreadyHave))
+                if (rangeRefused) {
+                    deletePartial(partialFile)
+                    throw IOException("The server could not continue the download")
+                }
                 if (!response.isSuccessful) {
-                    throw OpdsReadableException(
+                    throw OpdsHttpException(
+                        response.code,
                         opdsHttpErrorMessage(
                             response.code,
                             response.message,
@@ -170,18 +192,24 @@ open class OpdsClient(
                     )
                 }
 
+                val resuming = response.code == HTTP_PARTIAL
+                val startAt = if (resuming) alreadyHave else 0L
                 val body = response.body ?: throw OpdsReadableException("The catalog sent an empty file. Try again.")
-                val totalBytes = body.contentLength()
-                if (totalBytes > maxBytes) throw OpdsReadableException(TOO_LARGE_TO_DOWNLOAD)
-                val inputStream = body.byteStream()
-
-                val tempFile = File(destinationFile.parentFile, destinationFile.name + DOWNLOADING_SUFFIX)
-                tempFile.parentFile?.mkdirs()
-
+                val totalBytes = body.contentLength().let { if (it >= 0) it + startAt else -1L }
+                var resumable = resuming
                 try {
-                    FileOutputStream(tempFile).use { outputStream ->
+                    if (totalBytes > maxBytes) throw OpdsReadableException(TOO_LARGE_TO_DOWNLOAD)
+                    if (!resuming) {
+                        deletePartial(partialFile)
+                        resumeValidator(response)?.let {
+                            validatorFile.writeText(it)
+                            resumable = true
+                        }
+                    }
+                    val inputStream = body.byteStream()
+                    FileOutputStream(partialFile, resuming).use { outputStream ->
                         val buffer = ByteArray(8 * 1024)
-                        var bytesCopied: Long = 0
+                        var bytesCopied = startAt
                         var read: Int
                         var reportedPercent = -1
                         while (inputStream.read(buffer).also { read = it } != -1) {
@@ -201,20 +229,20 @@ open class OpdsClient(
                         outputStream.flush()
                     }
 
-                    if (tempFile.length() == 0L) {
-                        tempFile.delete()
+                    if (partialFile.length() == 0L) {
                         throw OpdsReadableException("The catalog sent an empty file. Try again.")
                     }
 
                     if (destinationFile.exists()) {
                         destinationFile.delete()
                     }
-                    if (!tempFile.renameTo(destinationFile)) {
-                        tempFile.copyTo(destinationFile, overwrite = true)
-                        tempFile.delete()
+                    if (!partialFile.renameTo(destinationFile)) {
+                        partialFile.copyTo(destinationFile, overwrite = true)
                     }
+                    deletePartial(partialFile)
                 } catch (e: Throwable) {
-                    tempFile.delete()
+                    val canContinue = resumable && (e is IOException || e is CancellationException)
+                    if (!canContinue) deletePartial(partialFile)
                     throw e
                 }
 
@@ -226,6 +254,24 @@ open class OpdsClient(
         }
     }
 }
+
+internal fun validatorFileOf(partialFile: File) = File(partialFile.parentFile, partialFile.name + ".validator")
+
+internal fun deletePartial(partialFile: File) {
+    partialFile.delete()
+    validatorFileOf(partialFile).delete()
+}
+
+private fun resumeValidator(response: Response): String? {
+    if (response.header("Accept-Ranges")?.trim().equals("none", ignoreCase = true)) return null
+    return response.header("ETag")?.takeIf { it.startsWith("\"") } ?: response.header("Last-Modified")
+}
+
+private fun continuesAt(contentRange: String?, offset: Long): Boolean =
+    contentRange?.trim()?.startsWith("bytes $offset-") == true
+
+private const val HTTP_PARTIAL = 206
+private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 
 internal const val MAX_DOWNLOAD_BYTES = 1L * 1024 * 1024 * 1024
 

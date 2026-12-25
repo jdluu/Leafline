@@ -194,6 +194,12 @@ internal fun OpdsBookDetailDialog(
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
+                    DownloadStatus.Waiting -> {
+                        Text(
+                            text = stringResource(R.string.opds_feed_waiting),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                     is DownloadStatus.Importing -> {
                         Text(
                             text = stringResource(R.string.opds_importing_into_your_leafline_library),
@@ -231,7 +237,7 @@ internal fun OpdsBookDetailDialog(
             } else if (!book.downloadUrl.isNullOrBlank()) {
                 Button(
                     onClick = onDownloadClick,
-                    enabled = downloadStatus !is DownloadStatus.Downloading && downloadStatus !is DownloadStatus.Importing
+                    enabled = !downloadStatus.isActive
                 ) {
                     Icon(
                         imageVector = Icons.Default.CloudDownload,

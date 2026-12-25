@@ -180,7 +180,7 @@ internal fun FeedContentView(
             }
 
             items(shownBooks, key = { it.id }) { book ->
-                val status = downloadStatuses[book.id] ?: DownloadStatus.Idle
+                val status = viewModel.statusOf(book, downloadStatuses)
                 val isInLibrary = viewModel.isBookInLibrary(book)
 
                 OpdsBookTile(
@@ -207,7 +207,7 @@ internal fun FeedContentView(
                 }
 
                 items(group.books, key = { "${group.title}_${it.id}" }) { book ->
-                    val status = downloadStatuses[book.id] ?: DownloadStatus.Idle
+                    val status = viewModel.statusOf(book, downloadStatuses)
                     val isInLibrary = viewModel.isBookInLibrary(book)
 
                     OpdsBookTile(
@@ -439,12 +439,34 @@ private fun OpdsBookTile(
                         )
                     }
                 }
+                DownloadStatus.Waiting -> {
+                    Text(
+                        text = stringResource(R.string.opds_feed_waiting),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 is DownloadStatus.Error -> {
                     Text(
                         text = stringResource(R.string.opds_feed_download_failed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
+                    val retryLabel = stringResource(R.string.opds_feed_retry_download_of, book.title)
+                    OutlinedButton(
+                        onClick = onDownloadClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = retryLabel },
+                        contentPadding = PaddingValues(horizontal = Spacing.xs, vertical = 4.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.opds_feed_try_again),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    }
                 }
                 DownloadStatus.Idle -> {
                     if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {

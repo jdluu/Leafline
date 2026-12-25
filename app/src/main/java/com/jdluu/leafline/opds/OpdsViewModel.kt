@@ -32,7 +32,7 @@ data class LoadMoreError(val message: String?)
 class OpdsViewModel(
     private val feedStore: OpdsFeedStore,
     private val opdsClient: OpdsClient,
-    private val downloadManager: OpdsDownloadManager,
+    private val downloadQueue: OpdsDownloadQueue,
     private val libraryRepository: LibraryRepository,
     private val searchHistoryStore: SearchHistoryStore? = null
 ) : ViewModel() {
@@ -82,7 +82,9 @@ class OpdsViewModel(
     private var feedLoadJob: Job? = null
     private var nextPageJob: Job? = null
 
-    val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloadManager.downloadStatuses
+    val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloadQueue.downloads
+        .map { downloads -> downloads.associate { it.url to it.status } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val libraryBooks: StateFlow<List<LibraryBook>> = libraryRepository.getAllBooks()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -320,18 +322,11 @@ class OpdsViewModel(
         }
     }
 
-    fun downloadBook(
-        book: OpdsBook,
-        onSuccess: (LibraryBook) -> Unit = {},
-        onError: (DownloadStatus.Error) -> Unit = {}
-    ) {
-        downloadManager.downloadAndImport(
-            book = book,
-            authHeader = authHeaderFor(book.downloadUrl),
-            coverAuthHeader = authHeaderFor(book.coverUrl),
-            onSuccess = onSuccess,
-            onError = onError
-        )
+    fun statusOf(book: OpdsBook, statuses: Map<String, DownloadStatus>): DownloadStatus =
+        book.downloadUrl?.let(statuses::get) ?: DownloadStatus.Idle
+
+    fun downloadBook(book: OpdsBook) {
+        downloadQueue.add(listOf(book), _selectedSource.value?.id)
     }
 
     fun addCustomFeed(
@@ -377,6 +372,7 @@ class OpdsViewModel(
     fun deleteCustomFeed(id: String) {
         val wasSelected = _selectedSource.value?.id == id
         feedStore.removeCustomFeed(id)
+        downloadQueue.cancelCatalog(id)
         _feedSources.value = feedStore.loadFeeds()
         if (!wasSelected) return
 
@@ -393,9 +389,14 @@ class OpdsViewModel(
         _uiState.value = OpdsUiState.NoCatalogs
     }
 
-    fun isBookInLibrary(book: OpdsBook): Boolean = OpdsLibraryMatch.isInLibrary(book, libraryBooks.value)
+    fun isBookInLibrary(book: OpdsBook): Boolean = libraryCopyOf(book) != null
 
-    fun libraryCopyOf(book: OpdsBook): LibraryBook? = OpdsLibraryMatch.find(book, libraryBooks.value)
+    fun libraryCopyOf(book: OpdsBook): LibraryBook? {
+        val library = libraryBooks.value
+        OpdsLibraryMatch.find(book, library)?.let { return it }
+        val downloaded = statusOf(book, downloadStatuses.value) as? DownloadStatus.Success ?: return null
+        return library.firstOrNull { it.stableId == downloaded.bookStableId }
+    }
 
     fun reloadFeeds() {
         _feedSources.value = feedStore.loadFeeds()
@@ -413,7 +414,7 @@ internal const val LOAD_ALL_LIMIT = 2000
 class OpdsViewModelFactory(
     private val feedStore: OpdsFeedStore,
     private val opdsClient: OpdsClient,
-    private val downloadManager: OpdsDownloadManager,
+    private val downloadQueue: OpdsDownloadQueue,
     private val libraryRepository: LibraryRepository,
     private val searchHistoryStore: SearchHistoryStore? = null
 ) : ViewModelProvider.Factory {
@@ -422,7 +423,7 @@ class OpdsViewModelFactory(
         return OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = libraryRepository,
             searchHistoryStore = searchHistoryStore
         ) as T
