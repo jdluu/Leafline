@@ -203,7 +203,8 @@ object OpdsParser {
             language = pub.metadata.languages.firstOrNull()?.trim()?.ifBlank { null },
             publishedYear = pub.metadata.published?.let {
                 java.time.Instant.ofEpochSecond(it.epochSeconds).atZone(java.time.ZoneOffset.UTC).year
-            }
+            },
+            sizeBytes = descriptions.value.findSize(downloadUrl, feedUrlString)
         )
     }
 

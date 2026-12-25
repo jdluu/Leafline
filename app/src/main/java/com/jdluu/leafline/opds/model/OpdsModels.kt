@@ -43,7 +43,8 @@ data class OpdsBook(
     val seriesPosition: Double? = null,
     val publisher: String? = null,
     val language: String? = null,
-    val publishedYear: Int? = null
+    val publishedYear: Int? = null,
+    val sizeBytes: Long? = null
 ) {
     fun formattedSeries(): String? {
         val name = series?.trim()?.ifEmpty { null } ?: return null

@@ -11,6 +11,7 @@ import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.reader.search.SearchHistoryStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface OpdsUiState {
     data object NoCatalogs : OpdsUiState
@@ -34,6 +37,7 @@ class OpdsViewModel(
     private val opdsClient: OpdsClient,
     private val downloadQueue: OpdsDownloadQueue,
     private val libraryRepository: LibraryRepository,
+    val downloadSettings: DownloadSettings,
     private val searchHistoryStore: SearchHistoryStore? = null
 ) : ViewModel() {
 
@@ -82,12 +86,20 @@ class OpdsViewModel(
     private var feedLoadJob: Job? = null
     private var nextPageJob: Job? = null
 
-    val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloadQueue.downloads
+    val downloads: StateFlow<List<QueuedDownload>> = downloadQueue.downloads
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val downloadStatuses: StateFlow<Map<String, DownloadStatus>> = downloads
         .map { downloads -> downloads.associate { it.url to it.status } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val libraryBooks: StateFlow<List<LibraryBook>> = libraryRepository.getAllBooks()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _selection = MutableStateFlow<Map<String, OpdsBook>?>(null)
+
+    /** The chosen books by download address, or null when the reader isn't choosing. */
+    val selection: StateFlow<Map<String, OpdsBook>?> = _selection.asStateFlow()
 
     init {
         val source = _selectedSource.value
@@ -154,6 +166,7 @@ class OpdsViewModel(
         }
 
         cancelNextPageLoad()
+        stopSelecting()
         _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
@@ -303,6 +316,7 @@ class OpdsViewModel(
 
     private fun loadFeedUrl(url: String) {
         cancelNextPageLoad()
+        stopSelecting()
         _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
@@ -327,6 +341,74 @@ class OpdsViewModel(
 
     fun downloadBook(book: OpdsBook) {
         downloadQueue.add(listOf(book), _selectedSource.value?.id)
+    }
+
+    fun canSelect(book: OpdsBook): Boolean =
+        !book.downloadUrl.isNullOrBlank() &&
+            !statusOf(book, downloadStatuses.value).isActive &&
+            !isBookInLibrary(book)
+
+    fun startSelecting() {
+        _selection.value = emptyMap()
+    }
+
+    fun toggleSelected(book: OpdsBook) {
+        val url = book.downloadUrl ?: return
+        val chosen = _selection.value.orEmpty()
+        _selection.value = when {
+            url in chosen -> chosen - url
+            canSelect(book) -> chosen + (url to book)
+            else -> chosen
+        }
+    }
+
+    fun toggleSelectAll() {
+        val feed = (_uiState.value as? OpdsUiState.Success)?.feed ?: return
+        val arrangement = _arrangement.value
+        viewModelScope.launch {
+            val shown = withContext(Dispatchers.Default) {
+                (arrangement.apply(feed.books) + feed.groups.flatMap { it.books }).filter(::canSelect)
+                    .associateBy { it.downloadUrl.orEmpty() }
+            }
+            _selection.update { chosen ->
+                when {
+                    chosen == null -> null
+                    chosen.keys.containsAll(shown.keys) -> chosen - shown.keys
+                    else -> chosen + shown
+                }
+            }
+        }
+    }
+
+    fun stopSelecting() {
+        _selection.value = null
+    }
+
+    fun downloadSelected() {
+        val chosen = _selection.value.orEmpty().values.toList()
+        stopSelecting()
+        downloadQueue.add(chosen, _selectedSource.value?.id)
+    }
+
+    fun cancelDownload(url: String) {
+        downloadQueue.cancel(url)
+    }
+
+    fun cancelAllDownloads() {
+        downloadQueue.cancelAll()
+    }
+
+    fun retryFailedDownloads() {
+        downloadQueue.retryFailed()
+    }
+
+    fun clearSettledDownloads() {
+        downloadQueue.clearSettled()
+    }
+
+    fun setWifiOnly(enabled: Boolean) {
+        downloadSettings.setWifiOnly(enabled)
+        downloadQueue.networkRuleChanged()
     }
 
     fun addCustomFeed(
@@ -416,6 +498,7 @@ class OpdsViewModelFactory(
     private val opdsClient: OpdsClient,
     private val downloadQueue: OpdsDownloadQueue,
     private val libraryRepository: LibraryRepository,
+    private val downloadSettings: DownloadSettings,
     private val searchHistoryStore: SearchHistoryStore? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -425,6 +508,7 @@ class OpdsViewModelFactory(
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
             libraryRepository = libraryRepository,
+            downloadSettings = downloadSettings,
             searchHistoryStore = searchHistoryStore
         ) as T
     }

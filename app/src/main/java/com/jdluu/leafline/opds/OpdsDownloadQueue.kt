@@ -98,6 +98,10 @@ class OpdsDownloadQueue(
 
     fun cancelCatalog(catalogId: String): Job = scope.launch { drop(dao.unfinishedUrls(catalogId)) }
 
+    fun networkRuleChanged(): Job = scope.launch {
+        if (dao.waiting().isNotEmpty()) startWork()
+    }
+
     fun clearSettled(): Job = scope.launch { dao.deleteSettled() }
 
     private suspend fun drop(urls: List<String>) {
