@@ -94,10 +94,13 @@ fun OpdsScreen(
     var addFeedSeedTitle by rememberSaveable { mutableStateOf("") }
     var addFeedSeedUrl by rememberSaveable { mutableStateOf("") }
     var selectedBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    val newestShelf by viewModel.newestShelf.collectAsState()
     val selectedBookForDetails = (uiState as? OpdsUiState.Success)?.feed?.let { feed ->
         (feed.books.asSequence() + feed.groups.asSequence().flatMap { it.books })
             .firstOrNull { it.id == selectedBookId }
-    }
+    } ?: newestShelf?.books?.firstOrNull { it.id == selectedBookId }
+    val atHome = breadcrumbs.size <= 1 && searchQuery.isBlank()
+    val searchOnPage = atHome && canSearch && uiState is OpdsUiState.Success
     var localSearchActive by rememberSaveable { mutableStateOf(false) }
     val isSearchActive = searchActive ?: localSearchActive
     val setSearchActive: (Boolean) -> Unit = onSearchActiveChange ?: { localSearchActive = it }
@@ -180,7 +183,7 @@ fun OpdsScreen(
                 onRemoveCredentials = { source -> removeCredentialsForId = source.id },
                 searchQuery = searchQuery,
                 isSearchActive = isSearchActive,
-                canSearch = canSearch,
+                canSearch = canSearch && !searchOnPage,
                 onSearchToggle = { setSearchActive(!isSearchActive) },
                 onSearchQueryChange = { query -> viewModel.search(query) },
                 onSearchSubmit = { viewModel.recordSearchQuery() },
@@ -293,6 +296,8 @@ fun OpdsScreen(
                                 selectedBookId = book.id
                             },
                             selection = selection,
+                            atHome = atHome,
+                            onSearch = if (searchOnPage && !isSearchActive && selection == null) ({ setSearchActive(true) }) else null,
                             onDownloadClick = { book ->
                                 viewModel.downloadBook(book)
                             }

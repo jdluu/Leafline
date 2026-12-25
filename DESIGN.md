@@ -244,6 +244,11 @@ These are non-negotiable, same as the quality bar for the app:
   `outlineVariant` edge, 2dp primary when selected. Columns follow width:
   two under 360dp, then three, four, or five, one fewer above font scale 1.15.
   A missing cover shows the title on a tinted placeholder, never a blank tile.
+- Catalog home. A catalog opens on its books, not on a menu: a search field, then a
+  row of the newest covers when the catalog has such a shelf, then its other shelves
+  under Browse. Shelves are plain rows without cards, each with an icon for what it
+  holds; a subtitle shows only when it says more than the title. Shelves deeper in
+  drop the icons, since every row there is the same kind of thing.
 - Continue reading shelf. A shortcut, so it repeats books from the list only
   where that saves a scroll: books marked Reading, newest first, at most six,
   on the unfiltered library of eight or more books, and never during search or

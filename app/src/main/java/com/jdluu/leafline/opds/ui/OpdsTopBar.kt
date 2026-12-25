@@ -37,7 +37,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +83,7 @@ internal fun OpdsTopBar(
     canNavigateBack: Boolean,
     onNavigateBack: () -> Unit
 ) {
+    val switchLabel = stringResource(R.string.opds_top_bar_switch_catalog)
     var showSourceDropdown by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -94,6 +102,8 @@ internal fun OpdsTopBar(
     }
 
     if (isSearchActive) {
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { if (searchQuery.isEmpty()) focus.requestFocus() }
         TopAppBar(
             title = {
                 LeaflineTextField(
@@ -106,7 +116,9 @@ internal fun OpdsTopBar(
                         keyboardController?.hide()
                     }),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focus)
                 )
             },
             navigationIcon = {
@@ -133,7 +145,7 @@ internal fun OpdsTopBar(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.small)
-                            .clickable { showSourceDropdown = true }
+                            .clickable(onClickLabel = switchLabel, role = Role.DropdownList) { showSourceDropdown = true }
                             .heightIn(min = 48.dp)
                             .padding(horizontal = Spacing.xs, vertical = 4.dp)
                     ) {
@@ -144,7 +156,8 @@ internal fun OpdsTopBar(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (selectedSource.hasAuth) {
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -155,12 +168,12 @@ internal fun OpdsTopBar(
                                         modifier = Modifier.size(14.dp) // touch-target-ok
                                     )
                                 }
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            Text(
-                                text = stringResource(R.string.opds_top_bar_tap_to_switch_catalog),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
 
@@ -187,9 +200,9 @@ internal fun OpdsTopBar(
                                                 )
                                             }
                                         }
-                                        if (source.description != null) {
+                                        source.url.toHttpUrlOrNull()?.host?.let { host ->
                                             Text(
-                                                text = source.description,
+                                                text = host,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -238,6 +251,15 @@ internal fun OpdsTopBar(
                                 }
                             )
                         }
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.opds_add_catalog)) },
+                            leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                            onClick = {
+                                showSourceDropdown = false
+                                onAddFeedClick()
+                            }
+                        )
                     }
                 }
             },
@@ -256,9 +278,6 @@ internal fun OpdsTopBar(
                     IconButton(onClick = onSearchToggle) {
                         Icon(imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.opds_top_bar_search_catalog_2))
                     }
-                }
-                IconButton(onClick = onAddFeedClick) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.opds_top_bar_add_custom_feed))
                 }
                 IconButton(onClick = onRefreshClick) {
                     Icon(imageVector = Icons.Default.Refresh, contentDescription = stringResource(R.string.opds_top_bar_refresh_catalog))

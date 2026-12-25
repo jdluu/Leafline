@@ -927,4 +927,46 @@ class OpdsViewModelTest {
 
         assertEquals(null, viewModel.selection.value)
     }
+
+    private val home = OpdsFeedResult(
+        title = "Home",
+        feedUrl = "https://grim.test/page1",
+        navigationLinks = listOf(
+            com.jdluu.leafline.opds.model.OpdsNavigationLink("Authors", "https://grim.test/authors"),
+            com.jdluu.leafline.opds.model.OpdsNavigationLink("Recently Added", "https://grim.test/new")
+        )
+    )
+
+    @Test
+    fun home_showsTheNewestBooksAndFetchesThemOnce() = runTest(testDispatcher) {
+        val fetched = mutableListOf<String>()
+        val viewModel = pagedViewModel(
+            mapOf(
+                "https://grim.test/page1" to home,
+                "https://grim.test/new" to OpdsFeedResult(title = "New", feedUrl = "https://grim.test/new", books = (1..30).map { selectable("n$it") }),
+                "https://grim.test/authors" to OpdsFeedResult(title = "Authors", feedUrl = "https://grim.test/authors")
+            ),
+            fetched
+        )
+        testScheduler.advanceUntilIdle()
+        assertEquals(12, viewModel.newestShelf.value?.books?.size)
+
+        viewModel.navigateSubfeed("Authors", "https://grim.test/authors")
+        testScheduler.advanceUntilIdle()
+        assertEquals(null, viewModel.newestShelf.value)
+
+        viewModel.navigateBack()
+        testScheduler.advanceUntilIdle()
+        assertEquals(12, viewModel.newestShelf.value?.books?.size)
+        assertEquals(1, fetched.count { it.endsWith("/new") })
+    }
+
+    @Test
+    fun home_withoutNewestBooksStillOpens() = runTest(testDispatcher) {
+        val viewModel = pagedViewModel(mapOf("https://grim.test/page1" to home), mutableListOf())
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(null, viewModel.newestShelf.value)
+        assertTrue(viewModel.uiState.value is OpdsUiState.Success)
+    }
 }
