@@ -236,11 +236,7 @@ fun OpdsScreen(
                                 selectedBookId = book.id
                             },
                             onDownloadClick = { book ->
-                                viewModel.downloadBook(
-                                    book = book,
-                                    onSuccess = {},
-                                    onError = {}
-                                )
+                                viewModel.downloadBook(book)
                             }
                         )
                     }
@@ -250,7 +246,7 @@ fun OpdsScreen(
     }
 
     selectedBookForDetails?.let { book ->
-        val status = downloadStatuses[book.id] ?: DownloadStatus.Idle
+        val status = viewModel.statusOf(book, downloadStatuses)
         val isInLibrary = viewModel.isBookInLibrary(book)
 
         OpdsBookDetailDialog(
@@ -260,11 +256,7 @@ fun OpdsScreen(
             coverAuthHeader = viewModel.authHeaderFor(book.coverUrl),
             onDismiss = { selectedBookId = null },
             onDownloadClick = {
-                viewModel.downloadBook(
-                    book = book,
-                    onSuccess = {},
-                    onError = {}
-                )
+                viewModel.downloadBook(book)
             },
             onOpenInReader = {
                 val libraryBook = viewModel.libraryCopyOf(book)

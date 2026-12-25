@@ -520,7 +520,7 @@ class LeaflineDatabaseMigrationTest {
     }
 
     @Test
-    fun fullMigrationChain1To15_preservesDataAndPassesRoomSchemaValidation() = runTest {
+    fun fullMigrationChain1To16_preservesDataAndPassesRoomSchemaValidation() = runTest {
         val db = createRawDatabase(1) { db ->
             db.execSQL(
                 "CREATE TABLE books (" +
@@ -550,7 +550,7 @@ class LeaflineDatabaseMigrationTest {
         LeaflineDatabase.ALL_MIGRATIONS.forEach { migration ->
             migration.migrate(db)
         }
-        db.version = 15
+        db.version = 16
         db.close()
 
         val roomDb = Room.databaseBuilder(context, LeaflineDatabase::class.java, testDbName)
@@ -635,6 +635,11 @@ class LeaflineDatabaseMigrationTest {
 
         roomDb.bookTextSettingsDao().upsert(BookTextSettingsEntity(bookStableId = "book-legacy", fontSize = 1.2))
         assertEquals(1.2, roomDb.bookTextSettingsDao().get("book-legacy")!!.fontSize!!, 0.0)
+
+        roomDb.catalogDownloadDao().enqueue(
+            listOf(CatalogDownloadEntity("https://a.test/1.epub", "a", "One", null, null, queuedAt = 1))
+        )
+        assertEquals(listOf("https://a.test/1.epub"), roomDb.catalogDownloadDao().urls())
 
         roomDb.close()
     }

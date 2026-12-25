@@ -88,11 +88,14 @@ data class BreadcrumbItem(
 
 sealed interface DownloadStatus {
     object Idle : DownloadStatus
+    object Waiting : DownloadStatus
     data class Downloading(val progressFraction: Float) : DownloadStatus
     object Importing : DownloadStatus
-    data class Success(val book: LibraryBook) : DownloadStatus
+    data class Success(val bookStableId: String) : DownloadStatus
     data class Error(val reason: DownloadFailure, val message: String? = null) : DownloadStatus
+
+    val isActive: Boolean
+        get() = this === Waiting || this is Downloading || this === Importing
 }
 
-enum class DownloadFailure { NO_LINK, NOT_EPUB, DRM_PROTECTED, FAILED
-}
+enum class DownloadFailure { NO_LINK, NOT_EPUB, DRM_PROTECTED, FAILED }

@@ -140,18 +140,12 @@ class OpdsViewModelTest {
         val saved = feedStore.addCustomFeed("Home Calibre", "https://calibre.test/opds")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
 
@@ -175,18 +169,12 @@ class OpdsViewModelTest {
         feedStore.addCustomFeed("Home Calibre", "https://calibre.test/opds")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -213,18 +201,12 @@ class OpdsViewModelTest {
         feedStore.addCustomFeed("Home Calibre", "https://calibre.test/opds")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -248,13 +230,7 @@ class OpdsViewModelTest {
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = OpdsDownloadManager(
-                context = context,
-                opdsClient = opdsClient,
-                importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-                importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-                scope = this
-            ),
+            downloadQueue = idleDownloadQueue(opdsClient, repo),
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -295,18 +271,12 @@ class OpdsViewModelTest {
             )
         )
 
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -324,18 +294,12 @@ class OpdsViewModelTest {
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -369,18 +333,12 @@ class OpdsViewModelTest {
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -404,13 +362,7 @@ class OpdsViewModelTest {
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
         val seeded = feedStore.addCustomFeed(
             title = "Calibre",
             url = "https://calibre.test/opds",
@@ -421,7 +373,7 @@ class OpdsViewModelTest {
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -442,13 +394,7 @@ class OpdsViewModelTest {
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
         val seeded = feedStore.addCustomFeed(
             title = "Calibre",
             url = "https://calibre.test/opds",
@@ -459,7 +405,7 @@ class OpdsViewModelTest {
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -481,18 +427,12 @@ class OpdsViewModelTest {
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -510,18 +450,12 @@ class OpdsViewModelTest {
         feedStore.saveSelectedFeedId("project_gutenberg")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -539,18 +473,12 @@ class OpdsViewModelTest {
         val saved = feedStore.addCustomFeed("Calibre", "https://calibre.test/opds")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
 
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -594,17 +522,11 @@ class OpdsViewModelTest {
             }
         }
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = slowClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(slowClient, repo)
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = slowClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -659,17 +581,11 @@ class OpdsViewModelTest {
             }
         }
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = pagedClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(pagedClient, repo)
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = pagedClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -722,17 +638,11 @@ class OpdsViewModelTest {
             }
         }
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = pagedClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(pagedClient, repo)
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = pagedClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -782,17 +692,11 @@ class OpdsViewModelTest {
             }
         }
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = flakyClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(flakyClient, repo)
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = flakyClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo
         )
         testScheduler.advanceUntilIdle()
@@ -822,17 +726,11 @@ class OpdsViewModelTest {
         feedStore.addCustomFeed("Home Calibre", "https://calibre.test/opds")
         val opdsClient = FakeOpdsClient()
         val repo = FakeLibraryRepository()
-        val downloadManager = OpdsDownloadManager(
-            context = context,
-            opdsClient = opdsClient,
-            importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-            importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-            scope = this
-        )
+        val downloadQueue = idleDownloadQueue(opdsClient, repo)
         val viewModel = OpdsViewModel(
             feedStore = feedStore,
             opdsClient = opdsClient,
-            downloadManager = downloadManager,
+            downloadQueue = downloadQueue,
             libraryRepository = repo,
             searchHistoryStore = historyStore
         )
@@ -858,7 +756,7 @@ class OpdsViewModelTest {
         assertTrue(viewModel.searchHistory.value.isEmpty())
     }
 
-    private fun pagedViewModel(scope: kotlinx.coroutines.CoroutineScope, pages: Map<String, OpdsFeedResult>, fetched: MutableList<String>): OpdsViewModel {
+    private fun pagedViewModel(pages: Map<String, OpdsFeedResult>, fetched: MutableList<String>): OpdsViewModel {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val feedStore = OpdsFeedStore.fromContext(context, TestSecretCipher())
         feedStore.addCustomFeed("Grimmory", "https://grim.test/page1")
@@ -872,13 +770,7 @@ class OpdsViewModelTest {
         return OpdsViewModel(
             feedStore = feedStore,
             opdsClient = client,
-            downloadManager = OpdsDownloadManager(
-                context = context,
-                opdsClient = client,
-                importer = com.jdluu.leafline.ReadiumEpubImporter(context),
-                importReconciler = com.jdluu.leafline.library.LibraryImportReconciler(repo) {},
-                scope = scope
-            ),
+            downloadQueue = idleDownloadQueue(client, repo),
             libraryRepository = repo
         )
     }
@@ -895,7 +787,6 @@ class OpdsViewModelTest {
     fun loadAll_pagesThroughTheWholeShelf() = runTest(testDispatcher) {
         val fetched = mutableListOf<String>()
         val viewModel = pagedViewModel(
-            this,
             mapOf(
                 "https://grim.test/page1" to page(1, listOf("a", "b"), "https://grim.test/page2"),
                 "https://grim.test/page2" to page(2, listOf("c", "d"), "https://grim.test/page3"),
@@ -922,7 +813,7 @@ class OpdsViewModelTest {
         val fetched = mutableListOf<String>()
         val pages = mutableMapOf("https://grim.test/page1" to page(1, listOf("a"), "https://grim.test/page2"))
         (2..50).forEach { n -> pages["https://grim.test/page$n"] = page(n, listOf("a"), "https://grim.test/page${n + 1}") }
-        val viewModel = pagedViewModel(this, pages, fetched)
+        val viewModel = pagedViewModel(pages, fetched)
         testScheduler.advanceUntilIdle()
 
         viewModel.loadAll()
@@ -936,7 +827,6 @@ class OpdsViewModelTest {
     fun aNewShelfStartsInCatalogOrderWithNoFilters() = runTest(testDispatcher) {
         val fetched = mutableListOf<String>()
         val viewModel = pagedViewModel(
-            this,
             mapOf(
                 "https://grim.test/page1" to page(1, listOf("a", "b"), null),
                 "https://grim.test/series" to page(9, listOf("c"), null)

@@ -73,7 +73,8 @@ status, ratings, sorting, grid and list layouts, and batch actions; OPDS
 1.x/2.0 browsing with pagination, recent search history, and download of
 catalogs the reader adds and can edit in place (none are built in, and an empty
 catalog list is a supported state; a saved password or token never follows a
-catalog to another server);
+catalog to another server); a download queue that survives leaving or closing the app,
+retries dropped connections, and resumes partial files;
 progress sync with KOReader and other Leafline installs through a KOReader-compatible
 server, by chapter and overall percentage, with encrypted stored credentials;
 on-device reading statistics, estimated time remaining, and a history by week, month, or year; multi-color

@@ -17,9 +17,10 @@ import com.google.gson.JsonParseException
         CollectionEntity::class,
         BookCollectionCrossRef::class,
         ReadingSessionEntity::class,
-        BookTextSettingsEntity::class
+        BookTextSettingsEntity::class,
+        CatalogDownloadEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -30,6 +31,7 @@ abstract class LeaflineDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun bookTextSettingsDao(): BookTextSettingsDao
+    abstract fun catalogDownloadDao(): CatalogDownloadDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -254,6 +256,18 @@ abstract class LeaflineDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `catalog_downloads` (`downloadUrl` TEXT NOT NULL, " +
+                        "`catalogId` TEXT, `title` TEXT NOT NULL, `author` TEXT, `coverUrl` TEXT, " +
+                        "`queuedAt` INTEGER NOT NULL, `state` TEXT NOT NULL, `attempts` INTEGER NOT NULL, " +
+                        "`failure` TEXT, `failureMessage` TEXT, `bookStableId` TEXT, " +
+                        "PRIMARY KEY(`downloadUrl`))"
+                )
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -268,7 +282,8 @@ abstract class LeaflineDatabase : RoomDatabase() {
             MIGRATION_11_12,
             MIGRATION_12_13,
             MIGRATION_13_14,
-            MIGRATION_14_15
+            MIGRATION_14_15,
+            MIGRATION_15_16
         )
 
         fun build(context: Context): LeaflineDatabase {
