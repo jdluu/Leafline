@@ -119,8 +119,10 @@ internal fun FeedContentView(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier.fillMaxSize()
     ) {
-        if (atHome && onSearch != null) {
-            item(key = "search", span = { GridItemSpan(columns) }) { CatalogSearchField(onSearch) }
+        if (atHome) {
+            item(key = "search", span = { GridItemSpan(columns) }) {
+                if (onSearch != null) CatalogSearchField(onSearch) else Spacer(Modifier.height(1.dp))
+            }
         }
 
         newestShelf?.let { shelf ->

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +55,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jdluu.leafline.R
 import com.jdluu.leafline.opds.CatalogShelfKind
@@ -110,7 +113,11 @@ internal fun NewestShelfRow(
             }
         }
         val width = COVER_WIDTH * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.bleedHorizontally(Spacing.sm)
+        ) {
             val books = shelf.books
             if (books == null) {
                 items(PLACEHOLDER_COVERS) {
@@ -126,6 +133,13 @@ internal fun NewestShelfRow(
             }
         }
     }
+}
+
+private fun Modifier.bleedHorizontally(margin: Dp): Modifier = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extra, 0) }
 }
 
 @Composable
