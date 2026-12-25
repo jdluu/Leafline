@@ -338,7 +338,7 @@ private fun OpdsBookTile(
             .alpha(if (selecting && !selectable) UNSELECTABLE_ALPHA else 1f)
             .then(
                 if (selecting) {
-                    Modifier.toggleable(
+                    Modifier.heightIn(min = 48.dp).toggleable(
                         value = selected,
                         enabled = selectable,
                         role = Role.Checkbox,

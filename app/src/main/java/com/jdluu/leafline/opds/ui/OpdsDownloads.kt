@@ -240,8 +240,8 @@ private fun WifiOnlyRow(checked: Boolean, onChange: (Boolean) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = Spacing.xs)
     ) {
         Column(modifier = Modifier.weight(1f)) {
