@@ -401,7 +401,7 @@ fun LeaflineApp(activity: MainActivity) {
                 }
             }
         ) { padding ->
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                 val showingImportBanner = importProgress != null
                 importProgress?.let { progress ->
                     ImportProgressBanner(progress = progress, modifier = Modifier.statusBarsPadding())

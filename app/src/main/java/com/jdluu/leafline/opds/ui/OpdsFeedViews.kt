@@ -37,7 +37,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -92,7 +91,9 @@ internal fun FeedContentView(
     onSubfeedClick: (OpdsNavigationLink) -> Unit,
     onBookClick: (OpdsBook) -> Unit,
     onDownloadClick: (OpdsBook) -> Unit,
-    selection: Map<String, OpdsBook>? = null
+    selection: Map<String, OpdsBook>? = null,
+    atHome: Boolean = false,
+    onSearch: (() -> Unit)? = null
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val columns = when {
@@ -101,7 +102,9 @@ internal fun FeedContentView(
         else -> 4
     }
 
-    val navigationLinks = feed.navigationLinks.filterNot { it.href == feed.feedUrl }
+    val loadedNewest by viewModel.newestShelf.collectAsState()
+    val newestShelf = loadedNewest?.takeIf { atHome }
+    val navigationLinks = feed.navigationLinks.filterNot { it.href == feed.feedUrl || it.href == newestShelf?.link?.href }
     val countFormat = remember { java.text.NumberFormat.getIntegerInstance() }
     val arrangement by viewModel.arrangement.collectAsState()
     val isLoadingAll by viewModel.isLoadingAll.collectAsState()
@@ -114,24 +117,34 @@ internal fun FeedContentView(
         state = gridState,
         contentPadding = PaddingValues(Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier.fillMaxSize()
     ) {
-        if (navigationLinks.isNotEmpty()) {
-            item(span = { GridItemSpan(columns) }) {
-                Text(
-                    text = stringResource(R.string.opds_feed_categories_shelves),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() }
+        if (atHome) {
+            item(key = "search", span = { GridItemSpan(columns) }) {
+                if (onSearch != null) CatalogSearchField(onSearch) else Spacer(Modifier.height(1.dp))
+            }
+        }
+
+        newestShelf?.let { shelf ->
+            item(key = "newest", span = { GridItemSpan(columns) }) {
+                NewestShelfRow(
+                    shelf = shelf,
+                    authHeaderFor = viewModel::authHeaderFor,
+                    onBookClick = onBookClick,
+                    onSeeAll = { onSubfeedClick(shelf.link) }
                 )
+            }
+        }
+
+        if (navigationLinks.isNotEmpty()) {
+            if (atHome) {
+                item(span = { GridItemSpan(columns) }) { CatalogHeading(stringResource(R.string.opds_home_browse)) }
             }
             items(
                 items = navigationLinks,
                 span = { GridItemSpan(columns) }
             ) { navLink ->
-                OpdsShelfRow(navLink = navLink, onClick = { onSubfeedClick(navLink) })
+                CatalogShelfRow(link = navLink, showIcon = atHome, onClick = { onSubfeedClick(navLink) })
             }
         }
 
@@ -144,28 +157,30 @@ internal fun FeedContentView(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = Spacing.xs)
+                    modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.sm)
                 )
             }
 
             if (feed.books.size > 1) {
                 item(span = { GridItemSpan(columns) }) {
-                    OpdsShelfControls(
-                        arrangement = arrangement,
-                        authors = authors,
-                        series = series,
-                        loadedCount = feed.books.size,
-                        unshownTotal = feed.unshownTotal,
-                        canLoadMore = !feed.nextPageUrl.isNullOrBlank(),
-                        isLoadingAll = isLoadingAll,
-                        countFormat = countFormat,
-                        onSort = viewModel::setSort,
-                        onAuthor = viewModel::filterByAuthor,
-                        onSeries = viewModel::filterBySeries,
-                        onLoadAll = viewModel::loadAll,
-                        selecting = selection != null,
-                        onSelect = viewModel::startSelecting
-                    )
+                    Box(Modifier.padding(bottom = Spacing.sm)) {
+                        OpdsShelfControls(
+                            arrangement = arrangement,
+                            authors = authors,
+                            series = series,
+                            loadedCount = feed.books.size,
+                            unshownTotal = feed.unshownTotal,
+                            canLoadMore = !feed.nextPageUrl.isNullOrBlank(),
+                            isLoadingAll = isLoadingAll,
+                            countFormat = countFormat,
+                            onSort = viewModel::setSort,
+                            onAuthor = viewModel::filterByAuthor,
+                            onSeries = viewModel::filterBySeries,
+                            onLoadAll = viewModel::loadAll,
+                            selecting = selection != null,
+                            onSelect = viewModel::startSelecting
+                        )
+                    }
                 }
             }
 
@@ -218,7 +233,7 @@ internal fun FeedContentView(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = Spacing.sm)
+                        modifier = Modifier.padding(vertical = Spacing.sm)
                     )
                 }
 
@@ -335,6 +350,7 @@ private fun OpdsBookTile(
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         modifier = Modifier
             .fillMaxWidth()
+            .padding(bottom = Spacing.sm)
             .alpha(if (selecting && !selectable) UNSELECTABLE_ALPHA else 1f)
             .then(
                 if (selecting) {
@@ -570,51 +586,5 @@ private fun SurfaceBadge(label: String, color: Color) {
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
-    }
-}
-
-@Composable
-private fun OpdsShelfRow(navLink: OpdsNavigationLink, onClick: () -> Unit) {
-    val countText = navLink.count?.let {
-        pluralStringResource(R.plurals.opds_feed_shelf_count, it, it)
-    }
-    val supporting = listOfNotNull(navLink.subtitle?.takeIf { it.isNotBlank() }, countText)
-        .joinToString(" · ")
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Folder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp) // touch-target-ok
-            )
-            Spacer(Modifier.width(Spacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = navLink.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (supporting.isNotEmpty()) {
-                    Text(
-                        text = supporting,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
     }
 }

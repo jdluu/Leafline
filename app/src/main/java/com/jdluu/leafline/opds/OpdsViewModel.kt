@@ -10,6 +10,7 @@ import com.jdluu.leafline.opds.model.DownloadStatus
 import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedResult
 import com.jdluu.leafline.opds.model.OpdsFeedSource
+import com.jdluu.leafline.opds.model.OpdsNavigationLink
 import com.jdluu.leafline.reader.search.SearchHistoryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,6 +30,8 @@ sealed interface OpdsUiState {
     data class Success(val feed: OpdsFeedResult) : OpdsUiState
     data class Error(val message: String?, val searching: Boolean = false) : OpdsUiState
 }
+
+data class NewestShelf(val link: OpdsNavigationLink, val books: List<OpdsBook>? = null)
 
 data class LoadMoreError(val message: String?)
 
@@ -71,6 +74,13 @@ class OpdsViewModel(
 
     private val _paginationError = MutableStateFlow<LoadMoreError?>(null)
     val paginationError: StateFlow<LoadMoreError?> = _paginationError.asStateFlow()
+
+    private val _newestShelf = MutableStateFlow<NewestShelf?>(null)
+
+    /** The catalog's newest books, shown on its first page. Books are null while they load. */
+    val newestShelf: StateFlow<NewestShelf?> = _newestShelf.asStateFlow()
+
+    private var loadedNewest: NewestShelf? = null
 
     private val _arrangement = MutableStateFlow(OpdsBookArrangement())
     val arrangement: StateFlow<OpdsBookArrangement> = _arrangement.asStateFlow()
@@ -167,6 +177,7 @@ class OpdsViewModel(
 
         cancelNextPageLoad()
         stopSelecting()
+        _newestShelf.value = null
         _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
@@ -221,6 +232,7 @@ class OpdsViewModel(
             _uiState.value = OpdsUiState.NoCatalogs
             return
         }
+        loadedNewest = null
         loadFeedUrl(currentUrl)
     }
 
@@ -317,6 +329,7 @@ class OpdsViewModel(
     private fun loadFeedUrl(url: String) {
         cancelNextPageLoad()
         stopSelecting()
+        _newestShelf.value = null
         _arrangement.value = OpdsBookArrangement()
         feedLoadJob?.cancel()
         feedLoadJob = viewModelScope.launch {
@@ -328,12 +341,27 @@ class OpdsViewModel(
                         activeSearchTemplate.value = feed.searchTemplateUrl
                     }
                     _uiState.value = OpdsUiState.Success(feed)
+                    if (_breadcrumbs.value.size <= 1) loadNewestShelf(feed)
                 },
                 onFailure = { error ->
                     _uiState.value = OpdsUiState.Error(opdsFailureMessage(error))
                 }
             )
         }
+    }
+
+    private suspend fun loadNewestShelf(feed: OpdsFeedResult) {
+        if (feed.books.isNotEmpty() || feed.groups.any { it.books.isNotEmpty() }) return
+        val link = feed.navigationLinks.firstOrNull { CatalogShelfKind.of(it) == CatalogShelfKind.NEWEST } ?: return
+        loadedNewest?.takeIf { it.link.href == link.href }?.let {
+            _newestShelf.value = it
+            return
+        }
+        _newestShelf.value = NewestShelf(link)
+        val books = opdsClient.fetchFeed(link.href, authHeaderFor(link.href)).getOrNull()?.books.orEmpty()
+        val loaded = NewestShelf(link, books.take(NEWEST_SHELF_SIZE)).takeIf { books.isNotEmpty() }
+        loadedNewest = loaded
+        _newestShelf.value = loaded
     }
 
     fun statusOf(book: OpdsBook, statuses: Map<String, DownloadStatus>): DownloadStatus =
@@ -490,6 +518,8 @@ class OpdsViewModel(
         }
     }
 }
+
+private const val NEWEST_SHELF_SIZE = 12
 
 internal const val LOAD_ALL_LIMIT = 2000
 

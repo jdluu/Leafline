@@ -293,7 +293,6 @@
     <string name="opds_arranged_loaded_only">Sorting and filters cover the %1$s books loaded so far.</string>
     <string name="opds_no_loaded_book_matches">No loaded book matches these filters.</string>
     <string name="opds_clear_filters">Clear filters</string>
-    <string name="opds_feed_categories_shelves">Categories &amp; shelves</string>
     <string name="opds_feed_download_failed">Download failed</string>
     <string name="opds_feed_downloading">Downloading %1$s%%</string>
     <string name="opds_feed_get_epub">Get EPUB</string>
@@ -307,6 +306,11 @@
     <string name="opds_feed_waiting">Waiting…</string>
     <string name="opds_feed_try_again">Try again</string>
     <string name="opds_feed_retry_download_of">Try downloading %1$s again</string>
+    <string name="opds_home_search">Search this catalog</string>
+    <string name="opds_home_browse">Browse</string>
+    <string name="opds_home_see_all">See all</string>
+    <string name="opds_home_see_all_of">See all: %1$s</string>
+    <string name="opds_top_bar_switch_catalog">Switch or manage catalogs</string>
     <string name="opds_select">Select</string>
     <string name="opds_select_loaded_only">Only books loaded so far can be selected.</string>
     <string name="opds_select_books_to_download">Select books to download</string>
@@ -391,7 +395,6 @@
     <string name="opds_searching">Searching…</string>
     <string name="opds_show_password">Show password</string>
     <string name="opds_this_catalog_does_not_offer_an">This catalog does not offer an EPUB of this book.</string>
-    <string name="opds_top_bar_add_custom_feed">Add custom feed</string>
     <string name="opds_top_bar_authenticated_catalog">Authenticated catalog</string>
     <string name="opds_top_bar_back">Back</string>
     <string name="opds_top_bar_catalogs">Catalogs</string>
@@ -401,7 +404,6 @@
     <string name="opds_top_bar_remove_stored_credentials">Remove stored credentials</string>
     <string name="opds_top_bar_search_catalog">Search catalog…</string>
     <string name="opds_top_bar_search_catalog_2">Search catalog</string>
-    <string name="opds_top_bar_tap_to_switch_catalog">Tap to switch catalog</string>
     <string name="unencrypted_address_warning">This address isn\'t encrypted, so anyone on the network can read your sign-in on its way to the server. Use https:// if the server supports it.</string>
     <string name="opds_url_must_start_with_http_or">URL must start with http:// or https://</string>
     <string name="opds_username">Username</string>
