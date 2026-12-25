@@ -2,6 +2,7 @@ package com.jdluu.leafline.opds.ui
 
 import com.jdluu.leafline.R
 import androidx.compose.ui.res.stringResource
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +35,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import com.jdluu.leafline.library.LibraryBook
+import com.jdluu.leafline.opds.DownloadBatch
+import com.jdluu.leafline.opds.DownloadPlan
 import com.jdluu.leafline.opds.OpdsUiState
 import com.jdluu.leafline.opds.OpdsViewModel
 import com.jdluu.leafline.opds.model.DownloadStatus
+import com.jdluu.leafline.opds.model.OpdsBook
 import com.jdluu.leafline.opds.model.OpdsFeedSource
 import com.jdluu.leafline.opds.splitHttpStatus
 import com.jdluu.leafline.theme.LeaflineEmptyState
@@ -68,6 +73,8 @@ fun OpdsScreen(
     gridState: LazyGridState = rememberLazyGridState(),
     searchActive: Boolean? = null,
     onSearchActiveChange: ((Boolean) -> Unit)? = null,
+    showDownloads: Boolean = false,
+    onShowDownloadsChange: (Boolean) -> Unit = {},
     onOpenBook: (LibraryBook) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -109,8 +116,52 @@ fun OpdsScreen(
         setSearchActive(false)
     }
 
+    val selection by viewModel.selection.collectAsState()
+    val downloads by viewModel.downloads.collectAsState()
+    val wifiOnly by viewModel.downloadSettings.wifiOnly.collectAsState()
+    val network by rememberNetworkState()
+    val waitReason = network.waitReason(wifiOnly)
+    val notifications = rememberDownloadNotificationAccess(viewModel.downloadSettings)
+    var confirmDownload by rememberSaveable { mutableStateOf(false) }
+    var explainNotifications by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    fun planFor(books: Collection<OpdsBook>) = DownloadPlan.of(
+        books = books,
+        freeBytes = context.filesDir.usableSpace,
+        onMeteredNetwork = network.metered,
+        wifiOnly = wifiOnly
+    )
+    val downloadSelected = {
+        val several = selection.orEmpty().size > 1
+        confirmDownload = false
+        viewModel.downloadSelected()
+        explainNotifications = several && !notifications.enabled &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !viewModel.downloadSettings.notificationsExplained
+    }
+
+    BackHandler(enabled = selection != null) { viewModel.stopSelecting() }
+
     Scaffold(
+        bottomBar = {
+            selection?.let { chosen ->
+                OpdsSelectionBottomBar(
+                    selectedCount = chosen.size,
+                    moreToLoad = (uiState as? OpdsUiState.Success)?.feed?.nextPageUrl?.isNotBlank() == true,
+                    onDownload = {
+                        if (planFor(chosen.values).needsConfirmation) confirmDownload = true else downloadSelected()
+                    }
+                )
+            }
+        },
         topBar = {
+            selection?.let { chosen ->
+                OpdsSelectionTopBar(
+                    selectedCount = chosen.size,
+                    onExit = viewModel::stopSelecting,
+                    onSelectAll = viewModel::toggleSelectAll
+                )
+                return@Scaffold
+            }
             OpdsTopBar(
                 selectedSource = selectedSource,
                 sources = feedSources,
@@ -160,7 +211,13 @@ fun OpdsScreen(
                 )
             }
 
-            if (breadcrumbs.size > 1) {
+            OpdsDownloadStrip(
+                batch = remember(downloads) { DownloadBatch.of(downloads) },
+                waitReason = waitReason,
+                onClick = { onShowDownloadsChange(true) }
+            )
+
+            if (breadcrumbs.size > 1 && selection == null) {
                 OpdsBreadcrumbBar(
                     breadcrumbs = breadcrumbs,
                     onBreadcrumbClick = { index -> viewModel.navigateToBreadcrumb(index) }
@@ -235,6 +292,7 @@ fun OpdsScreen(
                             onBookClick = { book ->
                                 selectedBookId = book.id
                             },
+                            selection = selection,
                             onDownloadClick = { book ->
                                 viewModel.downloadBook(book)
                             }
@@ -243,6 +301,51 @@ fun OpdsScreen(
                 }
             }
         }
+    }
+
+    if (confirmDownload) {
+        OpdsDownloadConfirmDialog(
+            plan = planFor(selection.orEmpty().values),
+            onWifiOnlyChange = viewModel::setWifiOnly,
+            onConfirm = downloadSelected,
+            onDismiss = { confirmDownload = false }
+        )
+    }
+
+    if (explainNotifications) {
+        DownloadNotificationDialog(
+            onContinue = {
+                viewModel.downloadSettings.notificationsExplained = true
+                explainNotifications = false
+                notifications.request()
+            },
+            onNotNow = {
+                viewModel.downloadSettings.notificationsExplained = true
+                explainNotifications = false
+            }
+        )
+    }
+
+    if (showDownloads) {
+        OpdsDownloadsSheet(
+            downloads = downloads,
+            waitReason = waitReason,
+            wifiOnly = wifiOnly,
+            notificationsEnabled = notifications.enabled,
+            onWifiOnlyChange = viewModel::setWifiOnly,
+            onTurnOnNotifications = notifications.request,
+            onCancel = { viewModel.cancelDownload(it.url) },
+            onCancelAll = viewModel::cancelAllDownloads,
+            onRetryFailed = viewModel::retryFailedDownloads,
+            onClear = viewModel::clearSettledDownloads,
+            onOpen = { stableId ->
+                viewModel.libraryBooks.value.firstOrNull { it.stableId == stableId }?.let { book ->
+                    onShowDownloadsChange(false)
+                    onOpenBook(book)
+                }
+            },
+            onDismiss = { onShowDownloadsChange(false) }
+        )
     }
 
     selectedBookForDetails?.let { book ->

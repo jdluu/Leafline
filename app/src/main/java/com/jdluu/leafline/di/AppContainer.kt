@@ -43,6 +43,7 @@ import com.jdluu.leafline.library.data.local.RoomBookTextSettingsRepository
 import com.jdluu.leafline.library.cover.CoverLoader
 import com.jdluu.leafline.library.cover.EpubCoverLoader
 import com.jdluu.leafline.opds.CatalogDownloadWorker
+import com.jdluu.leafline.opds.DownloadSettings
 import com.jdluu.leafline.opds.OpdsBookDownloader
 import com.jdluu.leafline.opds.OpdsClient
 import com.jdluu.leafline.opds.OpdsCoverLoader
@@ -215,6 +216,8 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val downloadSettings: DownloadSettings by lazy { DownloadSettings.fromContext(context) }
+
     val downloadQueue: OpdsDownloadQueue by lazy {
         OpdsDownloadQueue(
             dao = database.catalogDownloadDao(),
@@ -227,7 +230,7 @@ class AppContainer(private val context: Context) {
             scope = applicationScope,
             catalog = { id -> opdsFeedStore.loadFeeds().firstOrNull { it.id == id } },
             isOnline = ::isOnline,
-            startWork = { CatalogDownloadWorker.start(context) }
+            startWork = { CatalogDownloadWorker.start(context, downloadSettings.wifiOnly.value) }
         )
     }
 

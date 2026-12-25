@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +51,9 @@ internal fun OpdsShelfControls(
     onSort: (OpdsBookSort) -> Unit,
     onAuthor: (String?) -> Unit,
     onSeries: (String?) -> Unit,
-    onLoadAll: () -> Unit
+    onLoadAll: () -> Unit,
+    selecting: Boolean,
+    onSelect: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -59,6 +63,19 @@ internal fun OpdsShelfControls(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
+            if (!selecting) {
+                AssistChip(
+                    onClick = onSelect,
+                    label = { Text(stringResource(R.string.opds_select)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Filled.Checklist,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp) // touch-target-ok: whole chip is the 48dp target
+                        )
+                    }
+                )
+            }
             val sortNames = OpdsBookSort.entries.associateWith { sortName(it) }
             MenuChip(
                 label = stringResource(R.string.opds_sort_by, sortNames.getValue(arrangement.sort)),

@@ -526,4 +526,21 @@ class OpdsParserTest {
         assertEquals("en", grimmory.language)
         assertEquals(2020, grimmory.publishedYear)
     }
+
+    @Test
+    fun `an acquisition link's length becomes the book's size`() {
+        val xml = """
+            <feed xmlns="http://www.w3.org/2005/Atom"><id>f</id><title>Shelf</title><updated>2026-01-01T00:00:00Z</updated>
+              <entry><id>urn:1</id><title>Sized</title><updated>2026-01-01T00:00:00Z</updated>
+                <link rel="http://opds-spec.org/acquisition" type="application/pdf" length="9" href="/1.pdf"/>
+                <link rel="http://opds-spec.org/acquisition" type="application/epub+zip" length="123456" href="/1.epub"/></entry>
+              <entry><id>urn:2</id><title>Unsized</title><updated>2026-01-01T00:00:00Z</updated>
+                <link rel="http://opds-spec.org/acquisition" type="application/epub+zip" href="/2.epub"/></entry>
+            </feed>
+        """.trimIndent()
+
+        val books = OpdsParser.parse(xml.toByteArray(), "https://books.test/opds", isJson = false).books
+
+        assertEquals(listOf(123456L, null), books.map { it.sizeBytes })
+    }
 }

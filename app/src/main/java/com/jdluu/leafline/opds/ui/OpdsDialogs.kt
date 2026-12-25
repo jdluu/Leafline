@@ -1,6 +1,5 @@
 package com.jdluu.leafline.opds.ui
 
-import com.jdluu.leafline.opds.model.DownloadFailure
 import androidx.annotation.StringRes
 import com.jdluu.leafline.R
 import com.jdluu.leafline.sendsCredentialsInTheClear
@@ -208,14 +207,7 @@ internal fun OpdsBookDetailDialog(
                     }
                     is DownloadStatus.Error -> {
                         Text(
-                            text = downloadStatus.message ?: stringResource(
-                                when (downloadStatus.reason) {
-                                    DownloadFailure.NO_LINK -> R.string.opds_download_no_link
-                                    DownloadFailure.NOT_EPUB -> R.string.opds_download_not_epub
-                                    DownloadFailure.DRM_PROTECTED -> R.string.opds_download_drm_protected
-                                    DownloadFailure.FAILED -> R.string.opds_download_failed_generic
-                                }
-                            ),
+                            text = downloadErrorText(downloadStatus),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )

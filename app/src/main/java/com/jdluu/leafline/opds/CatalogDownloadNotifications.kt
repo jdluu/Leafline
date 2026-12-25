@@ -80,7 +80,7 @@ class CatalogDownloadNotifications(private val context: Context) {
             PendingIntent.getActivity(
                 context,
                 0,
-                MainActivity.newIntent(context),
+                MainActivity.downloadsIntent(context),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         )

@@ -21,6 +21,7 @@ internal class OpdsAtomDescriptions private constructor(
     private val coversByKey: Map<String, String> = emptyMap(),
     private val seriesByKey: Map<String, Pair<String, Double?>> = emptyMap(),
     private val categoriesByKey: Map<String, List<String>> = emptyMap(),
+    private val sizesByHref: Map<String, Long> = emptyMap(),
     /**
      * The feed's `opensearch:totalResults`. Readium looks for `TotalResults`, which no
      * catalog writes, so it never has the count.
@@ -45,6 +46,9 @@ internal class OpdsAtomDescriptions private constructor(
 
     fun findCover(identifier: String?, downloadUrl: String?, feedUrl: String): String? =
         identifier?.let { coversByKey[idKey(it)] } ?: downloadUrl?.let { coversByKey[hrefKey(it, feedUrl)] }
+
+    fun findSize(downloadUrl: String?, feedUrl: String): Long? =
+        downloadUrl?.let { sizesByHref[hrefKey(it, feedUrl)] }
 
     fun findShelf(href: String, feedUrl: String): String? = byKey[shelfKey(href, feedUrl)]
 
@@ -74,6 +78,7 @@ internal class OpdsAtomDescriptions private constructor(
             val coversByKey = mutableMapOf<String, String>()
             val seriesByKey = mutableMapOf<String, Pair<String, Double?>>()
             val categoriesByKey = mutableMapOf<String, List<String>>()
+            val sizesByHref = mutableMapOf<String, Long>()
             var totalResults: Int? = null
             runCatching {
                 val parser = Xml.newPullParser()
@@ -82,13 +87,13 @@ internal class OpdsAtomDescriptions private constructor(
                 while (parser.next() != XmlPullParser.END_DOCUMENT) {
                     if (parser.eventType != XmlPullParser.START_TAG) continue
                     if (isAtom(parser, "entry")) {
-                        readEntry(parser, feedUrl, byKey, coversByKey, seriesByKey, categoriesByKey)
+                        readEntry(parser, feedUrl, byKey, coversByKey, seriesByKey, categoriesByKey, sizesByHref)
                     } else if (parser.depth == 2 && parser.name == "totalResults" && parser.namespace == OPENSEARCH) {
                         totalResults = parser.nextText().trim().toIntOrNull()
                     }
                 }
             }
-            return OpdsAtomDescriptions(byKey, coversByKey, seriesByKey, categoriesByKey, totalResults)
+            return OpdsAtomDescriptions(byKey, coversByKey, seriesByKey, categoriesByKey, sizesByHref, totalResults)
         }
 
         private fun isAtom(parser: XmlPullParser, name: String) =
@@ -100,7 +105,8 @@ internal class OpdsAtomDescriptions private constructor(
             byKey: MutableMap<String, String>,
             coversByKey: MutableMap<String, String>,
             seriesByKey: MutableMap<String, Pair<String, Double?>>,
-            categoriesByKey: MutableMap<String, List<String>>
+            categoriesByKey: MutableMap<String, List<String>>,
+            sizesByHref: MutableMap<String, Long>
         ) {
             val entryDepth = parser.depth
             var id: String? = null
@@ -123,7 +129,11 @@ internal class OpdsAtomDescriptions private constructor(
                         val href = parser.getAttributeValue(null, "href")
                         val type = parser.getAttributeValue(null, "type").orEmpty()
                         if (!href.isNullOrBlank()) {
-                            if ("acquisition" in rel) hrefs += href
+                            if ("acquisition" in rel) {
+                                hrefs += href
+                                parser.getAttributeValue(null, "length")?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+                                    ?.let { sizesByHref[hrefKey(href, feedUrl)] = it }
+                            }
                             if ("subsection" in rel || "opds-catalog" in type) shelfHrefs += href
                             if (rel == REL_IMAGE && image == null) image = href
                             if (rel == REL_THUMBNAIL && thumbnail == null) thumbnail = href

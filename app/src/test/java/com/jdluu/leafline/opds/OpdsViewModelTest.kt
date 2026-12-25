@@ -146,7 +146,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
 
         testScheduler.advanceUntilIdle()
@@ -175,7 +176,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -207,7 +209,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -231,7 +234,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = idleDownloadQueue(opdsClient, repo),
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.canSearch.value)
@@ -277,7 +281,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -300,7 +305,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -339,7 +345,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -374,7 +381,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -406,7 +414,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -433,7 +442,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -456,7 +466,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -479,7 +490,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
         assertEquals(saved.id, viewModel.selectedSource.value?.id)
@@ -527,7 +539,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = slowClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -586,7 +599,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = pagedClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -643,7 +657,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = pagedClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -697,7 +712,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = flakyClient,
             downloadQueue = downloadQueue,
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
         testScheduler.advanceUntilIdle()
 
@@ -732,6 +748,7 @@ class OpdsViewModelTest {
             opdsClient = opdsClient,
             downloadQueue = downloadQueue,
             libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context),
             searchHistoryStore = historyStore
         )
         testScheduler.advanceUntilIdle()
@@ -771,7 +788,8 @@ class OpdsViewModelTest {
             feedStore = feedStore,
             opdsClient = client,
             downloadQueue = idleDownloadQueue(client, repo),
-            libraryRepository = repo
+            libraryRepository = repo,
+            downloadSettings = DownloadSettings.fromContext(context)
         )
     }
 
@@ -844,5 +862,69 @@ class OpdsViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(OpdsBookArrangement(), viewModel.arrangement.value)
+    }
+
+    private fun selectable(id: String, author: String = "Austen") =
+        OpdsBook(id = id, title = "Book $id", author = author, authors = listOf(author), downloadUrl = "https://grim.test/$id.epub")
+
+    private fun awaitSelection(viewModel: OpdsViewModel, count: Int) {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (viewModel.selection.value?.size != count && System.nanoTime() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            Thread.sleep(5)
+        }
+        assertEquals(count, viewModel.selection.value?.size)
+    }
+
+    @Test
+    fun selecting_skipsBooksThatCannotBeDownloaded() = runTest(testDispatcher) {
+        val feed = OpdsFeedResult(
+            title = "Shelf",
+            feedUrl = "https://grim.test/page1",
+            books = listOf(selectable("a"), OpdsBook(id = "print", title = "Print only"))
+        )
+        val viewModel = pagedViewModel(mapOf("https://grim.test/page1" to feed), mutableListOf())
+        testScheduler.advanceUntilIdle()
+
+        viewModel.startSelecting()
+        feed.books.forEach(viewModel::toggleSelected)
+
+        assertEquals(listOf("Book a"), viewModel.selection.value!!.values.map { it.title })
+        viewModel.toggleSelected(feed.books[0])
+        assertEquals(0, viewModel.selection.value!!.size)
+    }
+
+    @Test
+    fun selectAll_takesOnlyTheFilteredBooksAndTogglesBack() = runTest(testDispatcher) {
+        val feed = OpdsFeedResult(
+            title = "Shelf",
+            feedUrl = "https://grim.test/page1",
+            books = listOf(selectable("a"), selectable("b"), selectable("c", author = "Eliot"))
+        )
+        val viewModel = pagedViewModel(mapOf("https://grim.test/page1" to feed), mutableListOf())
+        testScheduler.advanceUntilIdle()
+        viewModel.startSelecting()
+        viewModel.filterByAuthor("Austen")
+
+        viewModel.toggleSelectAll()
+        awaitSelection(viewModel, 2)
+
+        viewModel.filterByAuthor(null)
+        viewModel.toggleSelectAll()
+        awaitSelection(viewModel, 3)
+        viewModel.toggleSelectAll()
+        awaitSelection(viewModel, 0)
+    }
+
+    @Test
+    fun leavingAShelfEndsSelecting() = runTest(testDispatcher) {
+        val feed = OpdsFeedResult(title = "Shelf", feedUrl = "https://grim.test/page1", books = listOf(selectable("a")))
+        val viewModel = pagedViewModel(mapOf("https://grim.test/page1" to feed), mutableListOf())
+        testScheduler.advanceUntilIdle()
+        viewModel.toggleSelected(feed.books[0])
+
+        viewModel.refresh()
+
+        assertEquals(null, viewModel.selection.value)
     }
 }

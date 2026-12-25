@@ -87,9 +87,10 @@ class CatalogDownloadWorker(
         private const val NOTIFICATION_INTERVAL_MILLIS = 1_000L
         private const val REPOST_EVERY_TICKS = 3
 
-        fun start(context: Context) {
+        fun start(context: Context, wifiOnly: Boolean) {
+            val network = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val request = OneTimeWorkRequestBuilder<CatalogDownloadWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.REPLACE, request)

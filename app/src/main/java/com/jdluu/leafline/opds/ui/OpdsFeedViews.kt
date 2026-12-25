@@ -7,7 +7,11 @@ import com.jdluu.leafline.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,8 +35,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -50,7 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +78,7 @@ import com.jdluu.leafline.theme.Padding
 import com.jdluu.leafline.theme.Spacing
 
 private const val COVER_ASPECT_RATIO = 1f / 1.5f
+private const val UNSELECTABLE_ALPHA = 0.5f
 
 @Composable
 internal fun FeedContentView(
@@ -82,7 +91,8 @@ internal fun FeedContentView(
     onLoadMoreClick: () -> Unit = {},
     onSubfeedClick: (OpdsNavigationLink) -> Unit,
     onBookClick: (OpdsBook) -> Unit,
-    onDownloadClick: (OpdsBook) -> Unit
+    onDownloadClick: (OpdsBook) -> Unit,
+    selection: Map<String, OpdsBook>? = null
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val columns = when {
@@ -152,7 +162,9 @@ internal fun FeedContentView(
                         onSort = viewModel::setSort,
                         onAuthor = viewModel::filterByAuthor,
                         onSeries = viewModel::filterBySeries,
-                        onLoadAll = viewModel::loadAll
+                        onLoadAll = viewModel::loadAll,
+                        selecting = selection != null,
+                        onSelect = viewModel::startSelecting
                     )
                 }
             }
@@ -189,7 +201,11 @@ internal fun FeedContentView(
                     isInLibrary = isInLibrary,
                     authHeader = viewModel.authHeaderFor(book.coverUrl),
                     onClick = { onBookClick(book) },
-                    onDownloadClick = { onDownloadClick(book) }
+                    onDownloadClick = { onDownloadClick(book) },
+                    selecting = selection != null,
+                    selected = selection?.containsKey(book.downloadUrl) == true,
+                    selectable = !isInLibrary && !status.isActive && !book.downloadUrl.isNullOrBlank(),
+                    onToggle = { viewModel.toggleSelected(book) }
                 )
             }
         }
@@ -216,7 +232,11 @@ internal fun FeedContentView(
                         isInLibrary = isInLibrary,
                         authHeader = viewModel.authHeaderFor(book.coverUrl),
                         onClick = { onBookClick(book) },
-                        onDownloadClick = { onDownloadClick(book) }
+                        onDownloadClick = { onDownloadClick(book) },
+                        selecting = selection != null,
+                        selected = selection?.containsKey(book.downloadUrl) == true,
+                        selectable = !isInLibrary && !status.isActive && !book.downloadUrl.isNullOrBlank(),
+                        onToggle = { viewModel.toggleSelected(book) }
                     )
                 }
             }
@@ -305,12 +325,33 @@ private fun OpdsBookTile(
     isInLibrary: Boolean,
     authHeader: String? = null,
     onClick: () -> Unit,
-    onDownloadClick: () -> Unit
+    onDownloadClick: () -> Unit,
+    selecting: Boolean,
+    selected: Boolean,
+    selectable: Boolean,
+    onToggle: () -> Unit
 ) {
     Card(
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .alpha(if (selecting && !selectable) UNSELECTABLE_ALPHA else 1f)
+            .then(
+                if (selecting) {
+                    Modifier.heightIn(min = 48.dp).toggleable(
+                        value = selected,
+                        enabled = selectable,
+                        role = Role.Checkbox,
+                        onValueChange = { onToggle() }
+                    )
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClickLabel = stringResource(R.string.book_list_row_select),
+                        onLongClick = if (selectable) onToggle else null
+                    )
+                }
+            )
     ) {
         Column(modifier = Modifier.padding(Spacing.xs)) {
             val coverBitmap = rememberOpdsCoverBitmap(book.coverUrl, authHeader)
@@ -351,6 +392,18 @@ private fun OpdsBookTile(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                if (selecting && selectable) {
+                    Icon(
+                        imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(Spacing.xs)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    )
                 }
 
                 if (isInLibrary) {
@@ -452,6 +505,7 @@ private fun OpdsBookTile(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
+                    if (selecting) return@Column
                     val retryLabel = stringResource(R.string.opds_feed_retry_download_of, book.title)
                     OutlinedButton(
                         onClick = onDownloadClick,
@@ -469,7 +523,9 @@ private fun OpdsBookTile(
                     }
                 }
                 DownloadStatus.Idle -> {
-                    if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {
+                    if (selecting) {
+                        Spacer(modifier = Modifier.height(48.dp))
+                    } else if (!isInLibrary && !book.downloadUrl.isNullOrBlank()) {
                         val getLabel = if (book.author.isNullOrBlank()) {
                             stringResource(R.string.opds_feed_get_epub_for, book.title)
                         } else {

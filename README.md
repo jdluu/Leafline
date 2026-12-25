@@ -46,7 +46,8 @@ you add yourself.
 All of these are off until you set them up.
 
 - Browse and download from OPDS 1.x and 2.0 catalogs you add, such as Calibre-Web, Kavita, or Grimmory. Sort a shelf by title, author, or series, narrow it to one author or series, and load the whole shelf at once.
-- Downloads run in a queue, three at a time. They carry on with the screen off or the app closed, wait out a lost connection, and pick up a partly downloaded book where it stopped if the server allows it.
+- Pick several books, or everything on the shelf that you don't have yet, and download them together, on Wi-Fi only if you like.
+- Downloads run in a queue, three at a time. They carry on with the screen off or the app closed, wait out a lost connection, and pick up a partly downloaded book where it stopped if the server allows it. Leafline asks to show notifications only when you first download several books, and downloads work without them.
 - Sign in to Hardcover to send reading progress, matched by ISBN. Any book can be kept out from its details.
 - Sync your position with KOReader and other Leafline installs through a KOReader sync server.
 

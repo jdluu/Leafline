@@ -307,6 +307,49 @@
     <string name="opds_feed_waiting">Waiting…</string>
     <string name="opds_feed_try_again">Try again</string>
     <string name="opds_feed_retry_download_of">Try downloading %1$s again</string>
+    <string name="opds_select">Select</string>
+    <string name="opds_select_loaded_only">Only books loaded so far can be selected.</string>
+    <string name="opds_select_books_to_download">Select books to download</string>
+    <plurals name="opds_download_books">
+        <item quantity="one">Download %1$d book</item>
+        <item quantity="other">Download %1$d books</item>
+    </plurals>
+    <plurals name="opds_download_books_question">
+        <item quantity="one">Download %1$d book?</item>
+        <item quantity="other">Download %1$d books?</item>
+    </plurals>
+    <string name="opds_download_size">%1$s to download. This phone has %2$s free.</string>
+    <string name="opds_download_size_at_least">At least %1$s to download. This phone has %2$s free.</string>
+    <string name="opds_download_size_unknown">This catalog doesn\'t say how large the books are. This phone has %1$s free.</string>
+    <string name="opds_download_no_room">There isn\'t enough space for these books. Select fewer, or free up some space.</string>
+    <string name="opds_download_on_mobile_data">You\'re on mobile data or another limited connection.</string>
+    <string name="opds_download">Download</string>
+    <string name="opds_download_not_now">Not now</string>
+    <string name="opds_wifi_only">Wait for Wi-Fi</string>
+    <string name="opds_wifi_only_explained">Don\'t download books over mobile data.</string>
+    <string name="opds_downloads">Downloads</string>
+    <string name="opds_downloads_view">View</string>
+    <string name="opds_downloads_empty">Books you download from a catalog appear here.</string>
+    <string name="opds_downloads_finished">All downloads finished</string>
+    <string name="opds_downloads_retry_failed">Retry failed</string>
+    <string name="opds_downloads_cancel_all">Cancel all</string>
+    <string name="opds_downloads_clear">Clear list</string>
+    <string name="opds_cancel_download_of">Cancel downloading %1$s</string>
+    <string name="opds_remove_download_of">Remove %1$s from the list</string>
+    <plurals name="opds_waiting_for_connection">
+        <item quantity="one">%1$d book waiting for a connection</item>
+        <item quantity="other">%1$d books waiting for a connection</item>
+    </plurals>
+    <plurals name="opds_waiting_for_wifi">
+        <item quantity="one">%1$d book waiting for Wi-Fi</item>
+        <item quantity="other">%1$d books waiting for Wi-Fi</item>
+    </plurals>
+    <string name="opds_notifications_ask_title">See progress outside Leafline?</string>
+    <string name="opds_notifications_ask_body">Your books are downloading. With notifications on, you can check how many are done, or cancel, while you use other apps. Leafline sends nothing else, and downloads work either way.</string>
+    <string name="opds_notifications_ask_continue">Continue</string>
+    <string name="opds_notifications_off">Notifications are off</string>
+    <string name="opds_notifications_off_explained">Downloads still work. Turn notifications on to see progress while you use other apps.</string>
+    <string name="opds_notifications_turn_on">Turn on</string>
     <string name="download_channel_name">Catalog downloads</string>
     <string name="download_channel_description">Progress while books download from your catalogs</string>
     <string name="download_cancel_all">Cancel</string>

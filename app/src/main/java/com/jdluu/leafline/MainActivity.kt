@@ -120,11 +120,19 @@ class MainActivity : ComponentActivity() {
         fun newIntent(context: Context): Intent {
             return Intent(context, MainActivity::class.java)
         }
+
+        private const val ACTION_SHOW_DOWNLOADS = "com.jdluu.leafline.SHOW_DOWNLOADS"
+
+        fun downloadsIntent(context: Context): Intent = newIntent(context)
+            .setAction(ACTION_SHOW_DOWNLOADS)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 
     private val snackbarMessages = Channel<String>(Channel.BUFFERED)
 
     private val settingsRequests = Channel<Unit>(Channel.CONFLATED)
+    private val downloadsRequests = Channel<Unit>(Channel.CONFLATED)
+    internal val downloadsRequestFlow = downloadsRequests.receiveAsFlow()
     internal val settingsRequestFlow = settingsRequests.receiveAsFlow()
     internal val snackbarFlow = snackbarMessages.receiveAsFlow()
 
@@ -133,7 +141,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { LeaflineApp(this as MainActivity) }
         handleHardcoverRedirect(getIntent())
-        if (savedInstanceState == null) handleIncomingEpub(getIntent())
+        if (savedInstanceState == null) {
+            handleIncomingEpub(getIntent())
+            handleDownloadsRequest(getIntent())
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -141,6 +152,11 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleHardcoverRedirect(intent)
         handleIncomingEpub(intent)
+        handleDownloadsRequest(intent)
+    }
+
+    private fun handleDownloadsRequest(intent: Intent?) {
+        if (intent?.action == ACTION_SHOW_DOWNLOADS) downloadsRequests.trySend(Unit)
     }
 
     private fun handleIncomingEpub(intent: Intent?) {
@@ -252,6 +268,7 @@ fun LeaflineApp(activity: MainActivity) {
             feedStore = activity.appContainer.opdsFeedStore,
             opdsClient = activity.appContainer.opdsClient,
             downloadQueue = activity.appContainer.downloadQueue,
+            downloadSettings = activity.appContainer.downloadSettings,
             libraryRepository = activity.appContainer.libraryRepository,
             searchHistoryStore = remember {
                 com.jdluu.leafline.reader.search.SearchHistoryStore.createOpds(activity)
@@ -263,6 +280,13 @@ fun LeaflineApp(activity: MainActivity) {
     val tabStates = rememberSaveableStateHolder()
     LaunchedEffect(activity) {
         activity.settingsRequestFlow.collect { selectedTab = LeaflineTab.Settings.ordinal }
+    }
+    var showDownloads by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(activity) {
+        activity.downloadsRequestFlow.collect {
+            selectedTab = LeaflineTab.Explore.ordinal
+            showDownloads = true
+        }
     }
     val libraryBooks by libraryViewModel.books.collectAsStateWithLifecycle()
     BackHandler(enabled = selectedTab != LeaflineTab.Library.ordinal) {
@@ -412,6 +436,8 @@ fun LeaflineApp(activity: MainActivity) {
                                 gridState = opdsGridState,
                                 searchActive = opdsSearchActive,
                                 onSearchActiveChange = { opdsSearchActive = it },
+                                showDownloads = showDownloads,
+                                onShowDownloadsChange = { showDownloads = it },
                                 onOpenBook = launchReader
                             )
                             LeaflineTab.Settings -> SettingsTab(

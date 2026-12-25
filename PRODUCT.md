@@ -74,7 +74,7 @@ status, ratings, sorting, grid and list layouts, and batch actions; OPDS
 catalogs the reader adds and can edit in place (none are built in, and an empty
 catalog list is a supported state; a saved password or token never follows a
 catalog to another server); a download queue that survives leaving or closing the app,
-retries dropped connections, and resumes partial files;
+retries dropped connections, and resumes partial files, filled one book at a time or by selecting many;
 progress sync with KOReader and other Leafline installs through a KOReader-compatible
 server, by chapter and overall percentage, with encrypted stored credentials;
 on-device reading statistics, estimated time remaining, and a history by week, month, or year; multi-color
@@ -90,6 +90,10 @@ GitHub, which send nothing until a reader opens them.
 
 Technical constraints that bind any design work:
 
+- A permission is asked for only when the reader uses the feature that needs it, after
+  saying in the app what it is for. Refusing never blocks the feature or the app if it can
+  work without it, isn't asked about again unprompted, and can be changed from the feature
+  itself. Notifications for downloads are the only such permission today.
 - Jetpack Compose with Material Design 3. Material governs structure,
   navigation, and interaction; brand expresses through theming only.
 - Text sizes use `MaterialTheme.typography` in sp. A fixed dp or px text size
