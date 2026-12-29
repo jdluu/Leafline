@@ -57,9 +57,9 @@ Requires **Android 8.0 (API 26) or newer**.
 
 [![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fjdluu%2FLeafline)
 
-Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates (turn on "Include prereleases" until 1.0), or download an APK from [Releases](https://github.com/jdluu/Leafline/releases).
+Install with [Obtainium](https://github.com/ImranR98/Obtainium) to get updates, or download an APK from [Releases](https://github.com/jdluu/Leafline/releases).
 
-Updates migrate your library, but before 1.0 one could require a reinstall, so keep a backup and your original EPUB files.
+Updates keep your library, notes, and reading positions. Backups don't include the books themselves, so keep your original EPUB files.
 
 ## Build
 
