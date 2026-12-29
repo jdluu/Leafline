@@ -54,9 +54,9 @@ reader-grade typographic control, and accessible-by-default surfaces.
 
 - Single maintainer, open-source repository (`jdluu/Leafline`), MIT licensed.
 - Distribution is sideloaded: Obtainium from GitHub releases, or a manual APK.
-  There is no Play Store listing, so no store assets or review flow exist.
-- Release line is early pre-release (`0.y.z`). The `0.y.z`
-  line signals that the on-device Room schema is not yet stable.
+  F-Droid is planned; its listing lives in `fastlane/`. There is no Play Store listing.
+- Releases are stable from `1.0.0`: every update migrates the on-device library,
+  and none may require a reinstall.
 - The app ships to phones; tablets are not a stated target.
 - Development is on a Pixel-class device over ADB, plus an emulator for width
   coverage. CI runs build, unit tests, lint, and quality guard scripts.
